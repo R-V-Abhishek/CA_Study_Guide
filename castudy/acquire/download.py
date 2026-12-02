@@ -100,8 +100,13 @@ def download(
     *,
     categories: Iterable[str] | None = None,
     limit: int | None = None,
+    recheck: bool = False,
 ) -> DownloadResult:
-    """Fetch every in-scope file that is new, failed before, or due for a re-check.
+    """Fetch every in-scope file that is new or failed before.
+
+    With `recheck`, files already held are also re-checked with a conditional GET (304 when
+    unchanged). That costs one spaced request per file (~20 min for the full manifest), so
+    routine runs leave it off: ICAI publishes changed files under new URLs (upload ids).
 
     `limit` caps network requests (new downloads and re-checks together); not-yet
     downloaded items go first. A failed re-check of a downloaded file keeps the row
@@ -110,7 +115,9 @@ def download(
     query = (
         select(SourceItem.id)
         .where(
-            SourceItem.status.in_(("discovered", "failed", "downloaded")),
+            SourceItem.status.in_(
+                ("discovered", "failed", "downloaded") if recheck else ("discovered", "failed")
+            ),
             SourceItem.url.like("http%"),
         )
         .order_by(case((SourceItem.status == "downloaded", 1), else_=0), SourceItem.id)
@@ -203,6 +210,7 @@ def run_fetch(
     discover_only: bool = False,
     categories: Sequence[str] | None = None,
     limit: int | None = None,
+    recheck: bool = False,
     saved_pages: Sequence[Path] = (),
     seeds: Sequence[str] = SEEDS,
     routes: list[Route] | None = None,
@@ -217,6 +225,7 @@ def run_fetch(
     report: dict[str, Any] = {
         "discover_only": discover_only,
         "categories": None if categories is None else list(categories),
+        "recheck": recheck,
     }
     started = time.monotonic()
     try:
@@ -229,7 +238,9 @@ def run_fetch(
         downloads = None
         if not discover_only:
             begun = time.monotonic()
-            downloads = download(client, session, store, categories=categories, limit=limit)
+            downloads = download(
+                client, session, store, categories=categories, limit=limit, recheck=recheck
+            )
             report["download_s"] = round(time.monotonic() - begun, 3)
             report["downloads"] = downloads.summary()
     except BaseException as exc:

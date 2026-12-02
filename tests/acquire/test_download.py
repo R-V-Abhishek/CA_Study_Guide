@@ -73,10 +73,10 @@ def add_rows(engine: Engine, *names: str, status: str = "discovered") -> None:
 
 
 def fetch_all(
-    engine: Engine, cdn: Cdn, store: BlobStore, limit: int | None = None
+    engine: Engine, cdn: Cdn, store: BlobStore, limit: int | None = None, recheck: bool = False
 ) -> DownloadResult:
     with cdn.client() as client, Session(engine) as session:
-        return download(client, session, store, limit=limit)
+        return download(client, session, store, limit=limit, recheck=recheck)
 
 
 def snapshot(engine: Engine) -> dict[str, tuple[object, ...]]:
@@ -106,7 +106,11 @@ def test_download_then_recheck_is_all_not_modified(engine: Engine, tmp_path: Pat
         assert (doc.source_item_id, doc.page_count, doc.byte_size) == (row.id, 1, len(pdf))
 
     before = snapshot(engine)
-    second = fetch_all(engine, cdn, store)
+    requests_before = len(cdn.requests)
+    routine = fetch_all(engine, cdn, store)  # default: files already held are not re-checked
+    assert (routine.new, routine.not_modified) == (0, 0)
+    assert len(cdn.requests) == requests_before
+    second = fetch_all(engine, cdn, store, recheck=True)
     assert (second.new, second.changed, second.not_modified) == (0, 0, 2)
     assert snapshot(engine) == before
 
@@ -139,7 +143,7 @@ def test_changed_content_makes_a_new_document(engine: Engine, tmp_path: Path) ->
     fetch_all(engine, cdn, store)
     old_sha = snapshot(engine)["1a.pdf"][1]
     cdn.files[url] = make_pdf("version 2")
-    result = fetch_all(engine, cdn, store)
+    result = fetch_all(engine, cdn, store, recheck=True)
     assert (result.new, result.changed) == (0, 1)
     new_sha = snapshot(engine)["1a.pdf"][1]
     assert new_sha != old_sha
@@ -147,7 +151,7 @@ def test_changed_content_makes_a_new_document(engine: Engine, tmp_path: Path) ->
         assert set(session.scalars(select(Document.sha256))) == {old_sha, new_sha}
 
     cdn.files[url] = 404  # a failed re-check keeps the downloaded file
-    fetch_all(engine, cdn, store)
+    fetch_all(engine, cdn, store, recheck=True)
     status, sha, _, error = snapshot(engine)["1a.pdf"]
     assert (status, sha) == ("downloaded", new_sha) and "HTTP 404" in str(error)
 
@@ -198,12 +202,13 @@ def test_run_fetch_records_an_ingest_run(engine: Engine, tmp_path: Path) -> None
     assert {"discover_s", "download_s", "total_s"} <= set(report)
 
     with cdn.client() as client, Session(engine) as session:
-        again = run_fetch(client, session, store, seeds=(PAGE,), routes=routes)
+        again = run_fetch(client, session, store, seeds=(PAGE,), routes=routes, recheck=True)
         runs = session.scalars(select(IngestRun).order_by(IngestRun.id)).all()
         assert [run.status for run in runs] == ["succeeded", "succeeded"]
         assert runs[0].finished_at is not None and runs[0].report["downloads"]["new"] == 1
     assert again.report["discovery"]["rows_changed"] == 0
     assert again.report["downloads"]["new"] == 0 and again.report["downloads"]["not_modified"] == 1
+    assert again.report["recheck"] is True
 
     with cdn.client() as client, Session(engine) as session:
         only = run_fetch(client, session, store, seeds=(PAGE,), routes=routes, discover_only=True)

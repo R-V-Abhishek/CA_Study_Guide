@@ -97,7 +97,7 @@ One owner-triggered command, `caf2 fetch`, that does four things:
 
    Tests inject a fake transport (`httpx.MockTransport`), so nothing touches the network.
 4. **CLI:**
-   - `caf2 fetch [--discover-only] [--category …] [--limit N] [--saved-page FILE…]` — the only command an agent uses that touches the network. `--saved-page` parses pages the owner saved after signing in (MTP listings) as extra discovery input; the links are then downloaded only from public hosts (`resource.cdn.icai.org`).
+   - `caf2 fetch [--discover-only] [--category …] [--limit N] [--recheck] [--saved-page FILE…]` (`--recheck` added after the stage) — the only command an agent uses that touches the network. `--saved-page` parses pages the owner saved after signing in (MTP listings) as extra discovery input; the links are then downloaded only from public hosts (`resource.cdn.icai.org`).
    - `caf2 status` — the completeness report, from the database only
    - `caf2 import [--inbox data/inbox]` — ingests PDFs the owner downloaded after signing in (MTPs). Paper, series, attempt and role are inferred deterministically from the first page's text, with flags (`--paper/--series/--attempt/--role`) to override. A file that can't be resolved stays in the inbox and is listed; nothing is guessed. Imported files are moved to `data/inbox/done/` after their hash is stored.
 
