@@ -1,6 +1,6 @@
 # B1 — Acquisition: detailed stage plan
 
-Status: **proposed, awaiting owner approval** (2026-12-02). Owner answers so far: MTPs follow [docs/owner/mtp-access.md](../owner/mtp-access.md) (U1). Agents never handle credentials, so the owner saves the listing page, downloads the files, or runs `fetch-auth` themselves. The public `v2` branch is accepted (U6).
+Status: **approved and built** (2026-12-02); see [B1-retro](B1-retro.md). Owner answers so far: MTPs follow [docs/owner/mtp-access.md](../owner/mtp-access.md) (U1). Agents never handle credentials, so the owner saves the listing page, downloads the files, or runs `fetch-auth` themselves. The public `v2` branch is accepted (U6).
 Raw spike evidence (ignored by git, local only) is in `data/spikes/b1/`: `html/` holds the listing pages, `cdn-headers/` the CDN responses, and there are helper parsers and a request log.
 Inputs:
 - [B0 retro](B0-retro.md)

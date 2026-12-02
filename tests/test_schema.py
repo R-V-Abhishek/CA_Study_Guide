@@ -110,3 +110,21 @@ def test_study_log_cascade_and_attempt_rules(engine: Engine) -> None:
     with pytest.raises(IntegrityError):  # neither a grade nor an MCQ choice
         _insert(engine, "attempt", account_id=account, item_id=item)
     _insert(engine, "attempt", account_id=account, item_id=item, grade="partly")
+
+
+def test_source_item_acquisition_checks(engine: Engine) -> None:
+    with pytest.raises(IntegrityError):  # unknown category
+        _insert(engine, "source_item", url="https://example.test/c1.pdf",
+                listing_url="https://example.test/", category="video", title="x")  # fmt: skip
+    with pytest.raises(IntegrityError):  # skipped needs a reason
+        _source(engine, url="https://example.test/c2.pdf", status="skipped")
+    with pytest.raises(IntegrityError):
+        _source(engine, url="https://example.test/c3.pdf", attempt="Nov 2026")
+    with pytest.raises(IntegrityError):
+        _source(engine, url="https://example.test/c4.pdf", language="fr")
+    with pytest.raises(IntegrityError):
+        _source(engine, url="https://example.test/c5.pdf", role="answers")
+    _source(
+        engine, url="https://example.test/c6.pdf", status="skipped", skip_reason="hindi",
+        language="hi", role="question", group_no=1, attempt="2026-11", edition="2026-05",
+    )  # fmt: skip
