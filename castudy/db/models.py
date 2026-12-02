@@ -31,6 +31,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from castudy.acquire.models import CATEGORIES, LANGUAGES, ROLES
+
 SCHEMA = "castudy"
 
 NAMING = {
@@ -44,6 +46,11 @@ NAMING = {
 SHA256_CHECK = "~ '^[0-9a-f]{64}$'"
 PAPERS = "BETWEEN 1 AND 6"
 PASSES = "BETWEEN 1 AND 4"  # 1 = first read, 2-4 = revisions 1-3
+MONTH_CHECK = "~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+
+
+def _in(values: tuple[str, ...]) -> str:
+    return "IN (" + ", ".join(f"'{value}'" for value in values) + ")"
 
 
 class Base(DeclarativeBase):
@@ -74,6 +81,14 @@ class SourceItem(Base):
         CheckConstraint(
             "(status = 'downloaded') = (sha256 IS NOT NULL)", name="downloaded_has_sha"
         ),
+        # B1 (0002_acquisition)
+        CheckConstraint(f"category {_in(CATEGORIES)}", name="category_known"),
+        CheckConstraint(f"language {_in(LANGUAGES)}", name="language_known"),
+        CheckConstraint(f"role {_in(ROLES)}", name="role_known"),
+        CheckConstraint("group_no IN (1, 2)", name="group_range"),
+        CheckConstraint(f"attempt {MONTH_CHECK}", name="attempt_format"),
+        CheckConstraint(f"edition {MONTH_CHECK}", name="edition_format"),
+        CheckConstraint("(status = 'skipped') = (skip_reason IS NOT NULL)", name="skip_has_reason"),
     )
 
     id: Mapped[int] = _id()
@@ -89,6 +104,38 @@ class SourceItem(Base):
     last_error: Mapped[str | None] = mapped_column(Text)
     discovered_at: Mapped[datetime] = _created()
     downloaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # B1 (0002_acquisition): see castudy.acquire.models.DiscoveredLink
+    language: Mapped[str] = mapped_column(String(2), server_default="en")
+    group_no: Mapped[int | None] = mapped_column(SmallInteger)
+    role: Mapped[str | None] = mapped_column(String(16))
+    part: Mapped[str | None] = mapped_column(Text)
+    context: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    upload_id: Mapped[int | None] = mapped_column(BigInteger)
+    etag: Mapped[str | None] = mapped_column(Text)
+    last_modified: Mapped[str | None] = mapped_column(Text)  # HTTP-date, sent back verbatim
+    byte_size: Mapped[int | None] = mapped_column(BigInteger)
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    skip_reason: Mapped[str | None] = mapped_column(Text)
+    last_seen_at: Mapped[datetime] = _created()
+
+
+class ListingPage(Base):
+    """A listing page the crawler read: unchanged pages are skipped, changes are diffed."""
+
+    __tablename__ = "listing_page"
+    __table_args__ = (
+        CheckConstraint(f"content_sha256 {SHA256_CHECK}", name="sha256_format"),
+        CheckConstraint("link_count >= 0", name="link_count_nonnegative"),
+    )
+
+    id: Mapped[int] = _id()
+    url: Mapped[str] = mapped_column(Text, unique=True)
+    parser: Mapped[str] = mapped_column(String(64))
+    content_sha256: Mapped[str] = mapped_column(String(64))
+    link_count: Mapped[int] = mapped_column(Integer)
+    previous_link_count: Mapped[int | None] = mapped_column(Integer)
+    fetched_at: Mapped[datetime] = _created()
+    changed_at: Mapped[datetime] = _created()
 
 
 class Document(Base):
