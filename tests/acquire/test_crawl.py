@@ -99,7 +99,7 @@ def test_crawl_is_deterministic_dedupes_and_records_conflicts(engine: Engine) ->
     with Session(engine) as session:
         listing = {p.url: p for p in session.scalars(select(ListingPage))}
     assert set(listing) == {SEED, CHILD}
-    assert (listing[SEED].parser, listing[SEED].link_count) == ("toy", 3)
+    assert (listing[SEED].parser, listing[SEED].link_count) == ("toy", 7)  # 3 files + 4 follows
     assert listing[SEED].previous_link_count is None
 
 
@@ -126,7 +126,7 @@ def test_changed_metadata_and_listing_drop_are_tracked(engine: Engine) -> None:
     assert rows(engine)["2sm.pdf"].part == "M2"
     with Session(engine) as session:
         page = session.scalars(select(ListingPage).where(ListingPage.url == SEED)).one()
-        assert (page.link_count, page.previous_link_count) == (2, 3)
+        assert (page.link_count, page.previous_link_count) == (6, 7)
         assert page.changed_at > first_changed
 
 
