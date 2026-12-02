@@ -95,7 +95,7 @@ def test_report_sections(engine: Engine) -> None:
         "  hindi: 2",
         "  old scheme: 1",
         "links dropped from 10 to 7",
-        "no links",
+        "no files and no pages to follow",
         "awaiting owner MTP page/files — see docs/owner/mtp-access.md",
     ):
         assert expected in text, expected

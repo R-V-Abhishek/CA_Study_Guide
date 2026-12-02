@@ -216,7 +216,8 @@ def parse_rtp_index(url: str, html: str) -> ParseResult:
 
 def _rtp_role(text: str) -> Role:
     lowered = text.lower()
-    if "corrigendum" in lowered:
+    # Addenda sit under the paper they amend, like corrigenda.
+    if "corrigendum" in lowered or re.search(r"\baddendum\b", lowered):
         return "corrigendum"
     has_answer = re.search(r"\banswers?\b", lowered) is not None
     has_question = re.search(r"\bquestions?\b", lowered) is not None
@@ -344,7 +345,8 @@ def parse_announcement(url: str, html: str) -> ParseResult:
     body = soup.select_one(".blog-details-content")
     heading_node = body.find("h2") if body is not None else None
     title = _text(heading_node) if isinstance(heading_node, Tag) else _heading(soup)
-    attempt = _single_attempt(title)
+    # A notice applies from the first attempt it names ("May/June, 2024" → 2024-05).
+    attempt = next(iter(attempts_in(title)), None)
     paper = paper_in(title)
     scope = body if body is not None else soup
     sources: list[str] = []

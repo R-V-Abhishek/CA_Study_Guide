@@ -74,24 +74,28 @@ _MONTHS = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
     "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
 }  # fmt: skip
-_MONTH_YEAR = re.compile(
-    r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?[\s,/-]*((?:19|20)\d{2})\b",
+_MONTH_NAME = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+# A run of months sharing the year that follows them: "May/ June, 2024", "May & Nov 2027".
+_MONTH_RUN = re.compile(
+    rf"\b({_MONTH_NAME}(?:\s*(?:/|&|,|\band\b)\s*{_MONTH_NAME})*)[\s,/-]*((?:19|20)\d{{2}})\b",
     re.IGNORECASE,
 )
+_MONTH_WORD = re.compile(_MONTH_NAME, re.IGNORECASE)
 
 
 def attempts_in(text: str) -> list[str]:
     """Every `Month Year` in `text` as `YYYY-MM`, in order of appearance, without repeats.
 
     "May 2027 and Nov 2027" → ["2027-05", "2027-11"]; "November, 2026" → ["2026-11"].
-    "May/ September 2025" yields only "2025-09": a month without its own year is not
-    guessed; callers that need it handle the shared-year phrasing themselves.
+    Months that share a year count once each: "May/ September 2025 & January 2026" →
+    ["2025-05", "2025-09", "2026-01"].
     """
     found: list[str] = []
-    for match in _MONTH_YEAR.finditer(text):
-        value = f"{match.group(2)}-{_MONTHS[match.group(1).lower()[:3]]:02d}"
-        if value not in found:
-            found.append(value)
+    for run in _MONTH_RUN.finditer(text):
+        for month in _MONTH_WORD.findall(run.group(1)):
+            value = f"{run.group(2)}-{_MONTHS[month.lower()[:3]]:02d}"
+            if value not in found:
+                found.append(value)
     return found
 
 

@@ -47,6 +47,8 @@ def test_attempts_in() -> None:
     assert attempts_in("November, 2026") == ["2026-11"]
     assert attempts_in("Sept. 2025") == ["2025-09"]
     assert attempts_in("Paper-4") == []
+    assert attempts_in("May/ September 2025 & January 2026") == ["2025-05", "2025-09", "2026-01"]
+    assert attempts_in("for May/June, 2024 Examination") == ["2024-05", "2024-06"]
 
 
 def test_discovered_link_validates() -> None:

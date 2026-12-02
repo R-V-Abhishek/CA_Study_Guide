@@ -134,7 +134,7 @@ def build_report(session: Session) -> StatusReport:
     for page in session.scalars(select(ListingPage).order_by(ListingPage.url)):
         previous = page.previous_link_count
         if page.link_count == 0:
-            reason = "no links"
+            reason = "no files and no pages to follow"
         elif previous and page.link_count < previous * (1 - LINK_DROP):
             reason = f"links dropped from {previous} to {page.link_count}"
         else:

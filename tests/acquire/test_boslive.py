@@ -290,7 +290,7 @@ def test_announcement_details() -> None:
     assert pronouncements.url.endswith("/assets/List_of_Pronouncement_May2026_Exam.pdf")
 
 
-def test_announcement_detail_direct_links_and_several_attempts() -> None:
+def test_announcement_detail_direct_links_and_first_attempt() -> None:
     page = f"{BOS}/announcement_details.php?id=999"
     html = """<html><body><div class="blog-details-content">
     <h2>Applicable BOS Publication for Final Course November 2024 and May 2025 Examination</h2>
@@ -304,7 +304,7 @@ def test_announcement_detail_direct_links_and_several_attempts() -> None:
     assert found is not None
     links = found.parser(page, html).links
     assert [link.url for link in links] == [f"{CDN}/5a.pdf", f"{CDN}/6b%20annex.pdf"]
-    assert {link.attempt for link in links} == {None}
+    assert {link.attempt for link in links} == {"2024-11"}  # first attempt named
 
 
 def test_mock_test_page_keeps_final_announcement_only() -> None:
@@ -347,3 +347,11 @@ def test_sectionwise_final_and_course_neutral_rows_only() -> None:
 def test_saved_mtp_parser_awaits_a_sample() -> None:
     with pytest.raises(NotImplementedError):
         parse_saved_mtp(f"{BOS}/saved.html", "<html></html>")
+
+
+def test_rtp_addendum_attaches_to_the_paper_above() -> None:
+    links = parse("rtp_may2025").links
+    (addendum,) = [link for link in links if "Addendum" in link.url]
+    assert (addendum.paper, addendum.group_no, addendum.role) == (5, None, "corrigendum")
+    assert addendum.attempt == "2025-05"
+    assert len(links) == 9

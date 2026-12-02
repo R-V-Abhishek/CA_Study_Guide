@@ -159,7 +159,9 @@ def _record_page(
     now: datetime,
 ) -> None:
     result.pages.append(url)
-    _upsert_listing_page(session, url, parser_name, html, len(parsed.links), now)
+    # Navigation pages hold no files but must still lead somewhere: count both.
+    found = len(parsed.links) + len(parsed.follow)
+    _upsert_listing_page(session, url, parser_name, html, found, now)
     for link in parsed.links:
         _merge(result, link, url)
 

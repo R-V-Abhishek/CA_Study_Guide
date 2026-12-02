@@ -132,7 +132,7 @@ class ListingPage(Base):
     url: Mapped[str] = mapped_column(Text, unique=True)
     parser: Mapped[str] = mapped_column(String(64))
     content_sha256: Mapped[str] = mapped_column(String(64))
-    link_count: Mapped[int] = mapped_column(Integer)
+    link_count: Mapped[int] = mapped_column(Integer)  # files + listing pages to follow
     previous_link_count: Mapped[int | None] = mapped_column(Integer)
     fetched_at: Mapped[datetime] = _created()
     changed_at: Mapped[datetime] = _created()
