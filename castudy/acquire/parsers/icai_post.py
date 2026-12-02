@@ -384,6 +384,9 @@ def parse_ibs(url: str, html: str) -> ParseResult:
 # ------------------------------------------------------------------ exam papers
 
 
+_EXAMINER = re.compile(r"\bexaminer\W?s?\W*comments?\b", re.IGNORECASE)
+
+
 def _exam_files(url: str, html: str, category: Category, role: Role) -> ParseResult:
     page = _scan(url, html)
     links: list[DiscoveredLink] = []
@@ -391,11 +394,14 @@ def _exam_files(url: str, html: str, category: Category, role: Role) -> ParseRes
         if not _is_file(anchor.url):
             continue
         paper = _paper(anchor, page)
+        # "Summary of Examiner's Comment" files sit beside the answers but are not answers.
+        comments = any(_EXAMINER.search(text) for text in (anchor.text, *anchor.labels))
         links.append(
             _link(
-                anchor, page, category, role, paper=paper,
+                anchor, page, category, "reference" if comments else role, paper=paper,
                 group_no=None if paper is not None else _group(anchor),
                 attempt=_attempt(anchor, page),
+                part="examiner-comments" if comments else None,
             )
         )  # fmt: skip
     return ParseResult(links=links)

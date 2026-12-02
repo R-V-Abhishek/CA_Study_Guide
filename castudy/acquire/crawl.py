@@ -69,7 +69,7 @@ class DiscoveryResult:
     def summary(self) -> dict[str, Any]:
         return {
             "pages_fetched": len(self.pages),
-            "unrouted": len(self.unrouted),
+            "unrouted": self.unrouted,
             "page_errors": [{"url": e.url, "error": e.error} for e in self.page_errors],
             "links_discovered": len(self.links),
             "rows_inserted": self.rows_inserted,

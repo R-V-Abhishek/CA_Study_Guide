@@ -348,3 +348,15 @@ def test_hindi_pdfs_are_recorded_as_hindi_and_hindi_pages_not_followed() -> None
 def test_page_without_content_container_yields_nothing() -> None:
     html = f'<html><body><nav><a href="{CDN}/1menu.pdf">Paper-1 May 2026</a></nav></body></html>'
     assert parse_question_papers(f"{POST}/question-papers-final-course", html) == ParseResult()
+
+
+def test_examiner_comments_are_not_answers() -> None:
+    # Found by the B1 independent spot-check: ec-g1/ec-g2 were recorded as answers.
+    links = {link.url.rsplit("/", 1)[1]: link for link in parse("sugg_jan2026").links}
+    assert len(links) == 10
+    comment = links["91586bos-aps4314-final-ec-g1.pdf"]
+    assert (comment.role, comment.part, comment.group_no) == ("reference", "examiner-comments", 1)
+    answer = links["91588bos-aps4314-final-sa-g1.pdf"]
+    assert (answer.role, answer.part, answer.group_no) == ("answer", None, 1)
+    assert links["91144bos-aps4314-sa-jan2026-p4.pdf"].paper == 4
+    assert {link.attempt for link in links.values()} == {"2026-01"}
