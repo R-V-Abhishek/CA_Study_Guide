@@ -1,6 +1,6 @@
 # B0 — Bootstrap: detailed stage plan
 
-Status: **proposed, awaiting owner approval** (2026-12-02).
+Status: **approved 2026-12-02; done 2026-12-02** (see [B0 retro](B0-retro.md)).
 There is no previous stage, so no retro. Inputs are the approved [2.0 plan](../2.0-plan.md) and the read-only discovery below.
 
 ## Goal

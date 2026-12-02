@@ -1,0 +1,387 @@
+"""Core schema (B0). Lanes code against these tables; later stages add migrations.
+
+Three groups:
+- ingest: what ICAI published (`source_item`), the files we hold (`document`), runs.
+- content: the concept tree, extracted items and their concept tags.
+- study: per-account plan, study log, practice attempts, notes and flags.
+"""
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import (
+    REAL,
+    BigInteger,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+SCHEMA = "castudy"
+
+NAMING = {
+    "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+SHA256_CHECK = "~ '^[0-9a-f]{64}$'"
+PAPERS = "BETWEEN 1 AND 6"
+PASSES = "BETWEEN 1 AND 4"  # 1 = first read, 2-4 = revisions 1-3
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(schema=SCHEMA, naming_convention=NAMING)
+
+
+def _created() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+def _id() -> Mapped[int]:
+    return mapped_column(BigInteger, primary_key=True, autoincrement=True)
+
+
+# --------------------------------------------------------------------------- ingest
+
+
+class SourceItem(Base):
+    """One publication ICAI lists at a URL: the acquisition manifest."""
+
+    __tablename__ = "source_item"
+    __table_args__ = (
+        CheckConstraint(f"paper {PAPERS}", name="paper_range"),
+        CheckConstraint(
+            "status IN ('discovered', 'downloaded', 'failed', 'skipped')", name="status_known"
+        ),
+        CheckConstraint(f"sha256 {SHA256_CHECK}", name="sha256_format"),
+        CheckConstraint(
+            "(status = 'downloaded') = (sha256 IS NOT NULL)", name="downloaded_has_sha"
+        ),
+    )
+
+    id: Mapped[int] = _id()
+    url: Mapped[str] = mapped_column(Text, unique=True)
+    listing_url: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(64))
+    title: Mapped[str] = mapped_column(Text)
+    paper: Mapped[int | None] = mapped_column(SmallInteger)
+    attempt: Mapped[str | None] = mapped_column(String(16))  # e.g. "2027-05"
+    edition: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), server_default="discovered")
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    discovered_at: Mapped[datetime] = _created()
+    downloaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Document(Base):
+    """An immutable source file in the blob store."""
+
+    __tablename__ = "document"
+    __table_args__ = (
+        CheckConstraint(f"sha256 {SHA256_CHECK}", name="sha256_format"),
+        CheckConstraint("page_count > 0", name="has_pages"),
+    )
+
+    id: Mapped[int] = _id()
+    sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    source_item_id: Mapped[int | None] = mapped_column(
+        ForeignKey("source_item.id", ondelete="RESTRICT"), index=True
+    )
+    profile: Mapped[str | None] = mapped_column(String(128))
+    page_count: Mapped[int] = mapped_column(Integer)
+    byte_size: Mapped[int] = mapped_column(BigInteger)
+    imported_at: Mapped[datetime] = _created()
+
+
+class IngestRun(Base):
+    __tablename__ = "ingest_run"
+    __table_args__ = (
+        CheckConstraint("status IN ('running', 'succeeded', 'failed')", name="status_known"),
+    )
+
+    id: Mapped[int] = _id()
+    trigger: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), server_default="running")
+    report: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    started_at: Mapped[datetime] = _created()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# --------------------------------------------------------------------------- content
+
+
+class Concept(Base):
+    """A node of the study-material heading tree (paper > chapter > unit > topic).
+
+    `path` is the materialised ancestry ("4.12.3."), so a subtree is a prefix match.
+    """
+
+    __tablename__ = "concept"
+    __table_args__ = (
+        UniqueConstraint("edition", "path"),
+        UniqueConstraint("edition", "parent_id", "ordinal", postgresql_nulls_not_distinct=True),
+        CheckConstraint(f"paper {PAPERS}", name="paper_range"),
+        CheckConstraint("depth >= 0", name="depth_nonnegative"),
+        CheckConstraint("page_start IS NULL OR page_end >= page_start", name="page_span"),
+        Index(
+            "ix_concept_path_prefix", "edition", "path", postgresql_ops={"path": "text_pattern_ops"}
+        ),
+    )
+
+    id: Mapped[int] = _id()
+    edition: Mapped[str] = mapped_column(String(64))  # e.g. "2027-05" (May & Nov 2027)
+    parent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("concept.id", ondelete="RESTRICT"), index=True
+    )
+    path: Mapped[str] = mapped_column(Text)
+    depth: Mapped[int] = mapped_column(SmallInteger)
+    ordinal: Mapped[int] = mapped_column(Integer)
+    paper: Mapped[int] = mapped_column(SmallInteger)
+    title: Mapped[str] = mapped_column(Text)
+    document_id: Mapped[int | None] = mapped_column(ForeignKey("document.id", ondelete="RESTRICT"))
+    page_start: Mapped[int | None] = mapped_column(Integer)
+    page_end: Mapped[int | None] = mapped_column(Integer)
+    weightage: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+
+
+class Item(Base):
+    """An extracted question, MCQ, illustration or case scenario (parts nest via parent)."""
+
+    __tablename__ = "item"
+    __table_args__ = (
+        UniqueConstraint(
+            "document_id", "parent_item_id", "number", postgresql_nulls_not_distinct=True
+        ),
+        CheckConstraint(
+            "kind IN ('question', 'mcq', 'illustration', 'case_scenario')", name="kind_known"
+        ),
+        CheckConstraint("status IN ('published', 'attention')", name="status_known"),
+        CheckConstraint("page_end >= page_start AND page_start >= 1", name="page_span"),
+        CheckConstraint("marks IS NULL OR marks >= 0", name="marks_nonnegative"),
+        CheckConstraint(
+            "kind <> 'mcq' OR (mcq_options IS NOT NULL AND mcq_key IS NOT NULL)"
+            " OR status = 'attention'",
+            name="published_mcq_complete",
+        ),
+        CheckConstraint("NOT outdated OR outdated_reason IS NOT NULL", name="outdated_reason"),
+    )
+
+    id: Mapped[int] = _id()
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("document.id", ondelete="RESTRICT"), index=True
+    )
+    answer_document_id: Mapped[int | None] = mapped_column(
+        ForeignKey("document.id", ondelete="RESTRICT")
+    )
+    parent_item_id: Mapped[int | None] = mapped_column(
+        ForeignKey("item.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(16))
+    number: Mapped[str] = mapped_column(String(32))
+    ordinal: Mapped[int] = mapped_column(Integer)
+    page_start: Mapped[int] = mapped_column(Integer)
+    page_end: Mapped[int] = mapped_column(Integer)
+    answer_page_start: Mapped[int | None] = mapped_column(Integer)
+    answer_page_end: Mapped[int | None] = mapped_column(Integer)
+    marks: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    question_text: Mapped[str] = mapped_column(Text)
+    answer_text: Mapped[str | None] = mapped_column(Text)
+    blocks: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    mcq_options: Mapped[list[Any] | None] = mapped_column(JSONB)
+    mcq_key: Mapped[str | None] = mapped_column(String(8))
+    checks: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    status: Mapped[str] = mapped_column(String(16))
+    outdated: Mapped[bool] = mapped_column(server_default=text("false"))
+    outdated_reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+class ItemConcept(Base):
+    __tablename__ = "item_concept"
+    __table_args__ = (
+        CheckConstraint(
+            "method IN ('source', 'citation', 'lexical', 'manual')", name="method_known"
+        ),
+    )
+
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("item.id", ondelete="CASCADE"), primary_key=True
+    )
+    concept_id: Mapped[int] = mapped_column(
+        ForeignKey("concept.id", ondelete="RESTRICT"), primary_key=True, index=True
+    )
+    method: Mapped[str] = mapped_column(String(16))
+    score: Mapped[float | None] = mapped_column(REAL)
+
+
+class CitationRule(Base):
+    """A reference such as `Section 194J` or `Ind AS 115` that resolves to a concept."""
+
+    __tablename__ = "citation_rule"
+    __table_args__ = (UniqueConstraint("edition", "pattern"),)
+
+    id: Mapped[int] = _id()
+    edition: Mapped[str] = mapped_column(String(64))
+    pattern: Mapped[str] = mapped_column(Text)
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"))
+
+
+class Corrigendum(Base):
+    __tablename__ = "corrigendum"
+    __table_args__ = (UniqueConstraint("document_id", "concept_id"),)
+
+    id: Mapped[int] = _id()
+    document_id: Mapped[int] = mapped_column(ForeignKey("document.id", ondelete="RESTRICT"))
+    concept_id: Mapped[int] = mapped_column(
+        ForeignKey("concept.id", ondelete="RESTRICT"), index=True
+    )
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+# --------------------------------------------------------------------------- study
+
+
+class Account(Base):
+    """A signed-in student (only the owner for now; invitees later)."""
+
+    __tablename__ = "account"
+
+    id: Mapped[int] = _id()
+    auth_subject: Mapped[str] = mapped_column(Text, unique=True)
+    display_name: Mapped[str] = mapped_column(Text)
+    exam_date: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = _created()
+
+
+class PlanEntry(Base):
+    """A concept pass scheduled on a day (auto-drafted or placed by hand)."""
+
+    __tablename__ = "plan_entry"
+    __table_args__ = (
+        UniqueConstraint("account_id", "concept_id", "pass_no"),
+        CheckConstraint(f"pass_no {PASSES}", name="pass_range"),
+        CheckConstraint("origin IN ('auto', 'manual')", name="origin_known"),
+        Index("ix_plan_entry_account_day", "account_id", "day"),
+    )
+
+    id: Mapped[int] = _id()
+    account_id: Mapped[int] = mapped_column(ForeignKey("account.id", ondelete="CASCADE"))
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="RESTRICT"))
+    pass_no: Mapped[int] = mapped_column(SmallInteger)
+    day: Mapped[date] = mapped_column(Date)
+    origin: Mapped[str] = mapped_column(String(8))
+
+
+class StudyLog(Base):
+    """A concept pass completed on a day. Cascade rows come from marking an ancestor."""
+
+    __tablename__ = "study_log"
+    __table_args__ = (
+        UniqueConstraint("account_id", "concept_id", "pass_no"),
+        CheckConstraint(f"pass_no {PASSES}", name="pass_range"),
+        CheckConstraint("via IN ('direct', 'cascade')", name="via_known"),
+        CheckConstraint("(via = 'cascade') = (cascade_root_id IS NOT NULL)", name="cascade_root"),
+        Index("ix_study_log_account_day", "account_id", "day"),
+    )
+
+    id: Mapped[int] = _id()
+    account_id: Mapped[int] = mapped_column(ForeignKey("account.id", ondelete="CASCADE"))
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="RESTRICT"))
+    pass_no: Mapped[int] = mapped_column(SmallInteger)
+    day: Mapped[date] = mapped_column(Date)
+    via: Mapped[str] = mapped_column(String(8))
+    cascade_root_id: Mapped[int | None] = mapped_column(
+        ForeignKey("concept.id", ondelete="RESTRICT")
+    )
+    logged_at: Mapped[datetime] = _created()
+
+
+class MockSession(Base):
+    __tablename__ = "mock_session"
+    __table_args__ = (
+        CheckConstraint("time_limit_s IS NULL OR time_limit_s > 0", name="time_limit_positive"),
+    )
+
+    id: Mapped[int] = _id()
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), index=True
+    )
+    document_id: Mapped[int | None] = mapped_column(ForeignKey("document.id", ondelete="RESTRICT"))
+    time_limit_s: Mapped[int | None] = mapped_column(Integer)
+    started_at: Mapped[datetime] = _created()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Attempt(Base):
+    """One practice attempt: an MCQ choice (auto-scored) or a self-grade."""
+
+    __tablename__ = "attempt"
+    __table_args__ = (
+        CheckConstraint(
+            "grade IS NULL OR grade IN ('got', 'partly', 'missed')", name="grade_known"
+        ),
+        CheckConstraint("(grade IS NULL) <> (mcq_choice IS NULL)", name="one_result_kind"),
+        CheckConstraint("(mcq_choice IS NULL) = (correct IS NULL)", name="mcq_scored"),
+        CheckConstraint("seconds IS NULL OR seconds >= 0", name="seconds_nonnegative"),
+        Index("ix_attempt_account_item", "account_id", "item_id"),
+    )
+
+    id: Mapped[int] = _id()
+    account_id: Mapped[int] = mapped_column(ForeignKey("account.id", ondelete="CASCADE"))
+    item_id: Mapped[int] = mapped_column(ForeignKey("item.id", ondelete="RESTRICT"))
+    mock_session_id: Mapped[int | None] = mapped_column(
+        ForeignKey("mock_session.id", ondelete="CASCADE")
+    )
+    grade: Mapped[str | None] = mapped_column(String(8))
+    mcq_choice: Mapped[str | None] = mapped_column(String(8))
+    correct: Mapped[bool | None]
+    seconds: Mapped[int | None] = mapped_column(Integer)
+    attempted_at: Mapped[datetime] = _created()
+
+
+class Note(Base):
+    __tablename__ = "note"
+    __table_args__ = (
+        CheckConstraint("(item_id IS NULL) <> (concept_id IS NULL)", name="one_target"),
+    )
+
+    id: Mapped[int] = _id()
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), index=True
+    )
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("item.id", ondelete="RESTRICT"))
+    concept_id: Mapped[int | None] = mapped_column(ForeignKey("concept.id", ondelete="RESTRICT"))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _created()
+
+
+class Flag(Base):
+    """A student report that an item is wrong; resolved items keep their history."""
+
+    __tablename__ = "flag"
+
+    id: Mapped[int] = _id()
+    account_id: Mapped[int] = mapped_column(ForeignKey("account.id", ondelete="CASCADE"))
+    item_id: Mapped[int] = mapped_column(ForeignKey("item.id", ondelete="RESTRICT"), index=True)
+    reason: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
