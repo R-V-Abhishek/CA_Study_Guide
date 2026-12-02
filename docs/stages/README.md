@@ -6,7 +6,7 @@ The design is in [../2.0-plan.md](../2.0-plan.md). The protocol every stage foll
 | Stage | Plan | Retro | State |
 |---|---|---|---|
 | B0 Bootstrap | [B0-plan](B0-plan.md) | [B0-retro](B0-retro.md) | done 2026-12-02; CI green on `v2` |
-| B1 Acquisition | [B1-plan](B1-plan.md) | — | plan proposed; awaiting owner approval |
+| B1 Acquisition | [B1-plan](B1-plan.md) | [B1-retro](B1-retro.md) | done 2026-12-02; 384 files fetched, MTPs await owner |
 | B2 Extraction and verification | — | — | not started |
 | B3 Concept tree and tagging | — | — | not started |
 | B4 Study domain and API | — | — | not started |
@@ -39,3 +39,4 @@ Update this table at the end of every stage.
 - **Docker** uses the `colima` context. Colima may be stopped: start it with its existing profile (no resize or reset) for DB tests, and stop it again afterwards if it was stopped before.
 - **Credentials:** agents never take passwords, session cookies or tokens, even with the owner's permission. For login-gated files (MTPs), follow [docs/owner/mtp-access.md](../owner/mtp-access.md).
 - **Spike evidence:** stored locally in `data/spikes/<stage>/` (ignored by git).
+- **Acquisition:** `uv run caf2 fetch` (owner-triggered; ~25 min, network) then `uv run caf2 status`. Dev DB must be up (`docker compose up -d db`). Blobs live in `data/blobs/`.
