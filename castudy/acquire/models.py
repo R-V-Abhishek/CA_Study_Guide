@@ -95,6 +95,24 @@ def attempts_in(text: str) -> list[str]:
     return found
 
 
+_PAPER = re.compile(r"\bpaper[\s.:-]*([1-6])\b", re.IGNORECASE)
+_GROUP = re.compile(r"\bgroup[\s.:-]*(ii|i|1|2)\b", re.IGNORECASE)
+
+
+def paper_in(text: str) -> int | None:
+    """The paper number named in `text` ("Paper-4: Direct Tax…" → 4) if exactly one is."""
+    found = {int(n) for n in _PAPER.findall(text)}
+    return found.pop() if len(found) == 1 else None
+
+
+def group_in(text: str) -> Literal[1, 2] | None:
+    """The group named in `text` ("Group-II" → 2) if exactly one is."""
+    found = {2 if g.lower() in ("ii", "2") else 1 for g in _GROUP.findall(text)}
+    if len(found) != 1:
+        return None
+    return 2 if found.pop() == 2 else 1
+
+
 class DiscoveredLink(BaseModel):
     """One downloadable file found on a listing page."""
 

@@ -7,7 +7,9 @@ from castudy.acquire.models import (
     DiscoveredLink,
     ParseResult,
     attempts_in,
+    group_in,
     normalise_url,
+    paper_in,
     upload_id_from_url,
 )
 from castudy.acquire.parsers import SEEDS, Route, parser_for, route
@@ -163,3 +165,12 @@ def test_client_refuses_other_hosts_and_robots_disallow() -> None:
         with pytest.raises(FetchError, match="robots"):
             client.get_html("https://boslive.icai.org/private/page.php")
         assert client.get_html("https://boslive.icai.org/home.php").text == "ok"
+
+
+def test_paper_and_group_in() -> None:
+    assert paper_in("Paper-4: Direct Tax Laws & International Taxation") == 4
+    assert paper_in("Paper 1 and Paper 2") is None
+    assert paper_in("Corrigendum") is None
+    assert group_in("Group-II") == 2
+    assert group_in("Model Test Papers Group I") == 1
+    assert group_in("Group I and Group II") is None
