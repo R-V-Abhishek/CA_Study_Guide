@@ -71,6 +71,10 @@ def fetch(
         typer.Option("--category", help="Limit the manifest update and downloads (repeatable)."),
     ] = None,
     limit: Annotated[int | None, typer.Option("--limit", min=0, help="Cap file requests.")] = None,
+    recheck: Annotated[
+        bool,
+        typer.Option("--recheck", help="Also re-check files already held (304s; ~20 min)."),
+    ] = False,
     saved_page: Annotated[
         list[Path] | None,
         typer.Option("--saved-page", exists=True, dir_okay=False, help="Owner-saved page."),
@@ -88,6 +92,7 @@ def fetch(
             *(["--discover-only"] if discover_only else []),
             *(f"--category {name}" for name in categories or ()),
             *([f"--limit {limit}"] if limit is not None else []),
+            *(["--recheck"] if recheck else []),
             *(f"--saved-page {path.name}" for path in saved_page or ()),
         ]
     )
@@ -101,6 +106,7 @@ def fetch(
                 discover_only=discover_only,
                 categories=categories,
                 limit=limit,
+                recheck=recheck,
                 saved_pages=saved_page or (),
             )
         except NotImplementedError as exc:

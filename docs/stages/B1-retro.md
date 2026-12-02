@@ -52,7 +52,7 @@ The plan estimated ~380.
 - **Shared-year dates.** "May/June, 2024" and "May/ September 2025" produced a wrong attempt (`2024-06`). Lane A had solved this locally; `attempts_in` now handles it for everyone.
 - **Not every file is on the CDN.** Two important notices (study-material applicability and pronouncements) are served from `boslive.icai.org/assets/`. The client now allows that path, spaced like HTML requests.
 - **Navigation pages tripped the U4 alert.** They yield follows but no files. Listing counts now include followed pages, and they are refreshed when only the parser changed.
-- **A no-change re-run is still slow** (~25 min): each 304 still waits out the 3 s CDN spacing. Correct, and polite, but B2+ "release to questions in <1 h" should start from discovery deltas (new URLs) rather than re-checking all 384 files on every run. A `--recheck` switch is the obvious follow-up.
+- **A full re-check is slow** (~25 min): each 304 still waits out the 3 s CDN spacing. Follow-up done on 2026-12-03: `caf2 fetch` now downloads only new or failed URLs by default, and `--recheck` re-checks held files on demand. A routine run measured **6.3 min (377 s): 72 listing pages and 0 CDN requests**, with 0 rows changed. The revisions seen in B1 (corrigenda, addenda, updates) were new files with new upload ids, which discovery catches without re-checking. An in-place replacement at the same URL is caught only by `--recheck`, so run it now and then (e.g. before an exam).
 - `tail` in a check pipeline masked a pytest failure once, and a commit with 2 failing tests slipped in. It was fixed in the next commit. Checks now capture the exit code before piping.
 
 ## Contract changes during integration

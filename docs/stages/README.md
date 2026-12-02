@@ -39,4 +39,4 @@ Update this table at the end of every stage.
 - **Docker** uses the `colima` context. Colima may be stopped: start it with its existing profile (no resize or reset) for DB tests, and stop it again afterwards if it was stopped before.
 - **Credentials:** agents never take passwords, session cookies or tokens, even with the owner's permission. For login-gated files (MTPs), follow [docs/owner/mtp-access.md](../owner/mtp-access.md).
 - **Spike evidence:** stored locally in `data/spikes/<stage>/` (ignored by git).
-- **Acquisition:** `uv run caf2 fetch` (owner-triggered; ~25 min, network) then `uv run caf2 status`. Dev DB must be up (`docker compose up -d db`). Blobs live in `data/blobs/`.
+- **Acquisition:** `uv run caf2 fetch` (owner-triggered; ~6 min when nothing is new, network) then `uv run caf2 status`. Add `--recheck` to also re-check every held file with conditional GETs (~25 min). Dev DB must be up (`docker compose up -d db`). Blobs live in `data/blobs/`.
