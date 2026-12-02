@@ -20,7 +20,7 @@ CA Study Guide 2.0 is a deterministic ICAI content pipeline and study tracker fo
 - **No LLM produces content.** Extraction and tagging are deterministic. LLMs may only audit samples at development or ingest time.
 - **Every published item passes the automated checks;** failures go to the "needs attention" list. Golden-set fixtures are regression tests: never weaken or delete one to make a change pass.
 - **Source files are immutable** and addressed by SHA-256 (`castudy/store`). Always keep the link from an item to its source page.
-- **Never take passwords, session cookies or tokens.** The owner downloads login-gated files into `data/inbox/`, and they are ingested with `caf2 import`.
+- **Never take passwords, session cookies or tokens, even with permission.** For login-gated files (MTPs), follow [docs/owner/mtp-access.md](docs/owner/mtp-access.md).
 - **ICAI material stays private** (the repo is public): never commit PDFs or downloaded data (`data/` and `*.pdf` are ignored).
 - **ICAI traffic goes through one shared rate limiter.** Downloads only run when the owner triggers them.
 

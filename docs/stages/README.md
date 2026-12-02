@@ -37,5 +37,5 @@ Update this table at the end of every stage.
 - **Git:** the repo is the `v2` branch of the **public** repo `R-V-Abhishek/CA_Study_Guide`. Push via the remote `origin` (`git@github-personal:…`, personal identity). Never commit PDFs, `data/` or full ICAI pages.
 - **v1** lives at `/Users/rva/Projects/CA_Study_Guide` and is in production on caf-home. Don't touch its data, containers or volumes. Its dev container `ca_study_guide-db-1` starts on its own whenever Colima starts; that is expected.
 - **Docker** uses the `colima` context. Colima may be stopped: start it with its existing profile (no resize or reset) for DB tests, and stop it again afterwards if it was stopped before.
-- **Credentials:** agents never take passwords, session cookies or tokens. Login-gated files (MTPs) are downloaded by the owner into `data/inbox/` and ingested with `caf2 import`.
+- **Credentials:** agents never take passwords, session cookies or tokens, even with the owner's permission. For login-gated files (MTPs), follow [docs/owner/mtp-access.md](../owner/mtp-access.md).
 - **Spike evidence:** stored locally in `data/spikes/<stage>/` (ignored by git).

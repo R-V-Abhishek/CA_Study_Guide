@@ -1,6 +1,6 @@
 # B1 — Acquisition: detailed stage plan
 
-Status: **proposed, awaiting owner approval** (2026-12-02). Owner answers so far: MTPs come in by owner download and inbox import (U1); the public `v2` branch is accepted (U6).
+Status: **proposed, awaiting owner approval** (2026-12-02). Owner answers so far: MTPs follow [docs/owner/mtp-access.md](../owner/mtp-access.md) (U1). Agents never handle credentials, so the owner saves the listing page, downloads the files, or runs `fetch-auth` themselves. The public `v2` branch is accepted (U6).
 Raw spike evidence (ignored by git, local only) is in `data/spikes/b1/`: `html/` holds the listing pages, `cdn-headers/` the CDN responses, and there are helper parsers and a request log.
 Inputs:
 - [B0 retro](B0-retro.md)
@@ -53,7 +53,7 @@ One owner-triggered command, `caf2 fetch`, that does four things:
 | `case_scenario` | `post/csb-final-course` → `post/bos-csb-final-<edition>` | all |
 | `ibs_case_digest` | `post/19442` | all |
 | `model_test_paper` | `education_content_modelTestPapers.php?c=Final` | all (2) |
-| `mtp` | **owner inbox import** (see U1) | owner downloads them; `caf2 import` ingests them |
+| `mtp` | listing page the owner saved after signing in (`data/inbox/pages/`) → links parsed offline | yes if the links are on the public CDN; otherwise owner download → `caf2 import` |
 | `applicability_notice` | Final-relevant `announcement_details.php?id=N` (title match: study material applicability, pronouncements, MTP announcements), PDF from the iframe | yes |
 | `section_weightage`, `syllabus` | `education_content_sectionwise.php`, `post/syllabus-nset-final` | yes |
 
@@ -97,7 +97,7 @@ One owner-triggered command, `caf2 fetch`, that does four things:
 
    Tests inject a fake transport (`httpx.MockTransport`), so nothing touches the network.
 4. **CLI:**
-   - `caf2 fetch [--discover-only] [--category …] [--limit N]` — the only command that touches the network
+   - `caf2 fetch [--discover-only] [--category …] [--limit N] [--saved-page FILE…]` — the only command an agent uses that touches the network. `--saved-page` parses pages the owner saved after signing in (MTP listings) as extra discovery input; the links are then downloaded only from public hosts (`resource.cdn.icai.org`).
    - `caf2 status` — the completeness report, from the database only
    - `caf2 import [--inbox data/inbox]` — ingests PDFs the owner downloaded after signing in (MTPs). Paper, series, attempt and role are inferred deterministically from the first page's text, with flags (`--paper/--series/--attempt/--role`) to override. A file that can't be resolved stays in the inbox and is listed; nothing is guessed. Imported files are moved to `data/inbox/done/` after their hash is stored.
 
@@ -106,7 +106,7 @@ One owner-triggered command, `caf2 fetch`, that does four things:
 |---|---|---|
 | **L0 (me, first, serial)** | `castudy/acquire/{models,client}.py`, migration `0002`, trimmed fixtures in `tests/fixtures/icai/` | contracts 1–3 + fixture set |
 | **A: icai.org parsers** | `castudy/acquire/parsers/icai_post.py`, its tests | study-material paper index, edition pages and archives (corrigenda and update sub-bullets included), question papers, suggested answers, case scenarios, IBS digest, syllabus |
-| **B: boslive parsers** | `castudy/acquire/parsers/boslive.py`, its tests | SM language → year navigation, RTP index and lists, amendments, announcements (title filter plus iframe PDF), model test papers, section-wise weightage |
+| **B: boslive parsers** | `castudy/acquire/parsers/boslive.py`, its tests | SM language → year navigation, RTP index and lists, amendments, announcements (title filter plus iframe PDF), model test papers, section-wise weightage; the MTP saved-page parser if the owner's sample is available (else it follows in integration) |
 | **C: fetch engine** | `castudy/acquire/{crawl,download,report,importer}.py`, CLI wiring, its tests | crawl frontier with dedupe; manifest upsert; scope rules → `skipped`; download → blob store → `document` (PyMuPDF page count, `%PDF` validation); conditional re-checks; `caf2 status` report; `caf2 import` |
 
 Lane C codes against `DiscoveredLink` with synthetic inputs and doesn't wait for A or B.
@@ -124,7 +124,7 @@ Lane C codes against `DiscoveredLink` with synthetic inputs and doesn't wait for
 ## Uncertainty register
 | # | Unknown | Risk | Resolution | Fallback | Owner decision? |
 |---|---|---|---|---|---|
-| U1 | Current Final MTPs are behind a BoS login | "Everything" isn't fully reachable automatically | Spike done: no public source found | **Decided:** the owner downloads them into `data/inbox/`, and `caf2 import` ingests them with inferred metadata. Agents never take passwords, session cookies or tokens | Decided 2026-12-02 |
+| U1 | Current Final MTPs are behind a BoS login; unknown whether the PDFs themselves are, or only the listing page | "Everything" isn't fully reachable automatically | Owner follows [mtp-access.md](../owner/mtp-access.md) Path A. Lane B adds a parser for the saved MTP listing page once a sample exists. Integration checks the link hosts | Path B (owner download → `caf2 import`). Path C: an owner-run `caf2 fetch-auth` that prompts for the cookie with hidden input, keeps it in memory only, and is never run by an agent; built only if A shows the PDFs are gated and the owner asks for it | Owner action: save the MTP page(s) when available. **Agents never take credentials or cookies** |
 | U2 | Metadata ambiguity (misleading slugs, group-wise PDFs, mixed headings) | Wrong attempt/paper → wrong tagging later | Context-based parsing; fixture tests per page family; required-field rules per category; items with gaps are reported, not guessed | Owner-free fix: improve the parser and re-run (manifest upsert) | No |
 | U3 | Which study-material edition applies to May 2027, per paper (P2 lags) | Studying the wrong edition | Use the "Applicable for May 2027 Exam Onwards" label; otherwise the latest edition, marked `edition_pending` in the report; announcement id=614 recorded as the source of truth | Re-run when ICAI publishes | No |
 | U4 | Listing structure drifts later | Silent discovery gaps | Fixture tests; the report flags a listing that suddenly yields 0 links or loses >20% vs last time | Parser fix | No |
@@ -143,5 +143,6 @@ Lane C codes against `DiscoveredLink` with synthetic inputs and doesn't wait for
    - A Haiku agent, given no crawler output, hand-compiles the public Final file list for **Paper 4**: every category, current scheme.
    - It also spot-checks the metadata (attempt, paper, role) of 30 random manifest rows against the live pages.
    - Every disagreement is resolved: a parser fix, or an explained exception.
-5. `caf2 status` shows no unexplained gaps. Each missing cell is "not yet published", "skipped: <reason>" or "owner import (MTP)".
-6. The B1 retro is written: numbers, surprises and inputs for B2.
+5. MTP: either the saved-page links were downloaded and verified, or the report shows "awaiting owner MTP page/files" with a pointer to `docs/owner/mtp-access.md`.
+6. `caf2 status` shows no unexplained gaps. Each missing cell is "not yet published", "skipped: <reason>" or "owner import (MTP)".
+7. The B1 retro is written: numbers, surprises and inputs for B2.
