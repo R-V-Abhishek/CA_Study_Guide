@@ -11,6 +11,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://castudy:castudy@127.0.0.1:55432/castudy"
     blob_root: Path = Path("data/blobs")
+    inbox_root: Path = Path("data/inbox")
 
 
 @lru_cache
