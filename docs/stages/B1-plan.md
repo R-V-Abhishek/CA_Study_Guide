@@ -1,6 +1,7 @@
 # B1 — Acquisition: detailed stage plan
 
-Status: **proposed, awaiting owner approval** (2026-12-02).
+Status: **proposed, awaiting owner approval** (2026-12-02). Owner answers so far: MTPs come in by owner download and inbox import (U1); the public `v2` branch is accepted (U6).
+Raw spike evidence (ignored by git, local only) is in `data/spikes/b1/`: `html/` holds the listing pages, `cdn-headers/` the CDN responses, and there are helper parsers and a request log.
 Inputs:
 - [B0 retro](B0-retro.md)
 - three spikes on 2026-12-02 against the live ICAI sites (~75 polite HTML requests; 3 PDF downloads)
@@ -52,7 +53,7 @@ One owner-triggered command, `caf2 fetch`, that does four things:
 | `case_scenario` | `post/csb-final-course` → `post/bos-csb-final-<edition>` | all |
 | `ibs_case_digest` | `post/19442` | all |
 | `model_test_paper` | `education_content_modelTestPapers.php?c=Final` | all (2) |
-| `mtp` | **owner import only** (see U1) | — |
+| `mtp` | **owner inbox import** (see U1) | owner downloads them; `caf2 import` ingests them |
 | `applicability_notice` | Final-relevant `announcement_details.php?id=N` (title match: study material applicability, pronouncements, MTP announcements), PDF from the iframe | yes |
 | `section_weightage`, `syllabus` | `education_content_sectionwise.php`, `post/syllabus-nset-final` | yes |
 
@@ -98,7 +99,7 @@ One owner-triggered command, `caf2 fetch`, that does four things:
 4. **CLI:**
    - `caf2 fetch [--discover-only] [--category …] [--limit N]` — the only command that touches the network
    - `caf2 status` — the completeness report, from the database only
-   - `caf2 import <pdf> --category mtp --paper N --attempt YYYY-MM --series I|II --role question|answer` — for files the owner downloads after signing in
+   - `caf2 import [--inbox data/inbox]` — ingests PDFs the owner downloaded after signing in (MTPs). Paper, series, attempt and role are inferred deterministically from the first page's text, with flags (`--paper/--series/--attempt/--role`) to override. A file that can't be resolved stays in the inbox and is listed; nothing is guessed. Imported files are moved to `data/inbox/done/` after their hash is stored.
 
 ## Lanes (after the contracts land, in parallel worktrees)
 | Lane | Owns | Delivers |
@@ -123,12 +124,12 @@ Lane C codes against `DiscoveredLink` with synthetic inputs and doesn't wait for
 ## Uncertainty register
 | # | Unknown | Risk | Resolution | Fallback | Owner decision? |
 |---|---|---|---|---|---|
-| U1 | Current Final MTPs are behind a BoS login | "Everything" isn't fully reachable automatically | Spike done: no public source found | `caf2 import` for files the owner downloads after signing in. I never enter credentials | **Yes**: do you have BoS app/portal access, and is the manual import OK? |
+| U1 | Current Final MTPs are behind a BoS login | "Everything" isn't fully reachable automatically | Spike done: no public source found | **Decided:** the owner downloads them into `data/inbox/`, and `caf2 import` ingests them with inferred metadata. Agents never take passwords, session cookies or tokens | Decided 2026-12-02 |
 | U2 | Metadata ambiguity (misleading slugs, group-wise PDFs, mixed headings) | Wrong attempt/paper → wrong tagging later | Context-based parsing; fixture tests per page family; required-field rules per category; items with gaps are reported, not guessed | Owner-free fix: improve the parser and re-run (manifest upsert) | No |
 | U3 | Which study-material edition applies to May 2027, per paper (P2 lags) | Studying the wrong edition | Use the "Applicable for May 2027 Exam Onwards" label; otherwise the latest edition, marked `edition_pending` in the report; announcement id=614 recorded as the source of truth | Re-run when ICAI publishes | No |
 | U4 | Listing structure drifts later | Silent discovery gaps | Fixture tests; the report flags a listing that suddenly yields 0 links or loses >20% vs last time | Parser fix | No |
 | U5 | Group-wise and combined PDFs (Group I/II RTP or SA) cover several papers | Paper attribution | Record `group_no` with `paper = null`; B2 splits by page ranges | — | No |
-| U6 | Public repo | Leaking ICAI content | Trimmed fixtures only; `data/` and `*.pdf` ignored; diff review before each push | — | No (noted) |
+| U6 | Public repo | Leaking ICAI content | Trimmed fixtures only; `data/` and `*.pdf` ignored; diff review before each push | — | Owner accepted public `v2` (2026-12-02) |
 | U7 | Backfill duration | The <1 h target | ~380 files × ≥3 s ≈ 20–25 min, measured during integration | Lower concurrency is already the minimum; accept it | No |
 
 ## Exit criteria

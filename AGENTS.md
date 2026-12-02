@@ -1,7 +1,7 @@
 # Repository instructions for coding agents
 
 CA Study Guide 2.0 is a deterministic ICAI content pipeline and study tracker for CA Final. The approved design is in
-[docs/2.0-plan.md](docs/2.0-plan.md). Read it, and the current stage's plan in `docs/stages/`, before editing.
+[docs/2.0-plan.md](docs/2.0-plan.md). Before editing, read it, [docs/stages/README.md](docs/stages/README.md) (stage status, how to start a session, environment notes), and the current stage's plan.
 
 ## Stage protocol (every stage)
 1. Write a retro of the previous stage: `docs/stages/<id>-retro.md`.
@@ -20,7 +20,8 @@ CA Study Guide 2.0 is a deterministic ICAI content pipeline and study tracker fo
 - **No LLM produces content.** Extraction and tagging are deterministic. LLMs may only audit samples at development or ingest time.
 - **Every published item passes the automated checks;** failures go to the "needs attention" list. Golden-set fixtures are regression tests: never weaken or delete one to make a change pass.
 - **Source files are immutable** and addressed by SHA-256 (`castudy/store`). Always keep the link from an item to its source page.
-- **ICAI material stays private:** never commit PDFs or downloaded data (`data/` and `*.pdf` are ignored).
+- **Never take passwords, session cookies or tokens.** The owner downloads login-gated files into `data/inbox/`, and they are ingested with `caf2 import`.
+- **ICAI material stays private** (the repo is public): never commit PDFs or downloaded data (`data/` and `*.pdf` are ignored).
 - **ICAI traffic goes through one shared rate limiter.** Downloads only run when the owner triggers them.
 
 ## Commands

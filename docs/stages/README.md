@@ -1,0 +1,41 @@
+# Stages: status and how to run one
+
+The design is in [../2.0-plan.md](../2.0-plan.md). The protocol every stage follows is in [AGENTS.md](../../AGENTS.md#stage-protocol-every-stage).
+
+## Status
+| Stage | Plan | Retro | State |
+|---|---|---|---|
+| B0 Bootstrap | [B0-plan](B0-plan.md) | [B0-retro](B0-retro.md) | done 2026-12-02; CI green on `v2` |
+| B1 Acquisition | [B1-plan](B1-plan.md) | — | plan proposed; awaiting owner approval |
+| B2 Extraction and verification | — | — | not started |
+| B3 Concept tree and tagging | — | — | not started |
+| B4 Study domain and API | — | — | not started |
+| F0 Shell / F1 Library and practice / F2 Calendar and planner | — | — | after B4 |
+| D1 Cutover | — | — | last |
+
+Update this table at the end of every stage.
+
+## Starting a stage in a fresh Claude session
+1. Open a new Claude Code session with **`/Users/rva/Projects/ca-study-2`** as its folder.
+2. Attach the stage's plan file, e.g. `docs/stages/B1-plan.md`.
+3. Paste the matching prompt below.
+
+**Build a stage whose plan you approve:**
+> I approve the attached stage plan. Read AGENTS.md and docs/2.0-plan.md, the attached plan, and the previous stage's retro. Then build the stage following the stage protocol.
+> - Lock the shared contracts first.
+> - Run the lanes in parallel, as subagents in separate git worktrees.
+> - Integrate one lane at a time, with every check after each merge.
+> - Verify every exit criterion with evidence, then write the retro and update docs/stages/README.md.
+> - Commit to branch `v2` and push. Stage branches use plain names, no `codex/` prefix.
+>
+> Ask me only for decisions the plan marks as owner decisions.
+
+**Plan the next stage:**
+> Read AGENTS.md, docs/2.0-plan.md, docs/stages/README.md and the latest retro. Write the next stage's detailed plan, following the stage protocol: contracts, parallel lanes, an uncertainty register and exit criteria. Run cheap spikes for its top uncertainties first. Then stop and ask me to approve it.
+
+## Things a fresh session should know
+- **Git:** the repo is the `v2` branch of the **public** repo `R-V-Abhishek/CA_Study_Guide`. Push via the remote `origin` (`git@github-personal:…`, personal identity). Never commit PDFs, `data/` or full ICAI pages.
+- **v1** lives at `/Users/rva/Projects/CA_Study_Guide` and is in production on caf-home. Don't touch its data, containers or volumes. Its dev container `ca_study_guide-db-1` starts on its own whenever Colima starts; that is expected.
+- **Docker** uses the `colima` context. Colima may be stopped: start it with its existing profile (no resize or reset) for DB tests, and stop it again afterwards if it was stopped before.
+- **Credentials:** agents never take passwords, session cookies or tokens. Login-gated files (MTPs) are downloaded by the owner into `data/inbox/` and ingested with `caf2 import`.
+- **Spike evidence:** stored locally in `data/spikes/<stage>/` (ignored by git).
