@@ -39,5 +39,5 @@ uv run caf2 db upgrade
 - Use Typer for the CLI.
 - Schema changes are new Alembic migrations in `castudy/db/migrations/versions/`. Released migrations are never edited.
 - `tests/test_schema.py` must keep the models and migrations identical.
-- Use the personal Git identity, Conventional Commits and `codex/` feature branches. Never push directly to `main` without being asked.
+- Use the personal Git identity and Conventional Commits. 2.0 lives on branch `v2` of `R-V-Abhishek/CA_Study_Guide`; stage work uses plain descriptive branch names (no `codex/` prefix) merged into `v2`. `main` stays v1 until the final merge.
 - v1 lives in `/Users/rva/Projects/CA_Study_Guide` and stays frozen and in production until cutover (stage D1). Never modify its data, containers or volumes from this repo.
