@@ -192,6 +192,9 @@ def _upsert_listing_page(
         page.content_sha256 = digest
         page.link_count = link_count
         page.changed_at = now
+    else:
+        # Same page, newer parser: refresh the count without faking a drop.
+        page.link_count = link_count
 
 
 def _merge(result: DiscoveryResult, link: DiscoveredLink, page_url: str) -> None:

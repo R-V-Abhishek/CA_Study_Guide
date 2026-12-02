@@ -187,3 +187,17 @@ def test_saved_page_without_parser_fails_before_network(engine: Engine, tmp_path
         with pytest.raises(NotImplementedError, match="mtp-access"):
             discover(client, session, routes=ROUTES, saved_pages=[saved])
         assert client.stats.html == 0
+
+
+def test_parser_change_on_unchanged_page_refreshes_count(engine: Engine) -> None:
+    pages = {SEED: SEED_HTML, CHILD: CHILD_HTML}
+    run(engine, pages)
+
+    def fewer(url: str, html: str) -> ParseResult:
+        return ParseResult(follow=toy(url, html).follow)
+
+    with make_client(pages) as client, Session(engine) as session:
+        discover(client, session, seeds=(SEED,), routes=[route(r".*/seed", fewer)])
+    with Session(engine) as session:
+        page = session.scalars(select(ListingPage).where(ListingPage.url == SEED)).one()
+        assert (page.link_count, page.previous_link_count) == (4, None)
