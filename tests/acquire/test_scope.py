@@ -71,3 +71,11 @@ def test_missing_metadata_per_category() -> None:
     ]  # fmt: skip
     assert missing_metadata(Facts(url="u", category="model_test_paper")) == ["paper or group"]
     assert missing_metadata(Facts(url="u", category="syllabus")) == []
+
+
+def test_corrigenda_follow_the_chosen_edition() -> None:
+    old = Facts(url=f"{CDN}/8c.pdf", category="sm_corrigendum", paper=4, edition="2026-05")
+    new = Facts(url=f"{CDN}/9c.pdf", category="sm_corrigendum", paper=4, edition="2027-05")
+    result = decide([sm(1, 4, "2026-05"), sm(2, 4, "2027-05"), old, new])
+    assert result.decisions[old.url].reason == "older edition"
+    assert result.decisions[new.url].download

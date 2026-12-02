@@ -108,7 +108,12 @@ def _decide_one(fact: Facts, targets: dict[int, str]) -> Decision:
     period = fact.attempt or fact.edition
     if period is not None and period < CURRENT_SCHEME_FROM:
         return Decision(False, "old scheme")
-    if fact.category == "study_material" and fact.paper is not None and fact.edition is not None:
+    # A study-material corrigendum matters only for the edition we download (B1 plan, scope).
+    if (
+        fact.category in ("study_material", "sm_corrigendum")
+        and fact.paper is not None
+        and (fact.edition is not None)
+    ):
         target = targets.get(fact.paper)
         if target is not None and fact.edition < target:
             return Decision(False, "older edition")
