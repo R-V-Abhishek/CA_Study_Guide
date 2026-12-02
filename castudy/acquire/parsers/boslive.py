@@ -220,9 +220,10 @@ def _rtp_role(text: str) -> Role:
         return "corrigendum"
     has_answer = re.search(r"\banswers?\b", lowered) is not None
     has_question = re.search(r"\bquestions?\b", lowered) is not None
-    if has_answer:
-        return "combined" if has_question else "answer"
-    return "question"
+    if has_answer and not has_question:
+        return "answer"
+    # ICAI RTPs carry the questions with their answers in one file.
+    return "combined"
 
 
 def parse_rtp_list(url: str, html: str) -> ParseResult:
@@ -241,7 +242,7 @@ def parse_rtp_list(url: str, html: str) -> ParseResult:
         group = group_in(row.label) if paper is None else None
         title = row.label
         row_role = _rtp_role(row.label)
-        role = row_role if row_role != "question" else page_role
+        role = row_role if row_role != "combined" else page_role
         if role == "corrigendum" and paper is None and group is None and above is not None:
             title = f"{row.label} ({above[0]})"
             _, paper, group = above

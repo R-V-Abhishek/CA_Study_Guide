@@ -33,6 +33,7 @@ SEEDS: tuple[str, ...] = tuple(
         "https://boslive.icai.org/education_content_modelTestPapers.php?c=Final",
         "https://boslive.icai.org/education_content_sectionwise.php?p=Section-wise_Skill%20wise%20Weightages",
         "https://boslive.icai.org/bos_announcement.php",
+        "https://boslive.icai.org/education_content.php?p=Mock%20Test%20Papers",
         "https://www.icai.org/post/question-papers-final-course",
         "https://www.icai.org/post/suggested-answer-final-course",
         "https://www.icai.org/post/csb-final-course",

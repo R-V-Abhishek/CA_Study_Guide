@@ -165,6 +165,8 @@ def test_client_refuses_other_hosts_and_robots_disallow() -> None:
         with pytest.raises(FetchError, match="robots"):
             client.get_html("https://boslive.icai.org/private/page.php")
         assert client.get_html("https://boslive.icai.org/home.php").text == "ok"
+        notice = client.get_file("https://boslive.icai.org/assets/notice.pdf")
+        assert notice.status == "ok" and client.stats.cdn == 0
 
 
 def test_paper_and_group_in() -> None:

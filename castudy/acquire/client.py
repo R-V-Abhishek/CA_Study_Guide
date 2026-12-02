@@ -4,7 +4,7 @@
   `html_interval` (HTML pages) or `cdn_interval` (CDN files) in the past. Requests are
   sequential, never concurrent.
 - Honest user agent; retries with exponential backoff on 5xx, 429 and transport errors.
-- Only ICAI hosts: HTML from `HTML_HOSTS`, files from `CDN_HOST`.
+- Only ICAI hosts: HTML from `HTML_HOSTS`, files from `CDN_HOST` or boslive `/assets/`.
 - robots.txt is honoured on the HTML hosts. The CDN's robots.txt disallows everything; the
   owner explicitly accepted fetching from it for personal use (docs/2.0-plan.md, "Settled
   decisions: Acquisition", 2026-12-02), so it is not consulted there.
@@ -26,6 +26,20 @@ from castudy.acquire.models import CDN_HOST, HTML_HOSTS
 
 USER_AGENT = f"castudy/{__version__} (personal study tool)"
 ROBOTS_OVERRIDE = frozenset({CDN_HOST})
+
+
+def file_kind(url: str) -> Literal["cdn", "html"] | None:
+    """Where a file may be downloaded from, and so which spacing applies.
+
+    CDN files use the CDN interval. A few public notices (e.g. study-material applicability
+    lists) are served from boslive's own `/assets/`; they are spaced like HTML requests.
+    """
+    parts = urlsplit(url)
+    if parts.netloc == CDN_HOST:
+        return "cdn"
+    if parts.netloc == "boslive.icai.org" and parts.path.startswith("/assets/"):
+        return "html"
+    return None
 
 
 class Clock(Protocol):
@@ -129,16 +143,21 @@ class PoliteClient:
     def get_file(
         self, url: str, *, etag: str | None = None, last_modified: str | None = None
     ) -> FileResponse:
-        host = urlsplit(url).netloc
-        if host != CDN_HOST:
-            raise FetchError(url, f"files are only downloaded from {CDN_HOST}, not {host!r}")
+        kind = file_kind(url)
+        if kind is None:
+            raise FetchError(url, f"files are only downloaded from {CDN_HOST} or boslive /assets/")
+        if kind == "html" and not self._robots_allowed(url):
+            raise FetchError(url, "disallowed by robots.txt")
         headers: dict[str, str] = {}
         if etag:
             headers["If-None-Match"] = etag
         if last_modified:
             headers["If-Modified-Since"] = last_modified
-        response = self._request("cdn", url, headers)
-        self.stats.cdn += 1
+        response = self._request(kind, url, headers)
+        if kind == "cdn":
+            self.stats.cdn += 1
+        else:
+            self.stats.html += 1
         meta = dict(
             etag=response.headers.get("etag"),
             last_modified=response.headers.get("last-modified"),

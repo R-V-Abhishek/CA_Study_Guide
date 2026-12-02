@@ -128,7 +128,7 @@ def test_rtp_list_metadata_from_row_not_slug() -> None:
         paper=1,
         attempt="2026-11",
         language="en",
-        role="question",
+        role="combined",
         upload_id=93963,
     )
     corrigendum = links[f"{CDN}/94274bos-aps6169-rtp-nov2026-ch2-corrign.pdf"]
@@ -137,7 +137,7 @@ def test_rtp_list_metadata_from_row_not_slug() -> None:
     group2 = links[f"{CDN}/93932bos-aps6169-rtp-nov2026-g2.pdf"]
     assert (group2.paper, group2.group_no, group2.title) == (None, 2, "Group-II")
     roles = [link.role for link in result.links]
-    assert roles.count("corrigendum") == 1 and roles.count("question") == 8
+    assert roles.count("corrigendum") == 1 and roles.count("combined") == 8
 
 
 def test_rtp_list_older_layouts() -> None:
@@ -179,7 +179,7 @@ def test_rtp_role_comes_from_page_text() -> None:
     assert [(link.paper, link.group_no, link.role) for link in links] == [
         (1, None, "answer"),
         (2, None, "combined"),
-        (None, 1, "question"),
+        (None, 1, "combined"),
         (None, 1, "corrigendum"),
     ]
     assert {link.attempt for link in links} == {"2027-05"}
