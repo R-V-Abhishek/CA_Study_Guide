@@ -589,7 +589,7 @@ def _item(
         number=number,
         question=span_of(kept),
         marks=marks,
-        question_text=drop_option_heading(text) if kind == "mcq" else text,
+        question_text=text,
         blocks=blocks,
         **answer,  # type: ignore[arg-type]
         **extra,  # type: ignore[arg-type]
@@ -664,7 +664,9 @@ def build_mcq(
     # question_text is the stem without the options
     kept = _span_lines(stem)
     text, marks = split_marks(join_lines(kept)) if kept else ("", None)
-    return item.model_copy(update={"question_text": text, "marks": marks or item.marks})
+    return item.model_copy(
+        update={"question_text": drop_option_heading(text), "marks": marks or item.marks}
+    )
 
 
 def build_roman_set(
@@ -693,7 +695,7 @@ def build_roman_set(
             mcq_key=found[0] if found else None,
             meta={"printed": roman},
         )
-        stem_text = join_lines(_span_lines(stem))
+        stem_text = drop_option_heading(join_lines(_span_lines(stem)))
         children.append(child.model_copy(update={"question_text": stem_text}))
     meta = {"printed": question.number} | ({"topic": question.topic} if question.topic else {})
     item = _item("case_scenario", label, question.lines, None, children=tuple(children), meta=meta)
