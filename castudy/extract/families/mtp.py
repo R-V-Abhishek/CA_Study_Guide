@@ -90,10 +90,11 @@ ANSWER_INDENTS = (
 MARKS_NOTE = re.compile(
     r"[\(\[]\s*(\d{1,2}(?:\.\d+)?)\s*Marks?(?:\s*each)?\s*[\)\]]\s*\.?\s*$", re.I
 )
-# "(5 x 2 = 10 Marks)", "(2 x 4 = 8 Marks)" (either order), "(6 MCQs x 2 Marks each = 12 Marks)".
+# "(5 x 2 = 10 Marks)", "(2 x 4 = 8 Marks)" (either order), "(6 MCQs x 2 Marks each = 12 Marks)",
+# "(2 x 4 marks)" (no total).
 GROUP_MARKS = re.compile(
-    r"\(\s*(\d{1,2})\s*(MCQs?|Marks?)?\s*[x×X*]\s*(\d{1,2}(?:\.\d+)?)\s*(?:MCQs?|Marks?)?\s*(?:each\s*)?"
-    r"=\s*(\d{1,3})\s*Marks?\s*\)\s*\.?\s*$",
+    r"\((?=[^()]*Marks?\s*\))\s*(\d{1,2})\s*(MCQs?|Marks?)?\s*[x×X*]\s*(\d{1,2}(?:\.\d+)?)\s*"
+    r"(?:MCQs?|Marks?)?\s*(?:each\s*)?(?:=\s*(\d{1,3})\s*Marks?\s*)?\)\s*\.?\s*$",
     re.I,
 )
 DEFAULT_MCQ_MARKS = re.compile(r"carry(?:ing)?\s+(\d)\s+marks?\s+each", re.I)
@@ -195,12 +196,16 @@ def body_x(pieces: Sequence[Piece]) -> float:
     return min((line.bbox[0] for line, _ in rest), default=0.0)
 
 
+def group_total(match: re.Match[str]) -> Decimal:
+    return Decimal(match[4]) if match[4] else Decimal(match[1]) * Decimal(match[3])
+
+
 def marks_notes(pieces: Sequence[Piece]) -> list[Decimal]:
     """Marks notes in descriptive text; a group note "(3 x 2 = 6 Marks)" counts its total."""
     found = []
     for _, text in pieces:
         if match := GROUP_MARKS.search(text):
-            found.append(Decimal(match[4]))
+            found.append(group_total(match))
         elif (marks := strip_marks(text)[1]) is not None:
             found.append(marks)
     return found
@@ -342,6 +347,19 @@ def link_alternatives(parent_path: str, children: list[Node]) -> None:
                 member.marks = marks[0]
 
 
+def share_choice_marks(children: list[Node], pick: int) -> None:
+    """ "Answer any two of three" ending in "(2 x 4 marks)": each sub-part carries 4."""
+    *rest, last = children
+    if last.children or any(has_marks(child) or child.children for child in rest):
+        return
+    group = next((m for _, text in last.pieces if (m := GROUP_MARKS.search(text))), None)
+    if group is None or pick not in (int(group[1]), int(Decimal(group[3]))):
+        return
+    per = Decimal(group[3]) if int(group[1]) == pick else Decimal(group[1])
+    for child in children:
+        child.marks = per
+
+
 def build_part(node: Node, path: str) -> Node:
     """Find the node's parts recursively; keep them only when every part has marks."""
     kinds: list[str] = []
@@ -362,11 +380,18 @@ def build_part(node: Node, path: str) -> Node:
         for child in children:
             build_part(child, f"{path}/{child.label}")
         link_alternatives(path, children)
+        # A stem with its own marks ("Comment. (1 Mark) Also explain: (i) .. (ii) ..")
+        # is answered as one leaf, unless its note only repeats the parts' total.
+        stem_notes = sum(marks_notes(stem), Decimal(0))
+        if stem_notes and stem_notes != sum((nested_marks(c) for c in children), Decimal(0)):
+            break
+        choice = NESTED_CHOICE.search(piece_text(stem))
+        pick = _word_number(choice[1]) if choice else None
+        if pick and pick < len(children) and kind in ("roman", "ROMAN"):
+            share_choice_marks(children, pick)  # the choices are always sub-parts (i), (ii)
         if all(has_marks(child) for child in children):
             node.children = children
-            stem_text = piece_text(stem)
-            choice = NESTED_CHOICE.search(stem_text)
-            if choice and (pick := _word_number(choice[1])) and pick < len(children):
+            if pick and pick < len(children):
                 node.pick = pick
                 node.meta["choice"] = {"pick": pick, "of": [c.label for c in children]}
             break

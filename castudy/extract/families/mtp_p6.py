@@ -65,6 +65,13 @@ def build_case_study(
     node.pieces = pieces[:m_start]
     mcqs = mtp.build_division_a(pieces[m_start + 1 : d_start], warnings)
     questions = mtp.build_questions(pieces[d_start + 1 :], first=len(mcqs) + 1)
+    if not questions:
+        # The paper skips a number ("1.5" then "1.7"): keep the source numbers, but the
+        # answers cannot be paired by number, so the case study goes to attention.
+        questions = mtp.build_questions(pieces[d_start + 1 :], first=len(mcqs) + 2)
+        if questions:
+            node.meta["skipped_number"] = len(mcqs) + 1
+            warnings.append(f"CS {number}: descriptive numbering skips {len(mcqs) + 1}")
     node.children = [*mcqs, *questions]
     return node, mcqs, questions
 
@@ -107,9 +114,10 @@ def extract(unit: ExtractionUnit, pages: Mapping[str, Sequence[PageText]]) -> Ex
     if unit.answer is not None:
         answer = mtp._pieces(body_lines(pages["answer"]))
         answered = dict(split_case_studies(answer, ANSWER_CASE_STUDY))
-        for n, (_, mcqs, questions) in built.items():
+        for n, (node, mcqs, questions) in built.items():
             if n in answered:
-                pair_case_study(answered[n], n, mcqs, questions, warnings, orphans)
+                pairable = [] if "skipped_number" in node.meta else questions
+                pair_case_study(answered[n], n, mcqs, pairable, warnings, orphans)
             else:
                 warnings.append(f"CS {n}: no answers found")
     return mtp.finish(unit, nodes, choices, max_marks, warnings, orphans)
