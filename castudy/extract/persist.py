@@ -52,6 +52,8 @@ def _item_values(
         }
     if item.or_group:
         blocks["or_group"] = item.or_group
+    if item.choices:
+        blocks["choices"] = [g.model_dump(mode="json") for g in item.choices]
     if unit.corrigenda:
         blocks["corrigenda"] = [d.document_id for d in unit.corrigenda]
     if unit.primary.part:
