@@ -33,7 +33,7 @@ ANY_CASE_STUDIES = re.compile(r"any\s+(\w+)\s+(?:out\s+)?of\s+(\w+)\s+case\s+stu
 
 def drop_prefix(pieces: Sequence[Piece], number: int) -> list[Piece]:
     """'1.6   (a) ...' → '6.   (a) ...' inside case study 1 (not '1.06' table values)."""
-    prefix = re.compile(rf"^{number}\.([1-9]\d?)(?=\s|$)")
+    prefix = re.compile(rf"^{number}\.([1-9]\d?)\.?(?=\s|$)")
     return [(line, prefix.sub(r"\1.", text)) for line, text in pieces]
 
 

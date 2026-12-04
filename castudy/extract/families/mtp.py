@@ -62,7 +62,9 @@ DIV_B = re.compile(
     rf"|Descriptive\s+Questions?\b|ANSWERS?\s+(?:OF|TO)\s+PART\s*[-–]?\s*II\b)",
     re.I,
 )
-CASE_SCENARIO = re.compile(r"^Case\s+Scenario\s*[-–:]?\s*([IVXL]+|\d+)\b\s*(.*)$", re.I)
+CASE_SCENARIO = re.compile(
+    r"^(?:Integrated\s+)?Case\s+Scenario\s*[-–:]?\s*([IVXL]+|\d+)\b\s*(.*)$", re.I
+)
 RANGE = re.compile(r"(\d{1,2})\s*(?:to|-|–|and)\s*(?:Q\.?\s*|MCQ\.?\s*)?(\d{1,2})\b", re.I)
 RANGE_CONTEXT = re.compile(r"MCQ|Q\.|questions?\b", re.I)
 # A numbered item at line start: "7.", "7", "Q.7", "Question 7", "Answer 7".
@@ -100,8 +102,17 @@ ANY_OF_REST = re.compile(
     r"any\s+(\w+)\s+(?:questions?\s+)?(?:out\s+)?(?:of|from)\s+the\s+(?:remaining|rest)", re.I
 )
 NESTED_CHOICE = re.compile(r"(?:answer|attempt)\s+any\s+(\w+)\b", re.I)
+# "5.   Correct Option – Option A – Both ..." (no brackets).
+KEY_WORDED = re.compile(r"^(\d{1,2})\.?\s+Correct\s+Option\s*[-–:]\s*Option\s+([A-D])\b", re.I)
+# "(1 + 2 + 1 + 2 = 6 Marks)" after a part with several sub-questions.
+SUM_MARKS = re.compile(r"\(\s*\d+(?:\s*\+\s*\d+)+\s*=\s*(\d{1,2})\s*Marks?\s*\)\s*\.?\s*$", re.I)
 CELL_NUMBER = re.compile(r"^(\d{1,2})\.?\s+(?!\(|Option)")
-KEY = re.compile(r"(?:^|(?<=\s))(\d{1,2})\s*\.?\s+(?:Option\s*)?\(([A-Da-d])\)", re.I)
+# "1. (B)", "1 Option (b):", "1.   The correct answer is (c)", "3,   (a)" (a typo for "3.").
+KEY = re.compile(
+    r"(?:^|(?<=\s))(\d{1,2})\s*[.,]?\s+"
+    r"(?:Option\s*|(?:The\s+)?(?:correct\s+)?answer\s+is\s*)?\(([A-Da-d])\)",
+    re.I,
+)
 
 # ---------------------------------------------------------------------------- structures
 
@@ -167,7 +178,7 @@ def strip_marks(text: str) -> tuple[str, Decimal | None, GroupNote | None]:
         )
         note = (Decimal(group[1]), Decimal(group[3]), first_is_count)
         return text[: group.start()].rstrip(), None, note
-    match = MARKS_NOTE.search(text)
+    match = MARKS_NOTE.search(text) or SUM_MARKS.search(text)
     if match:
         return text[: match.start()].rstrip(), Decimal(match[1]), None
     return text, None, None
@@ -426,6 +437,16 @@ def build_questions(pieces: list[Piece], first: int = 1) -> list[Node]:
 # ------------------------------------------------------------------------- Division A
 
 
+def option_cells(text: str) -> list[str]:
+    """Cells of a line; "(a) x (b) y (c) z (d) w" on one line splits at each option."""
+    if OPTION.match(text):
+        letters = "abcd" if text[1].islower() else "ABCD"
+        inline = re.split(rf"\s+(?=\([{letters[1:]}]\)\s)", text)
+        if [cell[1] for cell in inline] == list(letters[: len(inline)]) and len(inline) > 1:
+            return inline
+    return text.split("   ") if "   " in text else [text]
+
+
 def has_options_ahead(pieces: Sequence[Piece], index: int, window: int = 60) -> bool:
     """A numbered line starts an MCQ only if option (A) follows before the next numbered
     line at its indent (facts often hold numbered lists: "1. All amounts are ...")."""
@@ -505,7 +526,7 @@ def build_division_a(pieces: list[Piece], warnings: list[str]) -> list[Node]:
         node = mcq.node
         node.pieces.append((line, text))
         # A line may hold one or more options ("(a) 10   (b) 20"); split at cell starts.
-        cells = text.split("   ") if "   " in text else [text]
+        cells = option_cells(text)
         assert node.options is not None and node.stem is not None
         rest_cells: list[str] = []
         for cell in cells:
@@ -610,9 +631,10 @@ def collect_keys(
                 continue
         # The last inline answer runs until a heading or the next numbered block.
         done = len(keys) == len(wanted) and current is not None
-        if done and (DIV_B.match(text) or NUMBERED.match(text)):
+        if done and (DIV_B.match(text) or NUMBERED.match(text) or CASE_SCENARIO.match(text)):
             return keys, index
-        hits = [(int(m[1]), m[2].upper(), m) for m in KEY.finditer(text)]
+        found_keys = list(KEY.finditer(text)) or [m for m in [KEY_WORDED.match(text)] if m]
+        hits = [(int(m[1]), m[2].upper(), m) for m in found_keys]
         hits = [h for h in hits if h[0] in wanted and h[0] not in keys]
         if hits:
             if len(hits) > 1:  # key table row: each cell is its own answer
@@ -625,13 +647,16 @@ def collect_keys(
                 if m.start() > 0 and text[: m.start()].strip():
                     hits = []
                 else:
-                    current = [(line, text[m.end() - 3 :].strip())]
+                    current = [(line, re.sub(r"^\s*[.,]?\s*", "", text[m.end(1) :]))]
                     keys[number] = (letter, current)
             end = index + 1
             if hits:
                 continue
         if DIV_B.match(text) and keys:
             return keys, index
+        if CASE_SCENARIO.match(text):
+            current = None  # a scenario heading ends the previous MCQ's explanation
+            continue
         if current is not None:
             current.append((line, text))
             end = index + 1
@@ -895,8 +920,16 @@ def pair_answers(
         found = keys.get(int(node.label.split()[1]))
         if found:
             node.key, node.answer = found[0], found[1]
-    # A Division B heading right after the keys (not a later "Part II of the Schedule").
-    b_start = region_index(pieces[: a_start + end + 4], DIV_B, a_start + end)
+    # Division B starts at its heading after the keys (some files explain a few MCQs
+    # between the key table and that heading), else right after the keys.
+    b_start = region_index(pieces, DIV_B, a_start + end)
+    if b_start is not None and b_start > a_start + end:
+        explained, _ = collect_keys(pieces[a_start + end : b_start], numbers)
+        by_number = {int(node.label.split()[1]): node for node in mcqs}
+        for number, (letter, own) in explained.items():
+            mcq = by_number[number]
+            if mcq.key == letter and mcq.answer is not None:
+                mcq.answer = [*mcq.answer, *own]
     rest = pieces[(b_start + 1) if b_start is not None else a_start + end :]
     pair_descriptive(rest, div_b, warnings, orphans)
 
