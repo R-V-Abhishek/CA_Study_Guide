@@ -4,7 +4,8 @@
   `html_interval` (HTML pages) or `cdn_interval` (CDN files) in the past. Requests are
   sequential, never concurrent.
 - Honest user agent; retries with exponential backoff on 5xx, 429 and transport errors.
-- Only ICAI hosts: HTML from `HTML_HOSTS`, files from `CDN_HOST` or boslive `/assets/`.
+- Only ICAI hosts: HTML from `HTML_HOSTS`, files from `CDN_HOST` or boslive `/assets/` and
+  `/mock_test_paper/` (MTP PDFs, public by URL; owner approved 2026-12-04).
 - robots.txt is honoured on the HTML hosts. The CDN's robots.txt disallows everything; the
   owner explicitly accepted fetching from it for personal use (docs/2.0-plan.md, "Settled
   decisions: Acquisition", 2026-12-02), so it is not consulted there.
@@ -26,18 +27,20 @@ from castudy.acquire.models import CDN_HOST, HTML_HOSTS
 
 USER_AGENT = f"castudy/{__version__} (personal study tool)"
 ROBOTS_OVERRIDE = frozenset({CDN_HOST})
+BOSLIVE_FILE_DIRS = ("/assets/", "/mock_test_paper/")
 
 
 def file_kind(url: str) -> Literal["cdn", "html"] | None:
     """Where a file may be downloaded from, and so which spacing applies.
 
     CDN files use the CDN interval. A few public notices (e.g. study-material applicability
-    lists) are served from boslive's own `/assets/`; they are spaced like HTML requests.
+    lists) are served from boslive's own `/assets/`, and MTP PDFs from `/mock_test_paper/`;
+    they are spaced like HTML requests and checked against robots.txt.
     """
     parts = urlsplit(url)
     if parts.netloc == CDN_HOST:
         return "cdn"
-    if parts.netloc == "boslive.icai.org" and parts.path.startswith("/assets/"):
+    if parts.netloc == "boslive.icai.org" and parts.path.startswith(BOSLIVE_FILE_DIRS):
         return "html"
     return None
 
@@ -145,7 +148,8 @@ class PoliteClient:
     ) -> FileResponse:
         kind = file_kind(url)
         if kind is None:
-            raise FetchError(url, f"files are only downloaded from {CDN_HOST} or boslive /assets/")
+            dirs = ", ".join(BOSLIVE_FILE_DIRS)
+            raise FetchError(url, f"files are only downloaded from {CDN_HOST} or boslive {dirs}")
         if kind == "html" and not self._robots_allowed(url):
             raise FetchError(url, "disallowed by robots.txt")
         headers: dict[str, str] = {}

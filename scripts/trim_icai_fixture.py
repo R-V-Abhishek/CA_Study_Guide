@@ -26,6 +26,18 @@ KEEP = [
 LIST_ITEM = "div.announcement-section"
 LIST_HEAD = 25
 DROP = ["script", "style", "noscript", "img", "svg", "input", "button", "form", "link", "meta"]
+# Saved MTP details pages carry the file names only in subscribe-form inputs; keep those
+# (moved out of their form) and drop every other input, such as the student's reg_no.
+KEEP_INPUTS = ("question_link", "answer_link")
+
+
+def _keep_mtp_inputs(element: Tag) -> None:
+    for form in element.find_all("form"):
+        for field in form.find_all("input", attrs={"name": list(KEEP_INPUTS)}):
+            form.insert_before(field.extract())
+    for field in element.find_all("input"):
+        if field.get("name") not in KEEP_INPUTS:
+            field.decompose()
 
 
 def trim(html: str, url: str) -> str:
@@ -39,7 +51,8 @@ def trim(html: str, url: str) -> str:
     if not kept:
         raise SystemExit(f"no content container found in {url}")
     for element in kept:
-        for tag in element.find_all(DROP):
+        _keep_mtp_inputs(element)
+        for tag in element.find_all([name for name in DROP if name != "input"]):
             tag.decompose()
         for index, item in enumerate(element.select(LIST_ITEM)):
             if index >= LIST_HEAD and "final" not in item.get_text().lower():

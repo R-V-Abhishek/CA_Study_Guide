@@ -116,6 +116,30 @@ def test_mtp_progress(engine: Engine) -> None:
     assert report.mtp["line"].startswith("MTP 2027-05: 1/12 paper-series held; 1 listed")
 
 
+def test_mtp_progress_for_past_attempts(engine: Engine) -> None:
+    with Session(engine) as session:
+        session.add_all(
+            [
+                item("mtp", paper=paper, attempt="2025-09", part=part, role="question")
+                for paper in range(1, 7)
+                for part in ("S1", "S2")
+            ]
+            + [
+                item("mtp", paper=1, attempt="2024-05", part="S1", role="question"),
+                item("mtp", paper=1, attempt="2023-11", part="S1", role="question"),
+            ]
+        )
+        session.commit()
+        report = build_report(session)
+    assert list(report.mtp["attempts"]) == ["2024-05", "2025-09", "2027-05"]
+    assert report.mtp["attempts"]["2025-09"] == {"held": 12, "expected": 12, "missing": []}
+    assert report.mtp["held"] == 0
+    assert report.mtp["line"] == "MTP 2027-05: 0/12 — not yet published"
+    text = render_text(report)
+    assert "MTP 2025-09: 12/12 paper-series held\n" in text
+    assert "MTP 2024-05: 1/12 paper-series held; missing P1 S2" in text
+
+
 def test_empty_database(engine: Engine) -> None:
     with Session(engine) as session:
         text = render_text(build_report(session))
