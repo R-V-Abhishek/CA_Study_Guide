@@ -134,7 +134,7 @@ No.
 
 
 def test_booklet_mcq_numbering_restarts_per_case() -> None:
-    """Contract gap: the shared check expects document-wide MCQ numbers (see report)."""
+    """MCQ numbers restart per case scenario; the shared check accepts per-parent sequences."""
     result = booklet(_unit("booklet", 3), {"primary": pages(CASE_1, ANSWERS_1, CASE_2)})
     assert [c.number for item in result.items for c in item.children] == [
         "MCQ 1",
@@ -142,7 +142,7 @@ def test_booklet_mcq_numbering_restarts_per_case() -> None:
         "MCQ 1",
         "MCQ 2",
     ]
-    assert not numbering_check(result).ok
+    assert numbering_check(result).ok
 
 
 IBS = """
