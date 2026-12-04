@@ -195,8 +195,8 @@ def test_nested_choice_counts_best_sub_parts() -> None:
     result = _run(HEADER + _division_a(15) + NESTED)
     items = _items(result)
     assert [c.number for c in items["Q2"].children] == ["(a)", "(b)", "(c)"]
-    assert result.max_marks is None  # nested choices are checked by the extractor itself
-    assert [c.name for c in result.checks if c.name == "marks_total"] == ["marks_total"]
+    assert [(g.numbers, g.pick) for g in items["Q2"].choices] == [(("(a)", "(b)", "(c)"), 2)]
+    assert result.max_marks == Decimal(100)  # the shared marks_total check counts the best two
 
 
 P6 = """

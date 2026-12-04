@@ -393,7 +393,6 @@ def build_part(node: Node, path: str) -> Node:
             node.children = children
             if pick and pick < len(children):
                 node.pick = pick
-                node.meta["choice"] = {"pick": pick, "of": [c.label for c in children]}
             break
     if not node.children:
         notes = marks_notes(node.pieces)
@@ -800,6 +799,11 @@ def to_item(node: Node, path: str) -> ExtractedItem:
         mcq_key=node.key,
         or_group=node.or_group,
         children=children,
+        choices=(
+            (ChoiceGroup(numbers=tuple(c.label for c in node.children), pick=node.pick),)
+            if node.pick and node.children
+            else ()
+        ),
         blocks=blocks,
         warnings=tuple(warnings),
         meta=node.meta,
@@ -884,14 +888,9 @@ def finish(
     warnings: Sequence[str],
     orphans: Sequence[str],
 ) -> ExtractionResult:
-    """Items and the result; nested "answer any n" choices get their own marks check."""
+    """Items and the result."""
     items = [to_item(node, node.label) for node in nodes]
     checks: list[CheckResult] = []
-    nested = any(n.pick for _, n in _walk_nodes(nodes))
-    declared: Decimal | None = max_marks
-    if nested:
-        declared = None
-        checks.append(nested_total_check(nodes, choices, max_marks))
     if warnings:
         checks.append(
             CheckResult(
@@ -905,25 +904,11 @@ def finish(
         items=tuple(items),
         expects_answers=unit.answer is not None,
         marks_required=True,
-        max_marks=declared,
+        max_marks=max_marks,
         choices=tuple(choices),
         orphan_answers=tuple(orphans),
         checks=tuple(checks),
     )
-
-
-def nested_total_check(
-    nodes: Sequence[Node], choices: Sequence[ChoiceGroup], max_marks: Decimal
-) -> CheckResult:
-    marks = {n.label: nested_marks(n) for n in nodes}
-    in_choice = {number for group in choices for number in group.numbers}
-    total = sum((v for k, v in marks.items() if k not in in_choice and " alt" not in k), Decimal(0))
-    for group in choices:
-        best = sorted((marks.get(n, Decimal(0)) for n in group.numbers), reverse=True)
-        total += sum(best[: group.pick], Decimal(0))
-    ok = total == max_marks
-    detail = "" if ok else f"attemptable marks {total} != declared {max_marks} (nested choices)"
-    return CheckResult(name="marks_total", severity="blocking", ok=ok, detail=detail)
 
 
 def pair_answers(
