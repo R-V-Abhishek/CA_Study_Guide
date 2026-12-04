@@ -35,7 +35,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, drop_option_heading, join_lines, span_of, split_marks
 
 NAME = "rtp"
-VERSION = "2"
+VERSION = "3"
 
 Pages = Mapping[str, Sequence[PageText]]
 
