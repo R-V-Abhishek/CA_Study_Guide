@@ -5,7 +5,12 @@ extractor's code. They report per-field agreement; audits never change data. Pac
 verdicts live under data/audits/b2/ (ignored: they hold ICAI text and page images).
 
     uv run python scripts/b2_audit.py sample [--share 0.10] [--seed 2026] [--max-per-family N]
+                                             [--redraw]
     uv run python scripts/b2_audit.py summarize
+
+Once items carry verdicts, `sample` keeps that audited set and only rewrites its packets
+(items deleted on re-extraction drop out): a re-draw over a changed population would
+silently pick different items. `--redraw` draws afresh.
 """
 
 import json
@@ -51,7 +56,15 @@ def _blob(root: Path, sha: str) -> Path:
     return root / sha[:2] / sha[2:4] / f"{sha}.pdf"
 
 
-def sample(share: float, seed: int, max_per_family: int) -> None:
+def audited_ids() -> dict[str, set[int]]:
+    """Item ids per family that already carry a verdict."""
+    found: dict[str, set[int]] = defaultdict(set)
+    for verdict in ROOT.glob("*/*/verdict.json"):
+        found[verdict.parent.parent.name].add(int(verdict.parent.name))
+    return found
+
+
+def sample(share: float, seed: int, max_per_family: int, redraw: bool) -> None:
     settings = get_settings()
     engine = create_engine(settings.database_url)
     answer_doc = aliased(Document)
@@ -79,10 +92,18 @@ def sample(share: float, seed: int, max_per_family: int) -> None:
             parts[parent_id].append(number)
     rng = random.Random(seed)
     ROOT.mkdir(parents=True, exist_ok=True)
+    kept = {} if redraw else audited_ids()
     manifest = []
     for family, items in sorted(by_family.items()):
         k = min(max_per_family, max(5, round(len(items) * share)), len(items))
-        for item, doc, src, answer_sha, parent_number in rng.sample(items, k):
+        picked = rng.sample(items, k)
+        if kept.get(family):
+            ids = {row[0].id for row in items}  # type: ignore[attr-defined]
+            gone = sorted(kept[family] - ids)
+            if gone:
+                print(f"{family}: audited items deleted on re-extraction: {gone}")
+            picked = [row for row in items if row[0].id in kept[family]]  # type: ignore[attr-defined]
+        for item, doc, src, answer_sha, parent_number in picked:
             assert isinstance(item, Item) and isinstance(doc, Document)
             assert isinstance(src, SourceItem)
             folder = ROOT / family / str(item.id)
@@ -182,6 +203,7 @@ if __name__ == "__main__":
             float(args.get("--share", 0.10)),
             int(args.get("--seed", 2026)),
             int(args.get("--max-per-family", 1_000_000)),
+            "--redraw" in sys.argv,
         )
     elif command == "summarize":
         summarize()
