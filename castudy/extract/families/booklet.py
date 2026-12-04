@@ -233,7 +233,9 @@ def _answer_rows(lines: Sequence[Line]) -> list[Row]:
     for line in lines:
         text = line.text.strip()
         expected = rows[-1].rows[-1][0] + 1 if rows else None
-        in_column = base_x is None or abs(_x(line) - base_x) <= X_TOLERANCE
+        # Reasons indent to the right of the row column; a row left of it is one the text
+        # layer merged into the next heading (see `sections`).
+        in_column = base_x is None or _x(line) <= base_x + X_TOLERANCE
         found: list[tuple[int, str, str]] = []
         if (match := ANSWER_ROW.match(text)) and in_column:
             found = [(int(match.group(1)), match.group(2), match.group(3))]
