@@ -150,6 +150,8 @@ B14|4.1 Next topic
         "is employed by the entity",
     )
     assert (mcq1.mcq_key, mcq2.mcq_key) == ("D", "C")
+    # Keys link to the key line's page; the shared key list is not anyone's answer text.
+    assert mcq1.answer is not None and mcq1.answer.start == 1 and mcq1.answer_text is None
     assert mcq1.question_text == "The objectivity of an expert is lower when the expert:"
     assert _outcome(result, paper=3) == "ok"
 

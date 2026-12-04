@@ -40,7 +40,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, join_lines, span_of
 
 NAME = "study_material"
-VERSION = "3"
+VERSION = "4"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -200,6 +200,7 @@ class Draft:
     title: str = ""  # text after the heading ("Illustration 3: Title")
     options: list[list[Line]] | None = None
     key: str | None = None
+    key_line: Line | None = None  # the answer-key line an MCQ's key came from
     children: list["Draft"] = field(default_factory=list)
     meta: dict[str, Any] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
@@ -365,6 +366,10 @@ def _section_items(question: Section, answer: Section | None, orphans: list[str]
         for number, letter in KEY.findall(text):
             if number in by_source and by_source[number].key is None:
                 by_source[number].key = letter.upper()
+                cell = re.compile(rf"(?<!\d){number}\s*\.\s*\(")
+                by_source[number].key_line = next(
+                    (line for line in answer.lines if cell.search(line.text)), None
+                )
             else:
                 orphans.append(f"{answer.heading} {number}")
         return drafts
@@ -713,6 +718,10 @@ def _finalise(drafts: list[Draft], dropped: list[str]) -> tuple[ExtractedItem, .
         # A case study's pages run from its facts through its questions.
         all_question = draft.question + [ln for c in draft.children for ln in c.question]
         answer = draft.answer or None
+        # A keyed MCQ links to its key's page (no answer text: the key list is shared).
+        answer_span = (
+            span_of(answer) if answer else span_of([draft.key_line]) if draft.key_line else None
+        )
         options = None
         if draft.options is not None:
             options = tuple(join_lines(option) for option in draft.options)
@@ -720,7 +729,7 @@ def _finalise(drafts: list[Draft], dropped: list[str]) -> tuple[ExtractedItem, .
             kind=draft.kind,
             number=number,
             question=span_of(all_question),
-            answer=span_of(answer) if answer else None,
+            answer=answer_span,
             question_text=text,
             answer_text=join_lines(answer) if answer else None,
             mcq_options=options,
