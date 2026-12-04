@@ -1,6 +1,6 @@
 # B2 — Extraction and verification: detailed stage plan
 
-Status: **draft, spikes done 2026-12-04**. The owner decided D1–D3 on 2026-12-04 (below). Spikes S1–S6 ran on 2026-12-04 and this plan now reflects them ([Spike results](#spike-results-2026-12-04)). Next: owner decision D4 and approval of the whole plan. Nothing gets built before approval.
+Status: **approved by the owner on 2026-12-04**, after spikes S1–S6 ([Spike results](#spike-results-2026-12-04)). The owner decided D1–D4 (below). Building.
 
 Inputs:
 - [B1 retro](B1-retro.md), including the MTP follow-up of 2026-12-04
@@ -235,11 +235,11 @@ Each lane codes against the frozen contracts with its own golden documents, and 
 - **D2, study-material scope in B2: decided.** Extract illustrations (with solutions) and practice questions as items in B2 (lane E). The B3 concept tree is built later from the same files.
 - **D3, publish rule: confirmed.** A failing blocking check makes an item `attention`. Items with only warnings publish, with the warnings shown alongside (contract 4).
 
-- **D4, the Nov 2026 question papers (no SA yet): open.** These are the 6 most recent papers. Their OCR is the worst in the set (P5: 7 pages below 0.80).
+- **D4, the Nov 2026 question papers (no SA yet): decided 2026-12-04, option (a) defer.** These are the 6 most recent papers. Their OCR is the worst in the set (P5: 7 pages below 0.80).
   - **(a) Defer (recommended).** The QPs get OCR page text (searchable) and the outcome `excluded: awaiting SA`. Items are made when ICAI publishes the SAs and `caf2 fetch` picks them up. No OCR text is ever shown as an item. The Nov 2026 RTPs and MTPs (native text) are extracted as usual.
   - **(b) Extract now from OCR,** every item `attention` with the page image. First, a small OCR bake-off spike: Tesseract with preprocessing vs PaddleOCR vs Apple Vision on the ~22 flagged pages, plus pages that have an SA reference text. Score on vocabulary rate and similarity to the reference, then pick the engine. It adds a day and possibly a heavy dependency, for items that are replaced once the SAs arrive.
 
-Still needed: D4 and owner approval of the whole plan.
+The whole plan was approved on 2026-12-04.
 
 ## Exit criteria
 1. ruff, strict mypy and pytest are green, locally and in CI. Migration `0003` passes the model/migration parity test.
