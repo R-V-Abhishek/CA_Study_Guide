@@ -191,3 +191,22 @@ def test_chapter_with_markers_but_no_items_fails_empty() -> None:
     result = _run("B16|TEST YOUR KNOWLEDGE", part="M1/Ch2")
     assert result.outcome is None and not result.items
     assert _outcome(result) == "attention"
+
+
+def test_case_scenario_without_section_headings_takes_its_mcq_key() -> None:
+    case = """
+B12|Case Scenario 1
+|CA Zed audits Widget Ltd. and signs the audit report after a fire at the widget plant.
+B|1.   When should the new audit report be signed?
+>|(a)   Before the fire
+>|(b)   On the day of the fire
+>|(c)   After the amended statements are approved
+>|(d)   Never
+B14|Answers to Integrated Case Scenario 1
+|1.   (c)
+"""
+    result = _run(case, paper=3)
+    (cs,) = result.items
+    assert cs.number == "CS 1" and [c.number for c in cs.children] == ["MCQ 1"]
+    assert cs.children[0].mcq_key == "C"
+    assert _outcome(result, paper=3) == "ok"

@@ -49,7 +49,7 @@ ILL = re.compile(r"^(?:ILLUSTRATION|Illustration)\s*[-–]?\s*(\d{1,3})([A-Z]?)(
 EXAMPLE = re.compile(r"^(?:Example|EXAMPLE)\s*(\d{1,3}[A-Z]?)(?![\w,])\s*(.*)$")
 TYU = re.compile(r"^TEST YOUR UNDERSTANDING\s*[-–:]?\s*(\d{1,3})\s*[:.]?\s*$", re.I)
 CASE = re.compile(
-    r"^(Case Study|CASE STUDY|Integrated Case Scenario)\s*[-–]?\s*(\d{1,2})?(?!\w)(.*)$"
+    r"^(Case Study|CASE STUDY|(?:Integrated )?Case Scenario)\s*[-–]?\s*(\d{1,2})?(?!\w)(.*)$"
 )
 SOLUTION = re.compile(r"^(?:Solution|SOLUTION|Answer|ANSWER|Suggested Answer)\s*[:.\-–]?\s*(.*)$")
 TYK = re.compile(r"^TEST YOUR KNOWLEDGE\b", re.I)
@@ -421,6 +421,17 @@ def _case(
         k = body_tags.index("solution")
         answer = _strip_heading(body[k:], SOLUTION, 1)
         return Draft("question", "CS", source, body[:k], answer, meta=meta), []
+    if "asec" in body_tags:
+        # Facts, then questions numbered from 1 with no section heading, then the answers.
+        a = body_tags.index("asec")
+        first = next((j for j in range(a) if re.match(r"1\s*\.\s", body[j].text.strip())), None)
+        if first is not None:
+            options = sum(1 for line in body[first:a] if OPTION.match(line.text.strip()))
+            kind = "mcq" if options >= 4 else "generic"
+            question = Section("q", kind, "Questions", body[first:a])
+            answers = _sections(body[a:], body_tags[a:], implicit=False)
+            facts = Draft("case_scenario", "CS", source, body[:first], meta=meta)
+            return facts, [question, *answers]
     return None, []
 
 
@@ -635,6 +646,10 @@ def _finalise(drafts: list[Draft], dropped: list[str]) -> tuple[ExtractedItem, .
 
     def label(draft: Draft, top: bool) -> str:
         if draft.kind == "mcq":
+            if not top:  # MCQs restart within each case study (as printed)
+                n = counters.get("child mcq", 0) + 1
+                counters["child mcq"] = n
+                return f"MCQ {n}"
             mcq_counter[0] += 1
             return f"MCQ {mcq_counter[0]}"
         if not top:
@@ -661,7 +676,7 @@ def _finalise(drafts: list[Draft], dropped: list[str]) -> tuple[ExtractedItem, .
     def build(draft: Draft, top: bool) -> ExtractedItem:
         number = label(draft, top)
         if draft.kind == "case_scenario":
-            counters["child"] = 0
+            counters["child"] = counters["child mcq"] = 0
         children = tuple(build(child, False) for child in draft.children)
         meta = {k: v for k, v in draft.meta.items() if k != "stem"}
         if draft.source and number.split()[-1].lstrip("Q") != draft.source:
