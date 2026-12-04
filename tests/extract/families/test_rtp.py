@@ -134,6 +134,8 @@ def test_two_column_key_table_and_or_alternative() -> None:
     )
     assert _paths(result) == ["MCQ 1", "MCQ 2", "Q3", "Q3 alt"]
     assert [_get(result, n).mcq_key for n in ("MCQ 1", "MCQ 2")] == ["B", "D"]
+    keyed = _get(result, "MCQ 1")  # linked to the key table's page, with no answer text
+    assert keyed.answer is not None and keyed.answer.start == 2 and keyed.answer_text is None
     alt = _get(result, "Q3 alt")
     assert alt.or_group == "Q3" and _get(result, "Q3").or_group == "Q3"
     assert alt.answer_text == "Gadget risk is the risk that gadgets fail when needed."

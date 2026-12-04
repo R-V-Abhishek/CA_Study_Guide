@@ -35,7 +35,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, drop_option_heading, join_lines, span_of, split_marks
 
 NAME = "rtp"
-VERSION = "5"
+VERSION = "6"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -653,12 +653,12 @@ def build_question(
 
 
 def build_mcq(
-    label: str, question: Question, answer: list[Line] | None, table_key: str | None
+    label: str, question: Question, answer: list[Line] | None, table: tuple[str, Line] | None
 ) -> ExtractedItem:
     split = _options(question.lines)
     assert split is not None
     stem, groups = split
-    key = table_key or _key_of(answer or [])
+    key = table[0] if table else _key_of(answer or [])
     warnings = () if key else ("no MCQ key found in the answers",)
     meta = {"printed": question.number} | ({"topic": question.topic} if question.topic else {})
     item = _item(
@@ -674,9 +674,15 @@ def build_mcq(
     # question_text is the stem without the options
     kept = _span_lines(stem)
     text, marks = split_marks(join_lines(kept)) if kept else ("", None)
-    return item.model_copy(
-        update={"question_text": drop_option_heading(text), "marks": marks or item.marks}
-    )
+    update: dict[str, object] = {
+        "question_text": drop_option_heading(text),
+        "marks": marks or item.marks,
+    }
+    if table and item.answer is None:
+        # A key-table key links to the table's page (no answer text: the row holds other
+        # questions' keys too) (B2 audit).
+        update["answer"] = span_of([table[1]], "primary")
+    return item.model_copy(update=update)
 
 
 def build_roman_set(
@@ -825,7 +831,7 @@ def extract_rtp(unit: ExtractionUnit, pages: Pages) -> ExtractionResult:
             label = f"MCQ {q.number}" if mcq else f"Q{q.number}"
         built: list[ExtractedItem] = []
         if mcq:
-            built.append(build_mcq(label, q, answer, table[0] if table else None))
+            built.append(build_mcq(label, q, answer, table))
         else:
             roman = build_roman_set(label, q, answer)
             if roman is not None:
