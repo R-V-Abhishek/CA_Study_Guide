@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+import pytest
+
 from castudy.extract.checks import attemptable_total, item_checks, numbering_check, unit_checks
 from castudy.extract.models import (
     ChoiceGroup,
@@ -131,3 +133,23 @@ def test_mcq_numbering_may_restart_per_case_but_not_skip() -> None:
 
     assert numbering_check(result(case("CS 1", 1, 2, 3), case("CS 2", 1, 2))).ok
     assert not numbering_check(result(case("CS 1", 1, 2, 3), case("CS 2", 1, 3))).ok
+
+
+def test_choice_among_sub_parts_counts_best_picks() -> None:
+    from castudy.extract.models import ChoiceGroup
+
+    parts = (q("(i)", 4), q("(ii)", 4), q("(iii)", 4))
+    a = ExtractedItem(
+        kind="question",
+        number="(a)",
+        question=SPAN,
+        question_text="Answer any two of the following three sub-parts.",
+        children=parts,
+        choices=(ChoiceGroup(numbers=("(i)", "(ii)", "(iii)"), pick=2),),
+    )
+    r = result(q("Q5", children=(a, q("(b)", 6))), max_marks=Decimal(14))
+    assert attemptable_total(r) == Decimal(14)
+    with pytest.raises(ValueError, match="does not fit"):
+        ExtractedItem.model_validate(
+            a.model_dump() | {"choices": [{"numbers": ["(iv)"], "pick": 1}]}
+        )

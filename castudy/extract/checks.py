@@ -224,10 +224,16 @@ def item_marks(item: ExtractedItem) -> Decimal:
     """Attemptable marks: leaves count once, OR alternatives count their best option."""
     if not item.children:
         return item.marks or Decimal(0)
+    in_choice = {number for group in item.choices for number in group.numbers}
     groups: dict[str, list[Decimal]] = {}
     for child in item.children:
-        groups.setdefault(child.or_group or f"#{child.number}", []).append(item_marks(child))
+        if child.number not in in_choice:
+            groups.setdefault(child.or_group or f"#{child.number}", []).append(item_marks(child))
     total = sum((max(values) for values in groups.values()), Decimal(0))
+    marks = {child.number: item_marks(child) for child in item.children}
+    for group in item.choices:
+        best = sorted((marks[number] for number in group.numbers), reverse=True)
+        total += sum(best[: group.pick], Decimal(0))
     # A parent may declare its own total (e.g. "(14 Marks)" after all parts).
     return total if total else item.marks or Decimal(0)
 

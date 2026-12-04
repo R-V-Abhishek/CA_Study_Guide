@@ -121,6 +121,14 @@ class BlockRef(Frozen):
     bbox: tuple[float, float, float, float]
 
 
+class ChoiceGroup(Frozen):
+    """Pick `pick` of `numbers`: top-level items on the result (any four of Q2-Q6), or an
+    item's own children on that item (any two of sub-parts (i)-(iii))."""
+
+    numbers: tuple[str, ...]
+    pick: int = Field(ge=1)
+
+
 class ExtractedItem(Frozen):
     kind: ItemKind
     number: str
@@ -134,6 +142,7 @@ class ExtractedItem(Frozen):
     mcq_key: str | None = None  # "A".."D"
     or_group: str | None = None  # siblings sharing an or_group are alternatives ("OR")
     children: tuple["ExtractedItem", ...] = ()
+    choices: tuple[ChoiceGroup, ...] = ()  # choices among this item's children
     blocks: tuple[BlockRef, ...] = ()
     warnings: tuple[str, ...] = ()
     meta: dict[str, Any] = Field(default_factory=dict)  # family extras, stored in item.blocks
@@ -156,6 +165,9 @@ class ExtractedItem(Frozen):
         labels = [child.number for child in self.children]
         if len(labels) != len(set(labels)):
             raise ValueError(f"{self.number}: duplicate child numbers {labels}")
+        for group in self.choices:
+            if not set(group.numbers) <= set(labels) or group.pick > len(group.numbers):
+                raise ValueError(f"{self.number}: choice {group} does not fit children {labels}")
         return self
 
     def walk(self, path: tuple[str, ...] = ()) -> "list[tuple[tuple[str, ...], ExtractedItem]]":
@@ -165,13 +177,6 @@ class ExtractedItem(Frozen):
         for child in self.children:
             found += child.walk(here)
         return found
-
-
-class ChoiceGroup(Frozen):
-    """Pick `pick` of the top-level `numbers` (e.g. any four of Q2-Q6)."""
-
-    numbers: tuple[str, ...]
-    pick: int = Field(ge=1)
 
 
 class CheckResult(Frozen):
