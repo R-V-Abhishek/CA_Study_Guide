@@ -40,7 +40,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, join_lines, span_of
 
 NAME = "study_material"
-VERSION = "1"
+VERSION = "2"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -156,6 +156,8 @@ def classify(line: Line, paper: int | None = None) -> str | None:
         return "head"
     if line.bold and line.size >= 11.5 and NUMBERED_HEADING.match(text):
         return "head"
+    if line.size >= HEAD_SIZE and NUMBERED_HEADING.match(text) and wordy:
+        return "head"  # "4.10 WITHDRAWAL OF EXEMPTION IN" in a non-bold heading font (B2 audit)
     if line.bold and wordy and "   " not in text and re.match(r"\d+\.\d+\.\d+\s+[A-Z]", text):
         return "head"  # body-size "1.6.2 An Indian company ..." sub-headings
     if line.bold and wordy and "   " not in text and paper is not None:
