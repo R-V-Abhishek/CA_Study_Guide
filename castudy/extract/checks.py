@@ -202,12 +202,19 @@ def numbering_check(result: ExtractionResult) -> CheckResult:
     check_siblings("top level", result.items)
     for path, item in result.walk():
         check_siblings("/".join(path), item.children)
-    mcqs = [
-        n for _, item in result.walk() if item.kind == "mcq" and " alt" not in (n := item.number)
-    ]
-    gap = _sequence_gap(mcqs)
-    if gap:
-        problems.append(f"gap in MCQ numbering: {gap}")
+
+    # MCQ numbers either run through the whole document (MTP, RTP, SA: they continue across
+    # case scenarios) or restart within each parent (booklets, IBS digests).
+    def mcq_labels(items: Sequence[ExtractedItem]) -> list[str]:
+        return [i.number for i in items if i.kind == "mcq" and " alt" not in i.number]
+
+    if _sequence_gap(mcq_labels([item for _, item in result.walk()])):
+        per_parent = [mcq_labels(result.items)] + [
+            mcq_labels(item.children) for _, item in result.walk()
+        ]
+        gaps = [gap for labels in per_parent if (gap := _sequence_gap(labels))]
+        if gaps:
+            problems.append(f"gap in MCQ numbering: {gaps[0]}")
     if problems:
         return _fail("numbering", "; ".join(problems[:10]))
     return _ok("numbering")
