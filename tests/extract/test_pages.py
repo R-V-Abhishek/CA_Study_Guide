@@ -63,3 +63,22 @@ def test_vocabulary_score() -> None:
     assert vocabulary_score("short text", vocabulary) is None
     noisy = "income tax ofMr sss qqq " * 3
     assert vocabulary_score(noisy, vocabulary) == 0.4
+
+
+def test_text_helpers() -> None:
+    from decimal import Decimal
+
+    from castudy.extract.text import blocks_of, option_letter, span_of, split_marks
+
+    assert split_marks("What is the total income?   (2 Marks)") == (
+        "What is the total income?",
+        Decimal(2),
+    )
+    assert split_marks("No marks here") == ("No marks here", None)
+    assert option_letter("(c) ₹ 5,000") == "C" and option_letter("(i) not an option") is None
+    lines = [
+        Line(page_no=2, bbox=(50, 100, 300, 110), text="a"),
+        Line(page_no=3, bbox=(40, 60, 500, 70), text="b"),
+    ]
+    assert (span_of(lines).start, span_of(lines).end) == (2, 3)
+    assert [b.page_no for b in blocks_of(lines)] == [2, 3]

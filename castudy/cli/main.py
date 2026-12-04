@@ -320,3 +320,39 @@ def golden_record_cmd(
         raise typer.BadParameter("no unit has this document as primary", param_hint="--document")
     path = golden_record(process_unit(units[0], _process_config()), verified)
     typer.echo(f"wrote {path} (full text under data/golden/)")
+
+
+@app.command()
+def preview(
+    family: Annotated[
+        str | None, typer.Option("--family", help="Every unit of this family (summary).")
+    ] = None,
+    document: Annotated[
+        str | None, typer.Option("--document", help="One unit by any member's SHA-256 (detail).")
+    ] = None,
+    jobs: Annotated[int | None, typer.Option("--jobs", min=1)] = None,
+    out: Annotated[
+        Path | None,
+        typer.Option("--out", help="Also write full results as JSON (keep under data/)."),
+    ] = None,
+) -> None:
+    """Run extraction without writing anything (reads the manifest; for extractor work)."""
+    from castudy.extract.preview import preview_units
+
+    if (family is None) == (document is None):
+        raise typer.BadParameter("give exactly one of --family or --document")
+    settings = get_settings()
+    with _session(settings.database_url) as session:
+        docs = load_docrefs(session)
+    units = [
+        u
+        for u in build_units(docs)
+        if (family and u.family == family)
+        or (document and document in {d.sha256 for d in u.documents})
+    ]
+    if not units:
+        raise typer.BadParameter("no matching unit")
+    typer.echo(
+        preview_units(units, _process_config(), jobs=jobs, detail=document is not None, out=out),
+        nl=False,
+    )
