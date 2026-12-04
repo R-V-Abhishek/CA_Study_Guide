@@ -78,6 +78,7 @@ def item_checks(
 
     found += text_warnings(item, pages)
     found += [_fail("extractor", warning, "warning") for warning in item.warnings]
+    found += [_fail("extractor", problem) for problem in item.problems]
     return found
 
 

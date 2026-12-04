@@ -145,6 +145,9 @@ class ExtractedItem(Frozen):
     choices: tuple[ChoiceGroup, ...] = ()  # choices among this item's children
     blocks: tuple[BlockRef, ...] = ()
     warnings: tuple[str, ...] = ()
+    # Known defects the extractor can see (e.g. two answers merged by the text layer): each
+    # is a blocking check, so the item goes to the attention list instead of publishing.
+    problems: tuple[str, ...] = ()
     meta: dict[str, Any] = Field(default_factory=dict)  # family extras, stored in item.blocks
 
     @field_validator("mcq_key")

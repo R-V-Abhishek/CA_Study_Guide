@@ -153,3 +153,9 @@ def test_choice_among_sub_parts_counts_best_picks() -> None:
         ExtractedItem.model_validate(
             a.model_dump() | {"choices": [{"numbers": ["(iv)"], "pick": 1}]}
         )
+
+
+def test_extractor_problems_block_the_item() -> None:
+    item = mcq("MCQ 1").model_copy(update={"problems": ("answer rows merged",)})
+    found = item_checks(item, result(item), UNIT, {})
+    assert [c.name for c in found if not c.ok and c.severity == "blocking"] == ["extractor"]

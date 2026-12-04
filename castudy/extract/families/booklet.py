@@ -34,7 +34,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, join_lines, span_of
 
 NAME = "booklet"
-VERSION = "1"
+VERSION = "2"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -218,6 +218,7 @@ class Answer:
     letter: str  # as printed, e.g. "c" or "i"
     rest: str  # the row text after the option label
     warnings: list[str] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -272,7 +273,11 @@ def parse_answers(lines: Sequence[Line]) -> dict[int, Answer]:
                 lines=row.lines[:cut],
                 letter=letter,
                 rest=rest,
-                warnings=["answer rows merged in the text layer; see the page"] if merged else [],
+                # The shared text mixes both answers' workings (B2 audit), so the item must
+                # not publish; the key itself is sound.
+                problems=["answer rows merged in the text layer; answer text mixes answers"]
+                if merged
+                else [],
             )
     for number, block in shared.items():
         if number in answers:
@@ -325,6 +330,7 @@ def mcq_item(mcq: Mcq, answer: Answer | None) -> ExtractedItem:
         mcq_key=key,
         blocks=blocks_of(mcq.lines) + (blocks_of(answer.lines) if answer else ()),
         warnings=tuple(warnings),
+        problems=tuple(answer.problems) if answer else (),
     )
 
 
