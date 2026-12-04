@@ -21,8 +21,8 @@
   "related": [],
   "reason": null
  },
- "extractor": "booklet@3",
- "outcome": "ok",
+ "extractor": "booklet@4",
+ "outcome": "attention",
  "items": [
   {
    "path": "CS 1",
@@ -962,7 +962,7 @@
    "mcq_key": "B",
    "mcq_options": 4,
    "or_group": null,
-   "status": "published",
+   "status": "attention",
    "question_sha": "5f42b63fab16800be79c1e72f8365fc28734a561357068a9d0a4d18a443eebd5",
    "answer_sha": "11c2902e8b39ab86903a5255a5808104a8d46744261a24833f10d9edd93f7d57",
    "question_head": "To gain competitive advantage, which approaches were most li",
@@ -2419,7 +2419,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "22b378be780a6f77c41f8a52515399bed5de21de8e3f25997e731df3bbc7987c",
+   "question_sha": "d5aa173298b0b79e709bb4fe857e3fee21ee60107419e64fd1695086ec60eb0b",
    "answer_sha": "01b24e38be9af62e9b41dd2bb165cc017998d571ea0f6213c1fe2e56aba9d8c3",
    "question_head": "During the F.Y. 2023–2024, if the cost of all other common i",
    "answer_head": "(c) 21.7944 Crores Reason: If common inputs, input services "
@@ -7049,5 +7049,5 @@
    "answer_head": "A prospective investor shall carry out due diligence before "
   }
  ],
- "verified": "CS 1 item by item against page text and renders pp. 14, 18; all 439 items scanned programmatically (spans, label/answer boundaries, MCQ keys vs option text 245/257 exact, rest ICAI rewording); 2026-12-04, lane D; re-recorded 2026-12-04 after B2 audit: only change is trailing 'Options' heading lines removed from MCQ stems, diffed line by line"
+ "verified": "CS 1 item by item against page text and renders pp. 14, 18; all 439 items scanned programmatically (spans, label/answer boundaries, MCQ keys vs option text 245/257 exact, rest ICAI rewording); 2026-12-04, lane D; re-recorded 2026-12-04 after B2 audit: only change is trailing 'Options' heading lines removed from MCQ stems, diffed line by line; re-recorded 2026-12-04 after B2 audit: CS 17/MCQ 5 keeps its 'Note: Ignore ITC ...' line in the question instead of option (d); CS 7/MCQ 2 goes to attention: its option (d) holds the real 'Options: (a) (i) & (ii) ...' list (new shared mcq check)"
 }

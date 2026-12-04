@@ -21,7 +21,7 @@
   "related": [],
   "reason": null
  },
- "extractor": "booklet@1",
+ "extractor": "booklet@4",
  "outcome": "attention",
  "items": [
   {
@@ -1794,7 +1794,7 @@
    "mcq_key": "C",
    "mcq_options": 4,
    "or_group": null,
-   "status": "published",
+   "status": "attention",
    "question_sha": "713f35a20f0bc4bd8e2c64776d64b6418a72860ec439fff2c41642eaa1b388cb",
    "answer_sha": "15fff86ccbc578d085db15a34a9f9bc0e07c6b87c56b254daf807b8ae254f8d6",
    "question_head": "Sensitivity analysis helps to identify......................",
@@ -3001,5 +3001,5 @@
    "answer_head": "(c) % Premium = ₹ 300/ ₹ 3000 × 100 = 10%"
   }
  ],
- "verified": "all 186 items checked against page text (facts/stem/options, end-of-booklet answer tables, keys), renders pp. 37, 68, 73, 75 incl. merged formula rows and the CS 21 misnumbering in the source; 2026-12-04, lane D"
+ "verified": "all 186 items checked against page text (facts/stem/options, end-of-booklet answer tables, keys), renders pp. 37, 68, 73, 75 incl. merged formula rows and the CS 21 misnumbering in the source; 2026-12-04, lane D; re-recorded 2026-12-04 after B2 audit: only change is CS 21/MCQ 1 going to attention: its option (d) holds MCQs 3-5, which the source prints after a duplicated '3.' (now a blocking extractor problem)"
 }

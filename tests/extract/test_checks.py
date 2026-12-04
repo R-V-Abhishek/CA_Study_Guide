@@ -159,3 +159,12 @@ def test_extractor_problems_block_the_item() -> None:
     item = mcq("MCQ 1").model_copy(update={"problems": ("answer rows merged",)})
     found = item_checks(item, result(item), UNIT, {})
     assert [c.name for c in found if not c.ok and c.severity == "blocking"] == ["extractor"]
+
+
+def test_mcq_option_holding_another_option_list_fails() -> None:
+    from castudy.extract.checks import _holds_options
+
+    assert _holds_options("the amount required\n3.   The sale price is\n(a) ₹ 40\n(b) ₹ 55")
+    assert _holds_options("It started value packages.\nOptions:\n(a)   (i) & (ii)")
+    assert not _holds_options("No, due to reasons stated in\n(a) and (b) above")
+    assert not _holds_options("Either (a) or (b), whichever is earlier.")

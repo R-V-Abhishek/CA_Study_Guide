@@ -24,6 +24,8 @@ from castudy.extract.pages import OCR_MIN_SCORE, PageText
 MIN_QUESTION_CHARS = 15
 MIN_ANSWER_CHARS = 2  # an answer may legitimately be "Nil" or "₹ 5"
 HYPHEN_BREAK = re.compile(r"[a-z]-\n[a-z]")
+OPTION_LABEL_LINE = re.compile(r"^\s*\([a-dA-D]\)\s", re.M)
+OPTIONS_HEADING_LINE = re.compile(r"^\s*Options?\s*:?\s*$", re.M | re.I)
 ROMAN = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "xiii", "xiv"]
 ROMAN_UPPER = [r.upper() for r in ROMAN]
 
@@ -59,6 +61,8 @@ def item_checks(
         options = item.mcq_options or ()
         if len(options) != 4 or any(not option.strip() for option in options):
             found.append(_fail("mcq", f"expected 4 non-empty options, got {len(options)}"))
+        elif any(_holds_options(option) for option in options):
+            found.append(_fail("mcq", "an option holds another option list"))
         elif item.mcq_key is None and result.expects_answers:
             found.append(_fail("mcq", "no key although the unit has an answer source"))
         elif item.mcq_key is not None and item.mcq_key not in MCQ_LETTERS[: len(options)]:
@@ -80,6 +84,14 @@ def item_checks(
     found += [_fail("extractor", warning, "warning") for warning in item.warnings]
     found += [_fail("extractor", problem) for problem in item.problems]
     return found
+
+
+def _holds_options(option: str) -> bool:
+    """An option whose own lines start a further (a)-(d) list ("Options:" / "(a) ..." x2).
+
+    One wrapped line such as "(a) and (b) above" is ordinary text."""
+    rest = option.split("\n", 1)[1] if "\n" in option else ""
+    return bool(OPTIONS_HEADING_LINE.search(rest)) or len(OPTION_LABEL_LINE.findall(rest)) >= 2
 
 
 def page_checks(item: ExtractedItem, unit: ExtractionUnit) -> list[CheckResult]:

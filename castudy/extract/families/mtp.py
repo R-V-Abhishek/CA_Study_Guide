@@ -40,7 +40,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, body_lines, drop_option_heading, span_of
 
 NAME = "mtp"
-VERSION = "3"
+VERSION = "4"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -106,6 +106,7 @@ NESTED_CHOICE = re.compile(r"(?:answer|attempt)\s+any\s+(\w+)\b", re.I)
 # "5.   Correct Option – Option A – Both ..." (no brackets).
 KEY_WORDED = re.compile(r"^(\d{1,2})\.?\s+Correct\s+Option\s*[-–:]\s*Option\s+([A-D])\b", re.I)
 # "Total = 5 Marks" printed on its own line after a case scenario's MCQs.
+MCQ_NOTE = re.compile(r"^Note\s*:", re.I)  # "Note: Consider ... 2 decimal points"
 SECTION_TOTAL = re.compile(r"^Total\s*[=:]\s*\d{1,3}\s*Marks?\.?$", re.I)
 # "(1 + 2 + 1 + 2 = 6 Marks)" after a part with several sub-questions.
 SUM_MARKS = re.compile(r"\(\s*\d+(?:\s*\+\s*\d+)+\s*=\s*(\d{1,2})\s*Marks?\s*\)\s*\.?\s*$", re.I)
@@ -562,6 +563,17 @@ def build_division_a(pieces: list[Piece], warnings: list[str]) -> list[Node]:
             if opt and mcq.expected_option < 4 and opt[1].upper() == "ABCD"[mcq.expected_option]:
                 node.options.append([(line, cell[opt.end() :])])
                 mcq.expected_option += 1
+            elif opt and opt[1].upper() == "A" and 0 < mcq.expected_option < 4:
+                # "(a)" again before (d): the earlier labels were rows of the stem's
+                # table ("(a) Revenue expenditure  3,00,000") (B2 audit).
+                for letter, option in zip("abcd", node.options, strict=False):
+                    rows = [piece for piece in option if piece[1].strip()] or option
+                    first_line, first_text = rows[0]
+                    node.stem += [(first_line, f"({letter}) {first_text.strip()}"), *rows[1:]]
+                node.options[:] = [[(line, cell[opt.end() :])]]
+                mcq.expected_option = 1
+            elif mcq.expected_option == 4 and MCQ_NOTE.match(cell):
+                rest_cells.append(cell)  # a note under the options belongs to the question
             elif node.options:
                 node.options[-1].append((line, cell))
             else:

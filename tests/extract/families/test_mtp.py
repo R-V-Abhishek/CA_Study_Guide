@@ -252,3 +252,29 @@ def test_section_total_line_is_not_part_of_the_last_option() -> None:
     assert SECTION_TOTAL.match("Total = 5 Marks")
     assert SECTION_TOTAL.match("Total = 10 Marks")
     assert not SECTION_TOTAL.match("Total income = 5,00,000")
+
+
+def test_stem_table_rows_and_a_note_are_not_options() -> None:
+    """Lettered rows of a stem table restart at (a) before the options; a note under the
+    options belongs to the question (B2 audit)."""
+    division = _division_a(15, per_line_marks=False)
+    stem2 = "2.   What is the treatment of made-up item number 2?"
+    division = division.replace(
+        stem2,
+        stem2 + "\n     (a)   Revenue expenditure on widget research   3,00,000"
+        "\n     (b)   Capital expenditure on widget research   9,50,000",
+    )
+    after3 = division.index("(d)   fourth option text", division.index("3.   What is"))
+    after3 = division.index("\n", after3)
+    division = (
+        division[:after3]
+        + "\n     Note: Consider all made-up amounts in florins."
+        + division[after3:]
+    )
+    question = HEADER + division.rstrip("\n") + "   (15 x 2 = 30 Marks)\n" + DESCRIPTIVE
+    items = _items(_run(question, INLINE_KEYS))
+    two, three = items["CS I/MCQ 2"], items["CS I/MCQ 3"]
+    assert two.mcq_options is not None and two.mcq_options[0].startswith("first")
+    assert "(b) Capital expenditure on widget research" in two.question_text
+    assert three.mcq_options is not None and three.mcq_options[3] == "fourth option text"
+    assert three.question_text.endswith("Note: Consider all made-up amounts in florins.")

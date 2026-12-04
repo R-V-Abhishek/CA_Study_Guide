@@ -34,7 +34,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, drop_option_heading, join_lines, span_of
 
 NAME = "booklet"
-VERSION = "3"
+VERSION = "4"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -63,6 +63,7 @@ IBS_DESCRIPTIVE_ANSWERS = re.compile(r"^II\.\s+Answers to the Descriptive Questi
 # A label may stand alone ("7." before a table or chart); "4..", "8.," and "1:" are misprints.
 NUMBERED = re.compile(r"^(\d{1,2})(?:[.:]{1,2},?(?=\s|$)|\s{3,})\s*(.*)$", re.S)
 OPTION_LINE = re.compile(r"^\(([a-dA-D])\)\s*(.*)$", re.S)
+MCQ_NOTE = re.compile(r"^Note\s*:", re.I)
 # "1. Option (c) text", "1. Option (d) : text", "1. (c) working", "1. (i) text" (misprint).
 ANSWER_ROW = re.compile(
     r"^\(?(\d{1,2})\)?\.{0,2}\s+(?:Option\s*|The correct answer is\s*)?"
@@ -171,6 +172,7 @@ class Mcq:
     options: list[list[Line]]
     lines: list[Line]
     warnings: list[str] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
 
 
 def parse_mcq(entry: Entry) -> Mcq:
@@ -189,6 +191,8 @@ def parse_mcq(entry: Entry) -> Mcq:
         match = OPTION_LINE.match(line.text.strip())
         if match and match.group(1).lower() == "abcd"[len(options) : len(options) + 1]:
             options.append([line])
+        elif len(options) == 4 and MCQ_NOTE.match(line.text.strip()):
+            stem.append(line)  # "Note: Ignore ITC ..." under the options (B2 audit)
         elif options:
             options[-1].append(line)
         else:
@@ -202,7 +206,7 @@ def parse_mcq(entry: Entry) -> Mcq:
     ]
     if stray:
         # e.g. the next MCQ printed with a wrong number: its text ends up in an option.
-        mcq.warnings.append(f"numbered line(s) inside the options: {stray}")
+        mcq.problems.append(f"numbered line(s) inside the options: {stray}")
     return mcq
 
 
@@ -330,7 +334,7 @@ def mcq_item(mcq: Mcq, answer: Answer | None) -> ExtractedItem:
         mcq_key=key,
         blocks=blocks_of(mcq.lines) + (blocks_of(answer.lines) if answer else ()),
         warnings=tuple(warnings),
-        problems=tuple(answer.problems) if answer else (),
+        problems=tuple(mcq.problems) + (tuple(answer.problems) if answer else ()),
     )
 
 
