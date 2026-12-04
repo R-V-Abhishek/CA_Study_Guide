@@ -22,7 +22,7 @@ PageSource = Literal["native", "ocr"]
 
 # Bump when page text or flags can change: every unit's signature includes it, so the
 # next `caf2 extract` re-reads all pages and refreshes `document_page`.
-PAGE_LAYER_VERSION = "3"
+PAGE_LAYER_VERSION = "4"
 
 NATIVE_MIN_CHARS = 50  # below this a page counts as having no text layer
 OCR_DPI = 300
@@ -310,12 +310,18 @@ def mark_furniture(pages: Sequence[PageText]) -> list[PageText]:
         middle = (line.bbox[1] + line.bbox[3]) / 2
         return middle <= share * page.height or middle >= (1 - share) * page.height
 
-    seen: dict[str, set[int]] = {}
-    for page in pages:
-        for line in page.lines:
-            if not PROTECTED.search(line.text) and zone(line, page, 0.15):
-                seen.setdefault(key(line), set()).add(page.page_no)
-    repeated = {k for k, nums in seen.items() if len(nums) >= max(2, len(pages) // 3)}
+    def repeated_in(share: float) -> set[str]:
+        seen: dict[str, set[int]] = {}
+        for page in pages:
+            for line in page.lines:
+                if not PROTECTED.search(line.text) and zone(line, page, share):
+                    seen.setdefault(key(line), set()).add(page.page_no)
+        return {k for k, nums in seen.items() if len(nums) >= max(2, len(pages) // 3)}
+
+    repeated = repeated_in(0.15)
+    # A header wrapped onto a second line can sit just past 15% (B2 audit: "PROFESSIONAL
+    # ETHICS" at 15.2%); it is furniture when it continues a flagged header/footer block.
+    repeated_wide = repeated_in(0.20)
 
     # Page numbers printed inside the body area (e.g. MTP footers at ~84% of the height):
     # a bare number on a page's lowest or highest line that equals the page number plus
@@ -344,6 +350,22 @@ def mark_furniture(pages: Sequence[PageText]) -> list[PageText]:
                 or (page_offset is not None and edge_number(page, line) == page_offset)
             )
             lines.append(replace(line, furniture=furniture) if furniture else line)
+        for order in (range(len(lines)), range(len(lines) - 1, -1, -1)):
+            previous_furniture = False
+            for i in order:
+                line = lines[i]
+                if line.furniture:
+                    previous_furniture = True
+                    continue
+                if (
+                    previous_furniture
+                    and zone(line, page, 0.20)
+                    and key(line) in repeated_wide
+                    and not PROTECTED.search(line.text)
+                ):
+                    lines[i] = replace(line, furniture=True)
+                    continue
+                break
         marked.append(replace(page, lines=tuple(lines)))
     return marked
 

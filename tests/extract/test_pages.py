@@ -107,3 +107,30 @@ def test_page_numbers_inside_the_body_area_follow_the_page_numbering() -> None:
     assert [line.furniture for line in last[:4]] == [True] * 4
     assert not last[4].furniture  # "9" on page 5 is not page 5 + 2
     assert read[0].body[-1].text == "It continues here."
+
+
+def test_wrapped_running_header_line_is_furniture() -> None:
+    from dataclasses import replace
+
+    from castudy.extract.pages import mark_furniture
+    from castudy.testing.pages import page
+
+    def at(n: int, rows: list[tuple[float, str]]) -> PageText:
+        raw = page(n, "\n".join(text for _, text in rows))
+        lines = tuple(
+            replace(line, bbox=(50.0, y, 545.0, y + 12))
+            for line, (y, _) in zip(raw.lines, rows, strict=True)
+        )
+        return replace(raw, lines=lines, height=842.0)
+
+    words = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot"]
+    odd = [(112.0, "MADE-UP HEADER FOR A"), (122.0, "LONG PAPER TITLE")]
+    even = [(106.0, "EXAMINATION: JANUARY 2026")]
+    read = mark_furniture(
+        [
+            at(n, (odd if n % 2 else even) + [(155.0, f"{words[n - 1]} body text.")])
+            for n in range(1, 7)
+        ]
+    )
+    assert [line.text for line in read[0].body] == ["Alpha body text."]
+    assert [line.text for line in read[1].body] == ["Bravo body text."]

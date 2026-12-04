@@ -33,7 +33,7 @@
   "related": [],
   "reason": null
  },
- "extractor": "qp_sa@1",
+ "extractor": "qp_sa@2",
  "outcome": "ok",
  "items": [
   {
@@ -64,7 +64,7 @@
    "or_group": null,
    "status": "published",
    "question_sha": "c20301cf7ee1e5b45bd4322452de3d78de6b9a82ffe9f0ef32cdf699c6b84775",
-   "answer_sha": "a2925b8dc88c0ea9e3dbf561859e7c1927f8518ede78970b3fc19a7f0cc8192d",
+   "answer_sha": "18ea378799adc367de3e25ae6156d129edb6c2df7e3f53d66dc5e95edb03fe64",
    "question_head": "PQR Associates are the statutory auditors of a large un-list",
    "answer_head": "Acceptance and Continuance of Client Relationships: As per S"
   },
@@ -80,7 +80,7 @@
    "or_group": null,
    "status": "published",
    "question_sha": "231f0e7881e9f1a35f9c3bf036545e5924ad8fe2e3e18e32ada1fea1c993fcc5",
-   "answer_sha": "62edfc1db969c7e1c0c14e68ae502d51351d4e86be58eb248b1e084d5c9834f1",
+   "answer_sha": "adee58ca185d610d7c3d1ae03d1d232c5a777712423db04495c78e0d215b6462",
    "question_head": "Fancy Limited is a foreign company providing software suppor",
    "answer_head": "Drafting of Opinion Paragraph and basis thereof along with d"
   },
@@ -111,7 +111,7 @@
    "mcq_options": null,
    "or_group": null,
    "status": "published",
-   "question_sha": "e9362abdd18c5399bf22b6eb382c58abaa458efad1876653a57cfc27d9f6b285",
+   "question_sha": "ad418813d25d9d75f68d51624bdd720673a33edc9f57b2b58881a3f05ddb0662",
    "answer_sha": null,
    "question_head": "(a) Happy Hospital is a very renowned hospital for Orthopedi",
    "answer_head": null
@@ -143,8 +143,8 @@
    "mcq_options": null,
    "or_group": null,
    "status": "published",
-   "question_sha": "fbe92740671f07a3db7467b36a659e7a99147c12a390f77d487be00db0ecf991",
-   "answer_sha": "130753f796ad155899bb074f6da2d1c2212403ab8e9d5a41d83d661e0028a245",
+   "question_sha": "2063652c8577139975d22ffd9a69d96ae974b234930de049dd6f15ab78ade1a3",
+   "answer_sha": "bb96a8fc8c2e09d91b026b318f5e50d44f0469ba5b3e2737a994e70c31d6dc38",
    "question_head": "In terms of subsection 114 of Revised Code of Ethics, a prof",
    "answer_head": "Principle of Confidentiality: In terms of subsection 114 of "
   },
@@ -192,7 +192,7 @@
    "or_group": null,
    "status": "published",
    "question_sha": "64110a921769db566da5f6eb19e271eb302dc39db25e735bc967fd0220844084",
-   "answer_sha": "ba9e9662490f15e7d792a434b1e6f959348dedc652705373cd647ff3ab904705",
+   "answer_sha": "bc94fcf34f965eaba9d1d459e7d16a9d80ae66046654d68dc8b6afbf7ce8fb75",
    "question_head": "Core Limited submitted a credit proposal XYZ Bank Limited fo",
    "answer_head": "To investigate the profitability of the business for judging"
   },
@@ -224,7 +224,7 @@
    "or_group": null,
    "status": "published",
    "question_sha": "a71c997954b763ee6e151eece90c269192f5c3425ad2aa9796ee25bf4585557a",
-   "answer_sha": "667f0dbd97cf47b5ebe84f5e6399c7e78f04f5c2e323a4250f08ee9c9e823702",
+   "answer_sha": "c05fd33cad8e0f4ec771d7d315bb328ff2307e907070197a6407f9e5a433ddba",
    "question_head": "CA Raj, a practicing chartered accountant, is offered to tak",
    "answer_head": "As per Section 2(2)(iv) of the Chartered Accountant Act, 194"
   },
@@ -256,7 +256,7 @@
    "or_group": null,
    "status": "published",
    "question_sha": "7b0e2a98b600308e2c17875b92b5a935a6d61a583855e49f50bdcb311861f0ef",
-   "answer_sha": "1f8c0833578a735d49112f5fdfea2874f0eb228e9961d1a16efdc82e22cec079",
+   "answer_sha": "856d6f0971f69e1e7024d901d99a9c96068d1dcc99f3b6f26cb9c7c659e3561c",
    "question_head": "CA Giri is a senior partner of M/s TSV Associates. M/s TSV A",
    "answer_head": "As per SA 220, “Quality Control for an Audit of Financial St"
   },
@@ -288,7 +288,7 @@
    "or_group": null,
    "status": "published",
    "question_sha": "76b88b82ed8a511cecfd2e3c197616d5cca907e33ba6274b15df2fb58e4ed144",
-   "answer_sha": "f22e0c7f4aaa3edbecab397293a9ad0f2f30fa16350e4d6d4c47b7630231a422",
+   "answer_sha": "c06d502ea4479a4beaf1d538023a25c2fac8ed22495eee4ba1a6c11a8210bda7",
    "question_head": "SU Limited is amongst the top 1000 listed entities. With the",
    "answer_head": "Principle 1 – Ethics, Transparency and Accountability: The f"
   },
@@ -320,7 +320,7 @@
    "or_group": null,
    "status": "published",
    "question_sha": "796b918452ff80e4c9df95839600414b78bb185ad8eb0ceb6de1bd621e66c45c",
-   "answer_sha": "5962bde3c76ce962fc4e43bbd984cbc0f9e56943288603669c73574e2948669b",
+   "answer_sha": "bd388379744c0205d384abc765adfc45d8bd48cf1107eda0cde5913fa4e97bad",
    "question_head": "GAK Limited has compiled the interim financial information, ",
    "answer_head": "Going Concern and Significant Uncertainties: As per SRE 2410"
   },
@@ -352,7 +352,7 @@
    "or_group": null,
    "status": "published",
    "question_sha": "ac21a4ad27c20afd505a782effc346415685c1863f286b253adb89136f60d765",
-   "answer_sha": "5eed980e7ec034e0e4fe38215d4b511c10d88bd37a641235e1fb9b0ef8a18782",
+   "answer_sha": "8d822aeb17f502c3ca37298fa45ef1733970cc0802f6cb1c135f7a0749cc2b41",
    "question_head": "TP Limited is a listed company engaged in the business of ma",
    "answer_head": "In the given situation, CA R is looking after the audit of t"
   },
@@ -367,7 +367,7 @@
    "mcq_options": null,
    "or_group": null,
    "status": "published",
-   "question_sha": "da5cdffca2c0482ee5f0949b85eb19f4819af4bd35b3f05b217be5af9c451ca0",
+   "question_sha": "ba7773cfb315c532924519709993a23654f9df1c5f00cf1ed28b722c6bce6a09",
    "answer_sha": null,
    "question_head": "(a) You are appointed as a Statutory Auditor of SDA Limited ",
    "answer_head": null
@@ -400,7 +400,7 @@
    "or_group": null,
    "status": "published",
    "question_sha": "b7155907afeb91dc619bdd3bbba4d9f3e20d22b2b050297b35681fc272243769",
-   "answer_sha": "aa8eb0b14d2824d2d96468d346a8118bb54ba132fd7a105aad350d0fcf0d9f0c",
+   "answer_sha": "1c99caadc9da6bcd2c1c7929f5cdc757ce27bab86a9a77d3c0ac09dc1a27f8ff",
    "question_head": "MNC Limited, is engaged in manufacture & sale of FMCG produc",
    "answer_head": "Key Areas for an Auditor to Understand IT Environment: Key A"
   },
@@ -431,11 +431,11 @@
    "mcq_options": null,
    "or_group": "Q6(c)",
    "status": "published",
-   "question_sha": "20ff6a0d4b61e4cff285c61278d94f3d2f5739203184d9a0a5c186f94c71b994",
+   "question_sha": "08eab515b141577e404ce8f9ce3bf8994f9b2138268803b4e85eb30f3438b82b",
    "answer_sha": "5f63c6f8a0935c45f4df96913c566acb1f0d341ac3b6beeeb06013c4dc1dfd37",
    "question_head": "Yo-Yo Finance Limited is a NBFC-ML as per revised categorisa",
    "answer_head": "Audit procedures to be undertaken by YAK & Associates to ver"
   }
  ],
- "verified": "renders, item by item, 2026-12-04, lane B"
+ "verified": "renders, item by item, 2026-12-04, lane B; re-recorded 2026-12-04 after B2 audit: only change is 14 wrapped running-header lines ('PROFESSIONAL ETHICS') removed, diffed line by line"
 }
