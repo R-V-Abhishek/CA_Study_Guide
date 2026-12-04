@@ -192,7 +192,7 @@ def numbering_check(result: ExtractionResult) -> CheckResult:
     def check_siblings(where: str, siblings: Sequence[ExtractedItem]) -> None:
         groups: dict[str, list[str]] = {}
         for sibling in siblings:
-            if sibling.kind != "mcq":
+            if sibling.kind != "mcq" and " alt" not in sibling.number:
                 groups.setdefault(_group_key(sibling.number), []).append(sibling.number)
         for labels in groups.values():
             gap = _sequence_gap(labels)
@@ -202,7 +202,9 @@ def numbering_check(result: ExtractionResult) -> CheckResult:
     check_siblings("top level", result.items)
     for path, item in result.walk():
         check_siblings("/".join(path), item.children)
-    mcqs = [item.number for _, item in result.walk() if item.kind == "mcq"]
+    mcqs = [
+        n for _, item in result.walk() if item.kind == "mcq" and " alt" not in (n := item.number)
+    ]
     gap = _sequence_gap(mcqs)
     if gap:
         problems.append(f"gap in MCQ numbering: {gap}")

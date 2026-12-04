@@ -27,9 +27,11 @@ MCQ_LETTERS = ("A", "B", "C", "D")
 # Top-level number labels carry a prefix because numbering restarts between divisions.
 # Children use the source's own label relative to their parent: "MCQ 3", "(b)", "(ii)".
 TOP_LEVEL_LABEL = re.compile(
-    r"^(MCQ \d+|Q\d+|CS [IVXL]+|CS \d+|ILL \d+[A-Z]?|EX \d+[A-Z]?|TYK \d+)$"
+    r"^(MCQ \d+|Q\d+|CS [IVXL]+|CS \d+|ILL \d+[A-Z]?|EX \d+[A-Z]?|TYK \d+)( alt\d?)?$"
 )
-CHILD_LABEL = re.compile(r"^(MCQ \d+|Q\d+|\([a-z]\)|\([ivxl]+\)|\([A-Z]\)|\(\d+\))$")
+CHILD_LABEL = re.compile(r"^(MCQ \d+|Q\d+|\([a-z]\)|\([ivxl]+\)|\([A-Z]\)|\(\d+\))( alt\d?)?$")
+# An "OR" alternative that reuses its sibling's label gets " alt" ("(c) alt", "Q6 alt");
+# both carry the same `or_group`. Numbering checks skip alt labels.
 
 
 class Frozen(BaseModel):

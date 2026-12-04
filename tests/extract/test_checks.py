@@ -105,3 +105,15 @@ def test_low_ocr_score_and_tables_only_warn() -> None:
     checks = item_checks(q("Q1"), result(q("Q1")), UNIT, {"primary": [low]})
     assert not failed(checks)
     assert {c.name for c in checks if not c.ok} == {"ocr_quality"}
+
+
+def test_or_alternatives_with_alt_labels_pass_numbering_and_count_once() -> None:
+    parts = (
+        q("(a)", 6),
+        q("(b)", 4, or_group="b"),
+        q("(b) alt", 4, or_group="b"),
+        q("(c)", 4),
+    )
+    r = result(q("Q1", children=parts), max_marks=Decimal(14))
+    assert numbering_check(r).ok
+    assert attemptable_total(r) == Decimal(14)
