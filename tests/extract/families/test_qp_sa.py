@@ -228,3 +228,26 @@ def test_paper_six_case_studies() -> None:
     )
     assert result.items[1].children[0].mcq_key is None
     assert result.choices == (ChoiceGroup(numbers=("CS 1", "CS 2"), pick=1),)
+
+
+SUB_PARTS = """\
+Question 1
+(a) Answer any two out of the following three sub-parts, viz. (i), (ii) and (iii).
+    (i) Describe the tax on winnings from online games played.   (3 Marks)
+    (ii) Describe the tax on gifts received from relatives.   (3 Marks)
+    (iii) Describe the tax on income from a house property.   (3 Marks)
+(b) State the due date for filing the return of a company.   (5 Marks)
+Answer
+(a) (i) Winnings are taxed at a flat rate without any deduction.
+    (ii) Gifts from relatives are exempt without any limit.
+    (iii) House property income is taxed on the annual value.
+(b) The due date is the thirty-first of October.
+"""
+
+
+def test_choice_among_sub_parts() -> None:
+    result = run([page(1, SUB_PARTS)])
+    items = by_path(result)
+    assert items["Q1/(a)"].choices == (ChoiceGroup(numbers=("(i)", "(ii)", "(iii)"), pick=2),)
+    assert items["Q1"].choices == () and items["Q1/(b)"].choices == ()
+    assert attemptable_total(result) == Decimal(3 + 3 + 5)
