@@ -147,6 +147,8 @@ def classify(line: Line, paper: int | None = None) -> str | None:
         return "head"
     if line.bold and line.size >= 11.5 and NUMBERED_HEADING.match(text):
         return "head"
+    if line.bold and wordy and "   " not in text and re.match(r"\d+\.\d+\.\d+\s+[A-Z]", text):
+        return "head"  # body-size "1.6.2 An Indian company ..." sub-headings
     if line.bold and wordy and "   " not in text and paper is not None:
         if paper >= 2 and line.size >= SUBHEAD_SIZE:
             return "head"
