@@ -59,7 +59,7 @@ def parser_for(url: str, routes: list[Route] | None = None) -> Route | None:
 
 
 def saved_page_parser() -> Parser:
-    """Parser for a listing page the owner saved after signing in (MTPs; lane B)."""
+    """Parser for an MTP details page the owner saved after signing in (lane B)."""
     from castudy.acquire.parsers import boslive
 
     return boslive.parse_saved_mtp

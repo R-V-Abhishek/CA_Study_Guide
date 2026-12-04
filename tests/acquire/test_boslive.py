@@ -344,9 +344,56 @@ def test_sectionwise_final_and_course_neutral_rows_only() -> None:
     assert result.follow == []
 
 
-def test_saved_mtp_parser_awaits_a_sample() -> None:
-    with pytest.raises(NotImplementedError):
-        parse_saved_mtp(f"{BOS}/saved.html", "<html></html>")
+def test_saved_mtp_details_page() -> None:
+    _, html = load_fixture("mtp_details")
+    # A saved page's own URL is file://; files still resolve against boslive.
+    result = parse_saved_mtp("file:///inbox/pages/ICAI%20BoS%20-%20Sep%201.html", html)
+    links = by_url(result)
+    assert len(links) == 14 and result.follow == []
+    assert {(link.attempt, link.part, link.category) for link in links.values()} == {
+        ("2025-09", "S1", "mtp")
+    }
+    roles = {(link.paper, link.role) for link in links.values()}
+    assert roles == {(paper, role) for paper in range(1, 7) for role in ("question", "answer")} | {
+        (4, "corrigendum"),
+        (5, "corrigendum"),
+    }
+    first = links[f"{BOS}/mock_test_paper/MTP_53_42_QUESTIONS_1752990531.pdf"]
+    assert (first.paper, first.role) == (1, "question")
+    assert first.title.endswith("Paper-1: Financial Reporting — question")
+    assert f"{BOS}/mock_test_paper/MTP_53_46_CORRIGENDUM_1755664854.pdf" in links
+
+
+@pytest.mark.parametrize(
+    ("heading", "part", "attempt"),
+    [
+        ("Mock Test Papers Series â€“ II for students appearing in CA Final for May 2026 Exams",
+         "S2", "2026-05"),
+        ("Mock Test Papers Series- I for students appearing in CA Final for November 2026",
+         "S1", "2026-11"),
+    ],
+)  # fmt: skip
+def test_saved_mtp_heading_variants(heading: str, part: str, attempt: str) -> None:
+    html = (
+        f"<div class='inner-title'><h3>{heading}</h3></div><table><thead><tr>"
+        "<th>Mock Test Date</th><th>Paper Name</th><th>Question</th><th>Answer</th></tr></thead>"
+        "<tbody><tr><td>1-Apr-2026</td><td>Paper-2: Advanced Financial Management</td>"
+        "<td><a href='mock_test_paper/MTP_66_1_QUESTIONS_1.pdf'>Questions</a></td>"
+        "<td><input type='hidden' name='answer_link' value='MTP_66_1_ANSWERS_2.pdf'/></td>"
+        "</tr></tbody></table>"
+    )
+    links = parse_saved_mtp("file:///saved.html", html).links
+    assert [(link.paper, link.part, link.attempt, link.role) for link in links] == [
+        (2, part, attempt, "answer"),
+        (2, part, attempt, "question"),
+    ]
+
+
+def test_saved_mtp_rejects_other_pages() -> None:
+    _, listing = load_fixture("mtp")  # the general MTP announcement page, no series
+    for html in ("<html></html>", listing):
+        with pytest.raises(NotImplementedError, match="mtp-access"):
+            parse_saved_mtp("file:///saved.html", html)
 
 
 def test_rtp_addendum_attaches_to_the_paper_above() -> None:

@@ -169,6 +169,10 @@ def test_client_refuses_other_hosts_and_robots_disallow() -> None:
         assert client.get_html("https://boslive.icai.org/home.php").text == "ok"
         notice = client.get_file("https://boslive.icai.org/assets/notice.pdf")
         assert notice.status == "ok" and client.stats.cdn == 0
+        mtp = client.get_file("https://boslive.icai.org/mock_test_paper/MTP_53_42_Q.pdf")
+        assert mtp.status == "ok" and client.stats.cdn == 0
+        with pytest.raises(FetchError, match="only downloaded"):
+            client.get_file("https://boslive.icai.org/mock_test_paper_details.php?id=53")
 
 
 def test_paper_and_group_in() -> None:

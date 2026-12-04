@@ -177,31 +177,44 @@ def expectations(active: Sequence[SourceItem]) -> dict[str, dict[tuple[str, str]
 
 
 def mtp_status(rows: Sequence[SourceItem]) -> dict[str, Any]:
-    """MTP files held for `TARGET_ATTEMPT` against 6 papers × 2 series."""
+    """MTP files held per attempt against 6 papers × 2 series.
+
+    Attempts are those with any MTP row from `CURRENT_SCHEME_FROM` on, plus
+    `TARGET_ATTEMPT` (its series may not be released yet). The top-level fields describe
+    `TARGET_ATTEMPT`; `attempts` holds every attempt.
+    """
     mtp = [row for row in rows if row.category == "mtp"]
-    have = sorted(
-        {
-            (row.paper, row.part)
-            for row in mtp
-            if row.status == "downloaded"
-            and row.attempt == TARGET_ATTEMPT
-            and row.paper is not None
-            and row.part in ("S1", "S2")
-        }
+    attempts = sorted(
+        {TARGET_ATTEMPT}
+        | {row.attempt for row in mtp if row.attempt and row.attempt >= CURRENT_SCHEME_FROM}
     )
     expected = [(paper, series) for paper in PAPERS for series in ("S1", "S2")]
-    missing = [f"P{paper} {series}" for paper, series in expected if (paper, series) not in have]
-    if not have and not mtp:
-        line = f"MTP {TARGET_ATTEMPT}: 0/12 — awaiting owner MTP page/files — see {MTP_DOC}"
-    else:
-        line = f"MTP {TARGET_ATTEMPT}: {len(have)}/12 paper-series held"
-        pending = sum(row.status != "downloaded" for row in mtp)
-        if pending:
-            line += f"; {pending} listed but not downloaded"
-        if missing:
-            line += f"; missing {', '.join(missing)} (owner import, see {MTP_DOC})"
-    return {"attempt": TARGET_ATTEMPT, "held": len(have), "expected": 12,
-            "missing": missing, "line": line}  # fmt: skip
+    per_attempt: dict[str, dict[str, Any]] = {}
+    lines: list[str] = []
+    for attempt in attempts:
+        listed = [row for row in mtp if row.attempt == attempt]
+        have = {
+            (row.paper, row.part)
+            for row in listed
+            if row.status == "downloaded" and row.paper is not None and row.part in ("S1", "S2")
+        }
+        missing = [f"P{paper} {part}" for paper, part in expected if (paper, part) not in have]
+        per_attempt[attempt] = {"held": len(have), "expected": 12, "missing": missing}
+        if not mtp:
+            line = f"MTP {attempt}: 0/12 — awaiting owner MTP page/files — see {MTP_DOC}"
+        elif not listed:
+            line = f"MTP {attempt}: 0/12 — not yet published"
+        else:
+            line = f"MTP {attempt}: {len(have)}/12 paper-series held"
+            pending = sum(row.status != "downloaded" for row in listed)
+            if pending:
+                line += f"; {pending} listed but not downloaded"
+            if missing:
+                line += f"; missing {', '.join(missing)} (owner import, see {MTP_DOC})"
+        lines.append(line)
+    target = per_attempt[TARGET_ATTEMPT]
+    return {"attempt": TARGET_ATTEMPT, **target, "attempts": per_attempt,
+            "line": lines[attempts.index(TARGET_ATTEMPT)], "lines": lines}  # fmt: skip
 
 
 def _table_text(columns: list[str], rows: list[list[str]]) -> list[str]:
@@ -236,7 +249,7 @@ def render_text(report: StatusReport) -> str:
         lines.append(f"  P{entry['paper']}: edition {entry['edition']}{note}")
     lines.append("")
 
-    lines.append(report.mtp["line"])
+    lines += report.mtp["lines"]
     lines.append("")
 
     lines.append(f"Failed ({len(report.failed)}):")

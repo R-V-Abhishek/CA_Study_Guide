@@ -62,6 +62,10 @@ The plan estimated ~380.
 - `ListingPage.link_count` = files + followed pages.
 - The run report lists unrouted URLs instead of only counting them.
 - Migration `0002` itself did not change.
+- After the stage (2026-12-04, MTPs):
+  - `get_file` also allows boslive `/mock_test_paper/` (HTML spacing, robots.txt checked). These MTP PDFs are public by URL; the owner approved this after a one-file probe.
+  - `parse_saved_mtp` reads saved `mock_test_paper_details.php` pages: the series and attempt come from the heading, the paper from the row, and question and answer files from the subscribe-form inputs. Corrigenda are links.
+  - The MTP status now covers every attempt from May 2024 on, plus May 2027 (`mtp.attempts`, `mtp.lines`).
 
 ## Carry into B2
 - Inputs: 384 documents in the blob store, each linked to a `source_item` with category, paper or group, attempt/edition, role and part. Group-wise RTP/SA files (`group_no`, `paper` NULL) need splitting by page range (U5).
@@ -69,5 +73,5 @@ The plan estimated ~380.
 - The SA "Content" files in group blocks are indexes, not answers. Check them in B2.
 - Study-material chapters carry `part` (`M1/Ch3/U1`, `practice-questions-M1`, `M4/Ch11/illustrations`, …): the B3 concept tree can key on them.
 - Corrigenda for the downloaded editions: none are published yet. Re-run `caf2 fetch` when ICAI posts them, and when P2's May 2027 edition and the May 2027 RTPs appear.
-- MTPs: waiting on the owner (Path A/B in docs/owner/mtp-access.md). `parse_saved_mtp` gets built once a saved page exists; `caf2 import` is ready for Path B.
+- MTPs: May 2027 series are not out yet, so the past series (May 2024 – Nov 2026) come from details pages the owner saves (docs/owner/mtp-access.md, Path A). `caf2 import` stays ready for Path B.
 - Ignored local evidence: `data/runs/*.log`, and `data/spikes/b1/{live,crosscheck}/` (auditor hand list, spot-check result, saved pages).

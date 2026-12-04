@@ -113,6 +113,7 @@ class _Links:
         attempt: str | None = None,
         language: Language = "en",
         role: Role | None = None,
+        part: str | None = None,
     ) -> None:
         link = DiscoveredLink.model_validate(
             {
@@ -125,6 +126,7 @@ class _Links:
                 "attempt": attempt,
                 "language": language,
                 "role": role,
+                "part": part,
                 "upload_id": upload_id_from_url(url),
             }
         )
@@ -474,6 +476,78 @@ ROUTES: list[Route] = [
 ]
 
 
+# ------------------------------------------------------------- saved MTP details pages
+
+_BOS_ROOT = "https://boslive.icai.org/"
+# MTP files live under boslive's /mock_test_paper/; subscribe forms carry bare file names.
+_MTP_DIR = _BOS_ROOT + "mock_test_paper/"
+_MTP_INPUTS: dict[str, Role] = {"question_link": "question", "answer_link": "answer"}
+# "Series - I", "Series– II", "Series â€“ II" (mojibake dash): any non-alphanumerics between.
+_SERIES = re.compile(r"\bseries[^A-Za-z0-9]*(ii|i|1|2)\b", re.IGNORECASE)
+
+
+_MTP_ROLE_WORDS: tuple[tuple[str, Role], ...] = (
+    ("corrigendum", "corrigendum"),
+    ("answer", "answer"),
+    ("question", "question"),
+)
+
+
+def _mtp_file_role(name: str) -> Role | None:
+    lowered = name.lower()
+    return next((role for word, role in _MTP_ROLE_WORDS if word in lowered), None)
+
+
 def parse_saved_mtp(url: str, html: str) -> ParseResult:
-    """Links on an MTP listing page the owner saved while signed in (docs/owner/mtp-access.md)."""
-    raise NotImplementedError("no owner-saved MTP sample page yet; see docs/owner/mtp-access.md")
+    """Files on a CA Final MTP details page (`mock_test_paper_details.php?id=N`) the owner
+    saved while signed in (docs/owner/mtp-access.md).
+
+    Series and attempt come from the page heading ("Mock Test Papers Series - I for Students
+    appearing in September 2025 Final Examination"), the paper from the row's "Paper Name".
+    Question and answer files are named in the subscribe forms' hidden `question_link` /
+    `answer_link` inputs (or linked directly once subscribed); corrigenda are plain links.
+    Relative names resolve against boslive, because a saved page's own URL is `file://`.
+    """
+    soup = _soup(html)
+    heading = _heading(soup)
+    series = _SERIES.search(heading)
+    attempt = _single_attempt(heading)
+    if (
+        "mock test paper" not in heading.lower()
+        or "final" not in heading.lower()
+        or series is None
+        or attempt is None
+    ):
+        raise NotImplementedError(
+            f"{url} (heading {heading!r}) is not a CA Final MTP details page"
+            " (mock_test_paper_details.php?id=N); see docs/owner/mtp-access.md"
+        )
+    part = "S2" if series.group(1).lower() in ("ii", "2") else "S1"
+    context = (heading,)
+    links = _Links()
+    for table in soup.find_all("table"):
+        headers = [_text(th).lower() for th in table.select("thead th")]
+        if "paper name" not in headers:
+            continue
+        column = headers.index("paper name")
+        for tr in table.select("tbody tr"):
+            tds = tr.find_all("td", recursive=False)
+            if len(tds) != len(headers):
+                continue
+            label = _text(tds[column])
+            files: list[tuple[str, Role | None]] = [
+                (normalise_url(str(field["value"]), _MTP_DIR), _MTP_INPUTS[str(field["name"])])
+                for field in tr.find_all("input", attrs={"name": list(_MTP_INPUTS)})
+                if str(field.get("value", "")).strip()
+            ]
+            for anchor in tr.find_all("a"):
+                target = _href(anchor, _BOS_ROOT)
+                if target is not None and _is_file(target):
+                    name = target.rsplit("/", 1)[-1]
+                    files.append((target, _mtp_file_role(name) or _mtp_file_role(_text(anchor))))
+            for target, role in files:
+                links.add(
+                    target, "mtp", f"{heading} — {label} — {role or 'file'}", context,
+                    paper=paper_in(label), attempt=attempt, role=role, part=part,
+                )  # fmt: skip
+    return links.result()
