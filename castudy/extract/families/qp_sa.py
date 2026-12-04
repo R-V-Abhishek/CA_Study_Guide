@@ -33,7 +33,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, span_of
 
 NAME = "qp_sa"
-VERSION = "1"
+VERSION = "2"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -71,6 +71,10 @@ NUMBER_WORD = r"(one|two|three|four|five|six|[1-6])"
 CHOICE = re.compile(
     rf"any\s+{NUMBER_WORD}\s+(?:case\s+study\s+)?(?:questions?\s+)?(?:out\s+of|from)\s+"
     rf"(?:the\s+)?(?:remaining\s+)?{NUMBER_WORD}\b",
+    re.I,
+)
+SUB_CHOICE = re.compile(
+    rf"any\s+{NUMBER_WORD}\s+(?:out\s+)?of\s+the\s+following\s+{NUMBER_WORD}\s+sub-?\s*parts",
     re.I,
 )
 COMPULSORY = re.compile(r"Question\s+No\.?\s*(\d+)\s+(?:which\s+)?is\s+compulsory", re.I)
@@ -182,6 +186,7 @@ class Node:
     warnings: list[str] = field(default_factory=list)
     meta: dict[str, object] = field(default_factory=dict)
     qp: PageSpan | None = None
+    choices: tuple[ChoiceGroup, ...] = ()
 
     def walk(self) -> list["Node"]:
         return [self, *(n for child in self.children for n in child.walk())]
@@ -202,6 +207,7 @@ class Node:
             mcq_key=self.key,
             or_group=self.or_group,
             children=tuple(child.to_item() for child in self.children),
+            choices=self.choices,
             blocks=blocks_of(q_lines) + (blocks_of(a_lines) if a_lines else ()),
             warnings=tuple(self.warnings),
             meta=dict(self.meta),
@@ -305,7 +311,9 @@ def question_node(
         if not all(any(MARKS.search(line.text) for line in part) for part in parts):
             continue
         sub_levels = {"letter": ("roman", "upper"), "roman": ("upper",)}.get(level, ())
-        return parent_node(number, q, a, path, labels[: len(parts)], parts, sub_levels)
+        node = parent_node(number, q, a, path, labels[: len(parts)], parts, sub_levels)
+        node.choices = sub_choices(join(q[: starts[0]]), [c.number for c in node.children])
+        return node
     body, marks, _ = without_marks(q)
     node = Node(
         kind="question",
@@ -322,6 +330,17 @@ def question_node(
         node.marks = None
         node.warnings.append(f"several marks notes without part labels: {notes}")
     return node
+
+
+def sub_choices(preamble: str, numbers: Sequence[str]) -> tuple[ChoiceGroup, ...]:
+    """ "Answer any two out of the following three sub-parts" printed before the parts."""
+    match = SUB_CHOICE.search(re.sub(r"\s+", " ", preamble))
+    if not match:
+        return ()
+    pick, of = (NUMBERS.get(g.lower()) or int(g) for g in match.groups())
+    if len(numbers) != of or pick >= of:
+        return ()
+    return (ChoiceGroup(numbers=tuple(numbers), pick=pick),)
 
 
 def parent_node(
