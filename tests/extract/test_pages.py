@@ -1,0 +1,65 @@
+from castudy.extract.pages import (
+    Line,
+    PageText,
+    build_vocabulary,
+    mark_furniture,
+    merge_rows,
+    normalise_text,
+    span_text,
+    vocabulary_score,
+)
+
+
+def test_rupee_glyph_from_rupee_font_and_standalone_backtick() -> None:
+    assert span_text({"text": "` 5,000", "font": "Rupee"}) == "₹ 5,000"
+    assert span_text({"text": "`", "font": "CIDFont+F3"}) == "₹"
+    assert span_text({"text": "use `code`", "font": "Arial"}) == "use `code`"
+
+
+def test_normalise_ligatures_and_spaces() -> None:
+    assert normalise_text("ﬁnal    ﬂow\t x") == "final flow x"
+
+
+def _line(x0: float, y0: float, text: str) -> Line:
+    return Line(page_no=1, bbox=(x0, y0, x0 + 8 * len(text), y0 + 10), text=text)
+
+
+def test_merge_rows_keeps_table_cells_apart_on_one_line() -> None:
+    rows = merge_rows([_line(50, 100, "1."), _line(120, 101, "(B)"), _line(50, 120, "2.")])
+    assert [r.text for r in rows] == ["1.   (B)", "2."]
+
+
+def _page(no: int, *texts: tuple[float, str]) -> PageText:
+    return PageText(
+        page_no=no,
+        source="native",
+        lines=tuple(_line(50, y, t) for y, t in texts),
+        height=800,
+    )
+
+
+def test_furniture_marks_running_headers_and_page_numbers_only() -> None:
+    pages = [
+        _page(n, (20, f"REVISION TEST PAPER {n}"), (400, "Question 1 body"), (780, str(n)))
+        for n in range(1, 5)
+    ]
+    marked = mark_furniture(pages)
+    for page in marked:
+        assert [line.furniture for line in page.lines] == [True, False, True]
+
+
+def test_furniture_never_hides_question_headings() -> None:
+    pages = [_page(n, (20, "Question 1"), (400, "body")) for n in range(1, 5)]
+    assert not any(line.furniture for page in mark_furniture(pages) for line in page.lines)
+
+
+def test_vocabulary_score() -> None:
+    from collections import Counter
+
+    vocabulary = build_vocabulary(Counter({"income": 3, "tax": 2, "assessee": 2, "rare": 1}))
+    assert vocabulary == frozenset({"income", "tax", "assessee"})
+    good = "income tax assessee " * 4
+    assert vocabulary_score(good, vocabulary) == 1.0
+    assert vocabulary_score("short text", vocabulary) is None
+    noisy = "income tax ofMr sss qqq " * 3
+    assert vocabulary_score(noisy, vocabulary) == 0.4

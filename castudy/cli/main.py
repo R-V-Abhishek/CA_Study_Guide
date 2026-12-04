@@ -18,12 +18,25 @@ from castudy.acquire.importer import Overrides, import_inbox
 from castudy.acquire.models import CATEGORIES
 from castudy.acquire.report import build_report, render_text
 from castudy.db import migrate
+from castudy.extract.golden import check_all as golden_check_all
+from castudy.extract.golden import record as golden_record
+from castudy.extract.process import ProcessConfig, process_unit
+from castudy.extract.report import (
+    attention_list,
+    extraction_summary,
+    render_attention,
+    render_summary,
+)
+from castudy.extract.run import ensure_vocabulary, load_docrefs, run_extract
+from castudy.extract.units import build_units
 from castudy.settings import get_settings
 from castudy.store.blob_store import BlobStore
 
 app = typer.Typer(no_args_is_help=True, help="CA Study Guide 2.0")
 db_app = typer.Typer(no_args_is_help=True, help="Database schema commands")
 app.add_typer(db_app, name="db")
+golden_app = typer.Typer(no_args_is_help=True, help="Golden-set regression checks")
+app.add_typer(golden_app, name="golden")
 
 
 @app.command()
@@ -140,10 +153,12 @@ def status(
     """Print the completeness report (database only, no network)."""
     with _session(get_settings().database_url) as session:
         report = build_report(session)
+        extraction = extraction_summary(session)
     if as_json:
-        typer.echo(json.dumps(report.as_json(), indent=2, ensure_ascii=False))
+        data = report.as_json() | {"extraction": extraction.as_json()}
+        typer.echo(json.dumps(data, indent=2, ensure_ascii=False))
     else:
-        typer.echo(render_text(report), nl=False)
+        typer.echo(render_text(report) + render_summary(extraction), nl=False)
 
 
 @app.command("import")
@@ -185,3 +200,123 @@ def import_(
         typer.echo(f"  left in inbox, unresolved {', '.join(missing)}: {name}")
     for name, reason in result.invalid.items():
         typer.echo(f"  left in inbox, invalid: {name}: {reason}")
+
+
+@app.command()
+def extract(
+    category: Annotated[
+        list[str] | None,
+        typer.Option("--category", help="Only units containing this category (repeatable)."),
+    ] = None,
+    document: Annotated[
+        str | None, typer.Option("--document", help="Only the unit containing this SHA-256.")
+    ] = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Re-extract even when nothing changed.")
+    ] = False,
+    jobs: Annotated[int | None, typer.Option("--jobs", min=1, help="Worker processes.")] = None,
+) -> None:
+    """Extract items from every new or changed document (offline; never touches ICAI)."""
+    categories = _check_categories(category)
+    settings = get_settings()
+    trigger = " ".join(
+        [
+            "caf2 extract",
+            *(f"--category {c}" for c in categories or ()),
+            *([f"--document {document[:12]}"] if document else []),
+            *(["--force"] if force else []),
+        ]
+    )
+    with _session(settings.database_url) as session:
+        outcome = run_extract(
+            session,
+            blob_root=settings.blob_root,
+            cache_root=settings.cache_root,
+            trigger=trigger,
+            categories=categories,
+            document=document,
+            force=force,
+            jobs=jobs,
+            progress=lambda message: typer.echo(f"  {message}", err=True),
+        )
+    data = outcome.as_json()
+    items = data["items"]
+    assert isinstance(items, dict)
+    typer.echo(
+        f"Run {outcome.run_id}: {outcome.units} units extracted, {outcome.skipped} unchanged,"
+        f" {outcome.pages} pages ({outcome.ocr_pages} OCR) in {outcome.seconds:.0f}s"
+    )
+    typer.echo("Documents: " + ", ".join(f"{k} {v}" for k, v in sorted(outcome.outcomes.items())))
+    typer.echo(
+        f"Items: {items['inserted']} inserted, {items['updated']} updated,"
+        f" {items['unchanged']} unchanged, {len(outcome.deleted)} deleted;"
+        f" {items['published']} published, {items['attention']} attention"
+    )
+    for line in outcome.deleted:
+        typer.echo(f"  deleted (vanished on re-extraction): {line}")
+    for line in outcome.failed:
+        typer.echo(f"  failed: {line}")
+
+
+@app.command()
+def attention(
+    as_json: Annotated[bool, typer.Option("--json", help="Print JSON instead.")] = False,
+) -> None:
+    """The needs-attention list: documents and items with the failing checks."""
+    with _session(get_settings().database_url) as session:
+        entries = attention_list(session)
+    if as_json:
+        typer.echo(json.dumps([e.__dict__ for e in entries], indent=2, ensure_ascii=False))
+    else:
+        typer.echo(render_attention(entries), nl=False)
+
+
+def _process_config() -> ProcessConfig:
+    settings = get_settings()
+    vocabulary_path = settings.cache_root / "vocabulary.txt"
+    from castudy.extract.pages import load_vocabulary
+
+    return ProcessConfig(
+        blob_root=settings.blob_root,
+        ocr_cache=settings.cache_root / "ocr",
+        vocabulary=load_vocabulary(vocabulary_path) if vocabulary_path.exists() else None,
+    )
+
+
+@golden_app.command("check")
+def golden_check() -> None:
+    """Re-extract every golden unit from the blobs and compare (no database needed)."""
+    reports = golden_check_all(_process_config())
+    failed = 0
+    for report in reports:
+        if report.skipped:
+            typer.echo(f"SKIP {report.path}: {report.skipped}")
+        elif report.differences:
+            failed += 1
+            typer.echo(f"FAIL {report.path}: {len(report.differences)} differences")
+            for diff in report.differences[:20]:
+                typer.echo(f"    {diff}")
+        else:
+            typer.echo(f"ok   {report.path}")
+    typer.echo(f"{len(reports)} golden files, {failed} failed")
+    if failed:
+        raise typer.Exit(1)
+
+
+@golden_app.command("record")
+def golden_record_cmd(
+    document: Annotated[str, typer.Option("--document", help="SHA-256 of the unit's primary.")],
+    verified: Annotated[
+        str, typer.Option("--verified", help="How the items were verified (kept in the file).")
+    ],
+) -> None:
+    """Record a golden file for a unit after verifying its items against the renders."""
+    settings = get_settings()
+    with _session(settings.database_url) as session:
+        docs = load_docrefs(session)
+    ensure_vocabulary(docs, settings.blob_root, settings.cache_root, 4)
+    units = [u for u in build_units(docs) if u.primary.sha256 == document]
+    if not units:
+        raise typer.BadParameter("no unit has this document as primary", param_hint="--document")
+    path = golden_record(process_unit(units[0], _process_config()), verified)
+    typer.echo(f"wrote {path} (full text under data/golden/)")

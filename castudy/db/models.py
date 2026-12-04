@@ -145,6 +145,14 @@ class Document(Base):
     __table_args__ = (
         CheckConstraint(f"sha256 {SHA256_CHECK}", name="sha256_format"),
         CheckConstraint("page_count > 0", name="has_pages"),
+        CheckConstraint(
+            "extract_status IS NULL OR extract_status IN ('ok', 'attention', 'excluded', 'failed')",
+            name="extract_status_known",
+        ),
+        CheckConstraint(
+            "extract_status NOT IN ('excluded', 'failed') OR extract_note IS NOT NULL",
+            name="extract_note_required",
+        ),
     )
 
     id: Mapped[int] = _id()
@@ -156,6 +164,40 @@ class Document(Base):
     page_count: Mapped[int] = mapped_column(Integer)
     byte_size: Mapped[int] = mapped_column(BigInteger)
     imported_at: Mapped[datetime] = _created()
+    # B2 extraction outcome (migration 0003).
+    extractor: Mapped[str | None] = mapped_column(String(64))
+    extractor_version: Mapped[str | None] = mapped_column(String(32))
+    extract_signature: Mapped[str | None] = mapped_column(String(64))
+    extracted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    extract_status: Mapped[str | None] = mapped_column(String(16))
+    extract_note: Mapped[str | None] = mapped_column(Text)
+
+
+_FALSE = text("false")  # DocumentPage has a column named `text`
+
+
+class DocumentPage(Base):
+    """Text of one document page (native or OCR), for extraction, search and B3."""
+
+    __tablename__ = "document_page"
+    __table_args__ = (
+        CheckConstraint("page_no >= 1", name="page_positive"),
+        CheckConstraint("source IN ('native', 'ocr')", name="source_known"),
+        CheckConstraint(
+            "ocr_confidence IS NULL OR (ocr_confidence >= 0 AND ocr_confidence <= 1)",
+            name="confidence_range",
+        ),
+    )
+
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("document.id", ondelete="CASCADE"), primary_key=True
+    )
+    page_no: Mapped[int] = mapped_column(Integer, primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(8))
+    chars: Mapped[int] = mapped_column(Integer)
+    ocr_confidence: Mapped[float | None] = mapped_column(REAL)
+    has_table: Mapped[bool] = mapped_column(server_default=_FALSE)
 
 
 class IngestRun(Base):
