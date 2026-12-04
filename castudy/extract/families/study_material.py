@@ -40,7 +40,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, join_lines, span_of
 
 NAME = "study_material"
-VERSION = "2"
+VERSION = "3"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -63,6 +63,8 @@ ASEC = re.compile(
 NUMBERED_HEADING = re.compile(r"^\d+(?:\.\d+)+\.?\s+\S|^\d+\.\s+[A-Z][A-Z]")
 # "12. text"; also "19   text" where ICAI dropped the dot before a cell-wide gap.
 NUMBERED = re.compile(r"^(\d{1,3})(?:\s*\.(?:\s+|$)|\s{3})(.*)$")
+# A working-table row "5.   Total loan   2,00,00,000": a cell gap, then an amount.
+TABLE_ROW = re.compile(r"\s{3,}\(?₹?\s*[\d,.]*\d\)?\s*$")
 OPTION = re.compile(r"^\(([a-dA-D])\)\s*(.*)$")
 KEY = re.compile(r"(\d{1,3})\s*\.\s*\(([a-dA-D])\)")
 RUN_IN = re.compile(r"^[A-Z][A-Za-z’'()&,/\- ]{2,80}:\s")
@@ -240,6 +242,9 @@ def _numbered(lines: list[Line]) -> list[tuple[str, list[Line]]]:
         # A bold number may sit one indent in (source layout slips), never further.
         if not match or line.bbox[0] > margin + (NUMBER_SLIP_BOLD if line.bold else NUMBER_SLIP):
             continue
+        slipped = line.bbox[0] > margin + NUMBER_SLIP
+        if slipped and TABLE_ROW.search(line.text.strip()):
+            continue  # a numbered row of a working table, not the next answer (B2 audit)
         number = int(match.group(1))
         if expected is None or number == expected:
             starts.append((i, number))

@@ -210,3 +210,36 @@ B14|Answers to Integrated Case Scenario 1
     assert cs.number == "CS 1" and [c.number for c in cs.children] == ["MCQ 1"]
     assert cs.children[0].mcq_key == "C"
     assert _outcome(result, paper=3) == "ok"
+
+
+def test_numbered_working_table_rows_stay_in_their_answer() -> None:
+    """A slipped bold "5.   Total loan   2,00,000" row is not answer 5 (B2 audit)."""
+    tyk = """
+B16|TEST YOUR KNOWLEDGE
+B14|Questions
+|1.   Compute the borrowing cost Zeta Ltd. capitalises on its widget plant.
+|2.   State when Omega Ltd. starts capitalising borrowing costs on widgets.
+B14|Answers
+|1.   Particulars   Florins
+B>|2.   Total cost of the widget plant   98,000
+B>|3.   Total loan   2,00,000
+|Borrowing cost capitalised is the share of the loan used for the plant.
+|2.   When it first incurs expenditure on the widgets.
+"""
+    first, second = _run(tyk).items
+    assert first.answer_text is not None and "Total loan" in first.answer_text
+    assert first.answer_text.endswith("the share of the loan used for the plant.")
+    assert second.answer_text == "When it first incurs expenditure on the widgets."
+
+
+def test_large_numbered_heading_ends_a_solution_without_bold() -> None:
+    chapter = """
+B|Illustration 1: Widget exemption
+|Zeta Ltd. imports 40 widgets free of duty. Compute the duty saved.
+B|Solution
+|Duty saved = 40 x 5 = 200 florins.
+16|4.10 WITHDRAWAL   OF   WIDGET   EXEMPTION
+|The exemption is withdrawn when the widgets are sold within a year.
+"""
+    (ill,) = _run(chapter, paper=4).items
+    assert ill.answer_text == "Duty saved = 40 x 5 = 200 florins."
