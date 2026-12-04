@@ -1,0 +1,174 @@
+"""B2 audit harness: seeded per-family samples for independent auditors, and agreement rates.
+
+Auditors (Haiku) see only the rendered source pages and the extracted item, never the
+extractor's code. They report per-field agreement; audits never change data. Packets and
+verdicts live under data/audits/b2/ (ignored: they hold ICAI text and page images).
+
+    uv run python scripts/b2_audit.py sample [--share 0.10] [--seed 2026] [--max-per-family N]
+    uv run python scripts/b2_audit.py summarize
+"""
+
+import json
+import random
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session, aliased
+
+from castudy.db.models import Document, Item, SourceItem
+from castudy.extract.render import render_page
+from castudy.settings import get_settings
+
+ROOT = Path("data/audits/b2")
+FIELDS = [
+    "number",
+    "kind",
+    "question_text",
+    "answer_text",
+    "marks",
+    "mcq_options",
+    "mcq_key",
+    "question_pages",
+    "answer_pages",
+]
+FAMILY_OF = {
+    "mtp": "mtp",
+    "suggested_answer": "qp_sa",
+    "rtp": "rtp",
+    "case_scenario": "booklet",
+    "ibs_case_digest": "ibs",
+    "model_test_paper": "model_test_paper",
+    "study_material": "study_material",
+}
+MAX_PAGES = 4  # pages rendered per span; longer spans are cut and flagged
+
+
+def _blob(root: Path, sha: str) -> Path:
+    return root / sha[:2] / sha[2:4] / f"{sha}.pdf"
+
+
+def sample(share: float, seed: int, max_per_family: int) -> None:
+    settings = get_settings()
+    engine = create_engine(settings.database_url)
+    answer_doc = aliased(Document)
+    parent = aliased(Item)
+    with Session(engine) as session:
+        rows = session.execute(
+            select(Item, Document, SourceItem, answer_doc.sha256, parent.number)
+            .join(Document, Item.document_id == Document.id)
+            .join(SourceItem, Document.source_item_id == SourceItem.id)
+            .outerjoin(answer_doc, Item.answer_document_id == answer_doc.id)
+            .outerjoin(parent, Item.parent_item_id == parent.id)
+            .where(Item.kind != "case_scenario")  # audit leaves and MCQs; cases via children
+            .order_by(Item.id)
+        ).all()
+    by_family: dict[str, list[tuple[object, ...]]] = defaultdict(list)
+    for row in rows:
+        by_family[FAMILY_OF.get(row[2].category, row[2].category)].append(tuple(row))
+    rng = random.Random(seed)
+    ROOT.mkdir(parents=True, exist_ok=True)
+    manifest = []
+    for family, items in sorted(by_family.items()):
+        k = min(max_per_family, max(5, round(len(items) * share)), len(items))
+        for item, doc, src, answer_sha, parent_number in rng.sample(items, k):
+            assert isinstance(item, Item) and isinstance(doc, Document)
+            assert isinstance(src, SourceItem)
+            folder = ROOT / family / str(item.id)
+            folder.mkdir(parents=True, exist_ok=True)
+            pages = []
+            for sha, start, end, role in (
+                (doc.sha256, item.page_start, item.page_end, "question"),
+                (answer_sha or doc.sha256, item.answer_page_start, item.answer_page_end, "answer"),
+            ):
+                if start is None or end is None:
+                    continue
+                for page_no in range(start, min(end, start + MAX_PAGES - 1) + 1):
+                    png = render_page(
+                        _blob(settings.blob_root, str(sha)), str(sha), page_no, settings.cache_root
+                    )
+                    pages.append({"role": role, "page": page_no, "png": str(png.resolve())})
+            packet = {
+                "item_id": item.id,
+                "family": family,
+                "document": src.title,
+                "paper": src.paper,
+                "attempt": src.attempt or src.edition,
+                "parent": parent_number,
+                "number": item.number,
+                "kind": item.kind,
+                "question_pages": f"{item.page_start}-{item.page_end}",
+                "answer_pages": None
+                if item.answer_page_start is None
+                else f"{item.answer_page_start}-{item.answer_page_end}"
+                + (" (separate answer file)" if answer_sha and answer_sha != doc.sha256 else ""),
+                "marks": None if item.marks is None else str(item.marks),
+                "question_text": item.question_text,
+                "answer_text": item.answer_text,
+                "mcq_options": item.mcq_options,
+                "mcq_key": item.mcq_key,
+                "status": item.status,
+                "pages": pages,
+            }
+            (folder / "packet.json").write_text(json.dumps(packet, indent=1, ensure_ascii=False))
+            manifest.append({"family": family, "item_id": item.id, "folder": str(folder)})
+    (ROOT / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    counts = Counter(m["family"] for m in manifest)
+    print("sampled", dict(counts), "of", {f: len(v) for f, v in by_family.items()})
+
+
+def summarize() -> None:
+    manifest = json.loads((ROOT / "manifest.json").read_text())
+    agree: dict[str, Counter[str]] = defaultdict(Counter)
+    total: dict[str, Counter[str]] = defaultdict(Counter)
+    disagreements = []
+    missing = []
+    for entry in manifest:
+        verdict_path = Path(entry["folder"]) / "verdict.json"
+        if not verdict_path.exists():
+            missing.append(entry["item_id"])
+            continue
+        verdict = json.loads(verdict_path.read_text())
+        for field in FIELDS:
+            value = verdict.get("fields", {}).get(field)
+            if value in (None, "n/a"):
+                continue
+            total[entry["family"]][field] += 1
+            if value == "agree":
+                agree[entry["family"]][field] += 1
+            else:
+                disagreements.append(
+                    {
+                        "family": entry["family"],
+                        "item_id": entry["item_id"],
+                        "field": field,
+                        "verdict": value,
+                        "note": verdict.get("notes", ""),
+                    }
+                )
+    for family in sorted(total):
+        rates = ", ".join(
+            f"{f} {agree[family][f]}/{total[family][f]}" for f in FIELDS if total[family][f]
+        )
+        print(f"{family}: {rates}")
+    print(f"missing verdicts: {len(missing)} {missing[:20]}")
+    (ROOT / "disagreements.json").write_text(
+        json.dumps(disagreements, indent=1, ensure_ascii=False)
+    )
+    print(f"disagreements: {len(disagreements)} -> {ROOT / 'disagreements.json'}")
+
+
+if __name__ == "__main__":
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    args = dict(zip(sys.argv[2::2], sys.argv[3::2], strict=False))
+    if command == "sample":
+        sample(
+            float(args.get("--share", 0.10)),
+            int(args.get("--seed", 2026)),
+            int(args.get("--max-per-family", 1_000_000)),
+        )
+    elif command == "summarize":
+        summarize()
+    else:
+        sys.exit(__doc__)
