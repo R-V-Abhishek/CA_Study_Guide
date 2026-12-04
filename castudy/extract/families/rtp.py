@@ -35,7 +35,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, drop_option_heading, join_lines, span_of, split_marks
 
 NAME = "rtp"
-VERSION = "4"
+VERSION = "5"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -532,7 +532,9 @@ def segment_answers(lines: Sequence[Line], numbers: Sequence[str], dotted: bool)
                 if number != printed:
                     printed_as[number] = printed
                 continue
-        if line.bold and ANSWER_SEPARATOR.match(text):
+        # A bare "No." ends an answer only under "Question"; otherwise it is a table
+        # header's second line ("S." / "No."), part of the answer (B2 audit).
+        if line.bold and ANSWER_SEPARATOR.match(text) and not (text == "No." and current):
             current = None
             continue
         if current is not None:
