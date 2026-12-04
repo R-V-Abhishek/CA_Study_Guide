@@ -244,3 +244,11 @@ def test_paper_6_case_studies_restart_mcq_numbers() -> None:
     assert "made-up position" in (items["CS 5/Q8"].answer_text or "")
     assert result.choices[0].pick == 4
     assert numbering_check(result).ok
+
+
+def test_section_total_line_is_not_part_of_the_last_option() -> None:
+    from castudy.extract.families.mtp import SECTION_TOTAL
+
+    assert SECTION_TOTAL.match("Total = 5 Marks")
+    assert SECTION_TOTAL.match("Total = 10 Marks")
+    assert not SECTION_TOTAL.match("Total income = 5,00,000")

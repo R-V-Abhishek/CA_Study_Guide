@@ -40,7 +40,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, body_lines, span_of
 
 NAME = "mtp"
-VERSION = "1"
+VERSION = "2"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -105,6 +105,8 @@ ANY_OF_REST = re.compile(
 NESTED_CHOICE = re.compile(r"(?:answer|attempt)\s+any\s+(\w+)\b", re.I)
 # "5.   Correct Option – Option A – Both ..." (no brackets).
 KEY_WORDED = re.compile(r"^(\d{1,2})\.?\s+Correct\s+Option\s*[-–:]\s*Option\s+([A-D])\b", re.I)
+# "Total = 5 Marks" printed on its own line after a case scenario's MCQs.
+SECTION_TOTAL = re.compile(r"^Total\s*[=:]\s*\d{1,3}\s*Marks?\.?$", re.I)
 # "(1 + 2 + 1 + 2 = 6 Marks)" after a part with several sub-questions.
 SUM_MARKS = re.compile(r"\(\s*\d+(?:\s*\+\s*\d+)+\s*=\s*(\d{1,2})\s*Marks?\s*\)\s*\.?\s*$", re.I)
 CELL_NUMBER = re.compile(r"^(\d{1,2})\.?\s+(?!\(|Option)")
@@ -548,6 +550,8 @@ def build_division_a(pieces: list[Piece], warnings: list[str]) -> list[Node]:
                 warnings.append(f"Division A text outside any MCQ: {text[:50]!r}")
             continue
         node = mcq.node
+        if SECTION_TOTAL.match(text.strip()):
+            continue  # "Total = 5 Marks" after a case's last option (B2 audit)
         node.pieces.append((line, text))
         # A line may hold one or more options ("(a) 10   (b) 20"); split at cell starts.
         cells = option_cells(text)
