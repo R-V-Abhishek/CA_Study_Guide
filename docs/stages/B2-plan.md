@@ -1,6 +1,6 @@
 # B2 — Extraction and verification: detailed stage plan
 
-Status: **draft, 2026-12-04**. Next: run the spikes (S1–S6), update this plan with their results, then owner approval (`pbp`). Nothing gets built before approval.
+Status: **draft, 2026-12-04**. The owner decided D1–D3 on 2026-12-04 (below). Next: run the spikes (S1–S6), update this plan with their results, then owner approval of the whole plan (`pbp`). Nothing gets built before approval.
 
 Inputs:
 - [B1 retro](B1-retro.md), including the MTP follow-up of 2026-12-04
@@ -102,7 +102,7 @@ Other facts:
    - **pages:** page spans lie within the document and point at real blob pages (hash verified)
    - **text:** non-empty and at least a minimum length; OCR confidence above the threshold (warning); no unresolved hyphenation or header/footer residue (warning)
 
-   An item publishes when no blocking check fails; otherwise it is `attention`, with the failing checks stored in `item.checks`.
+   An item publishes when no blocking check fails; otherwise it is `attention`, with the failing checks stored in `item.checks`. Warnings never block; they are stored and shown with the item (D3).
 5. **Migration `0003_extraction`:**
    - new table `document_page`: (document_id, page_no) PK, text, source, chars, ocr_confidence
    - new `document` columns: `extractor`, `extractor_version`, `extracted_at`, `extract_status` (ok|attention|excluded|failed), `extract_note`
@@ -115,7 +115,7 @@ Other facts:
 7. **Golden-set format.** The repo is public, so extracted ICAI text must not be committed.
    - **Committed** (`tests/golden/<family>/<doc>.json`): structure only: item numbers, kinds, page spans, marks, MCQ keys, option count, and SHA-256 of whitespace-normalised question and answer text, plus at most the first 60 characters of each.
    - **Local only** (`data/golden/`, gitignored): the full verified text.
-   - CI runs the structural tests against small trimmed inputs (proposed: one-page excerpts made like the B1 fixtures). The full golden check runs locally, where the blobs exist. This is owner decision D1.
+   - CI runs the structural tests against small trimmed inputs (one-page excerpts made like the B1 fixtures). The full golden check runs locally, where the blobs exist. Owner decision D1, 2026-12-04.
 
 ## Spikes (before the lanes; all offline, no ICAI traffic)
 | # | Question | Method | Decides |
@@ -158,16 +158,18 @@ Each lane codes against the frozen contracts with its own golden documents, and 
 | U5 | Group-wise RTP/SA split (12 + 18 files) | Wrong paper attribution | S4 | Per-question paper headers; else attention | No |
 | U6 | MTP corrigenda | Studying an uncorrected question | Link the corrigendum to its item as a note; never edit the text | Document-level note | No |
 | U7 | Item ids across re-extraction | Broken B4 history | Upsert on (document, parent, number); a test proves ids survive a rerun | Report vanished items, never delete silently | No |
-| U8 | Golden data in a public repo | Leaking ICAI text | Structure + hashes + ≤60-character snippets committed; full text local (contract 7) | Golden kept entirely local (no CI coverage) | **D1** |
+| U8 | Golden data in a public repo | Leaking ICAI text | Structure + hashes + ≤60-character snippets committed; full text local (contract 7) | — | Decided (D1, 2026-12-04) |
 | U9 | The 1-hour target | Misses the speed goal | S6; process pool; OCR cache | Accept a longer *first* run; incremental runs only touch new documents | No |
-| U10 | Study-material question kinds vary by paper | Lane E misses a kind | Lane E samples every paper's chapters | Unrecognised blocks → attention, counted per paper | **D2** (scope) |
+| U10 | Study-material question kinds vary by paper | Lane E misses a kind | Lane E samples every paper's chapters | Unrecognised blocks → attention, counted per paper | Scope decided (D2, 2026-12-04) |
 | U11 | Haiku auditor reliability | False alarms or misses | Seeded sample; Claude resolves each disagreement against the render | Larger sample for a family with many disagreements | No |
 | U12 | Text-less pages outside QPs (62 SM, 10 RTP, …) | Missed content | S1 classifies them; OCR runs automatically under the threshold | Attention | No |
 
-## Owner decisions needed before the build
-- **D1, golden set and the public repo:** commit structure + hashes + ≤60-character snippets and keep the full text local (recommended), or keep the golden set entirely local?
-- **D2, study-material scope in B2:** extract illustrations and practice questions as items (recommended; it roughly doubles the practice bank, and the B3 concept tree comes from the same files), or leave study material to B3 and only store its page text now?
-- **D3, publish rule:** confirm the design rule. A blocking check fails → `attention`; warnings still publish, shown with the item.
+## Owner decisions (2026-12-04)
+- **D1, golden set and the public repo: decided.** Commit structure, text hashes and ≤60-character snippets; keep the full verified text local in `data/golden/` (contract 7).
+- **D2, study-material scope in B2: decided.** Extract illustrations (with solutions) and practice questions as items in B2 (lane E). The B3 concept tree is built later from the same files.
+- **D3, publish rule: confirmed.** A failing blocking check makes an item `attention`. Items with only warnings publish, with the warnings shown alongside (contract 4).
+
+Still needed: owner approval of the whole plan once the spikes have updated it.
 
 ## Exit criteria
 1. ruff, strict mypy and pytest are green, locally and in CI. Migration `0003` passes the model/migration parity test.
