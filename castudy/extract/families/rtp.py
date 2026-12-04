@@ -35,7 +35,7 @@ from castudy.extract.pages import Line, PageText
 from castudy.extract.text import blocks_of, drop_option_heading, join_lines, span_of, split_marks
 
 NAME = "rtp"
-VERSION = "3"
+VERSION = "4"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -607,6 +607,14 @@ def _part_items(question: Part, answer: Part | None) -> tuple[ExtractedItem, ...
         len(join_lines(_span_lines(c.all_lines()))) < MIN_QUESTION_CHARS for c in question.children
     ):
         return ()  # labels on short list entries ("(i) Do Nothing."), not sub-questions
+    # A part label printed again inside the answer (an inner list "(a) ... (b) ..." within
+    # part (a)'s answer) makes the split ambiguous: keep the question whole (B2 audit).
+    labels = {child.label for child in question.children}
+    if any(
+        (match := LABEL.match(line.text.strip())) and f"({match.group(1)})" in labels
+        for line in answer.all_lines()
+    ):
+        return ()
     items = []
     for child in question.children:
         reply = by_label[child.label]
