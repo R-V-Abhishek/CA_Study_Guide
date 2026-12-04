@@ -79,6 +79,7 @@ INDENT = 15.0
 NUMBER_SLIP = 9.0
 NUMBER_SLIP_BOLD = 35.0
 BODY_MIN_SIZE = 10.5  # footnotes are set smaller
+FOOTNOTE_SIZE = 10.0
 FOOTNOTE = re.compile(
     r"^\d{1,2}\s+[A-Z]"
 )  # standard titles between blocks of the P1 practice-question files
@@ -102,7 +103,15 @@ def content_lines(pages: Sequence[PageText]) -> list[Line]:
     holding a page-number token, roman numerals or an upper-case title)."""
     found = []
     for page in pages:
-        for line in page.body:
+        body = list(page.body)
+        # A page-bottom footnote: a trailing run of small lines opened by a marker.
+        start = len(body)
+        while start > 0 and body[start - 1].size < FOOTNOTE_SIZE:
+            start -= 1
+        run = body[start:]
+        if run and len(run) <= 4 and run[0].text.strip()[:1] in "∗*†‡¹²³⁴⁵⁶⁷⁸⁹":
+            body = body[:start]
+        for line in body:
             top = line.bbox[1] < 0.06 * page.height
             if top and (HEADER_TOKEN.search(line.text) or line.text.isupper()):
                 continue
