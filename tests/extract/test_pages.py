@@ -82,3 +82,28 @@ def test_text_helpers() -> None:
     ]
     assert (span_of(lines).start, span_of(lines).end) == (2, 3)
     assert [b.page_no for b in blocks_of(lines)] == [2, 3]
+
+
+def test_page_numbers_inside_the_body_area_follow_the_page_numbering() -> None:
+    from dataclasses import replace
+
+    from castudy.extract.pages import mark_furniture
+    from castudy.testing.pages import page
+
+    body = "A made-up paragraph about depreciation.\nIt continues here."
+    texts = [f"{body}\n{n + 2}" for n in range(1, 5)] + [f"{body}\nTotal\n9"]
+
+    # A tall page: the numbers sit far above the bottom 10% zone, as on MTP pages.
+    def mid_page(n: int, text: str) -> PageText:
+        raw = page(n, text)
+        lines = tuple(
+            replace(line, bbox=(line.bbox[0], line.bbox[1] + 400, line.bbox[2], line.bbox[3] + 400))
+            for line in raw.lines
+        )
+        return replace(raw, lines=lines, height=792.0)
+
+    read = mark_furniture([mid_page(n, text) for n, text in enumerate(texts, start=1)])
+    last = [p.lines[-1] for p in read]
+    assert [line.furniture for line in last[:4]] == [True] * 4
+    assert not last[4].furniture  # "9" on page 5 is not page 5 + 2
+    assert read[0].body[-1].text == "It continues here."

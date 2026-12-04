@@ -22,7 +22,7 @@ PageSource = Literal["native", "ocr"]
 
 # Bump when page text or flags can change: every unit's signature includes it, so the
 # next `caf2 extract` re-reads all pages and refreshes `document_page`.
-PAGE_LAYER_VERSION = "2"
+PAGE_LAYER_VERSION = "3"
 
 NATIVE_MIN_CHARS = 50  # below this a page counts as having no text layer
 OCR_DPI = 300
@@ -298,7 +298,8 @@ def read_document(
 
 def mark_furniture(pages: Sequence[PageText]) -> list[PageText]:
     """Flag running headers/footers (top/bottom 15%, repeated on ≥ a third of the pages,
-    digits ignored; odd/even pages alternate) and bare page numbers in the top/bottom 10%."""
+    digits ignored; odd/even pages alternate), bare page numbers in the top/bottom 10%, and
+    bare numbers on a page's first or last line that follow the page numbering."""
     if len(pages) <= 1:
         return list(pages)
 
@@ -315,6 +316,24 @@ def mark_furniture(pages: Sequence[PageText]) -> list[PageText]:
             if not PROTECTED.search(line.text) and zone(line, page, 0.15):
                 seen.setdefault(key(line), set()).add(page.page_no)
     repeated = {k for k, nums in seen.items() if len(nums) >= max(2, len(pages) // 3)}
+
+    # Page numbers printed inside the body area (e.g. MTP footers at ~84% of the height):
+    # a bare number on a page's lowest or highest line that equals the page number plus
+    # the document's usual offset (B2 audit).
+    def edge_number(page: PageText, line: Line) -> int | None:
+        if not page.lines or line not in (page.lines[0], page.lines[-1]):
+            return None
+        text = line.text.strip()
+        return int(text) - page.page_no if text.isdigit() and len(text) <= 4 else None
+
+    offsets = Counter(
+        offset
+        for page in pages
+        for line in page.lines[:1] + page.lines[-1:]
+        if (offset := edge_number(page, line)) is not None
+    )
+    usual = offsets.most_common(1)[0] if offsets else None
+    page_offset = usual[0] if usual and usual[1] >= max(3, len(pages) // 3) else None
     marked = []
     for page in pages:
         lines = []
@@ -322,6 +341,7 @@ def mark_furniture(pages: Sequence[PageText]) -> list[PageText]:
             furniture = not PROTECTED.search(line.text) and (
                 (zone(line, page, 0.15) and key(line) in repeated)
                 or (zone(line, page, 0.10) and bool(PAGE_NUMBER.match(line.text)))
+                or (page_offset is not None and edge_number(page, line) == page_offset)
             )
             lines.append(replace(line, furniture=furniture) if furniture else line)
         marked.append(replace(page, lines=tuple(lines)))
