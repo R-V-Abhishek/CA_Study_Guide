@@ -117,3 +117,17 @@ def test_or_alternatives_with_alt_labels_pass_numbering_and_count_once() -> None
     r = result(q("Q1", children=parts), max_marks=Decimal(14))
     assert numbering_check(r).ok
     assert attemptable_total(r) == Decimal(14)
+
+
+def test_mcq_numbering_may_restart_per_case_but_not_skip() -> None:
+    def case(label: str, *numbers: int) -> ExtractedItem:
+        return ExtractedItem(
+            kind="case_scenario",
+            number=label,
+            question=SPAN,
+            question_text="Facts of the case scenario.",
+            children=tuple(mcq(f"MCQ {n}") for n in numbers),
+        )
+
+    assert numbering_check(result(case("CS 1", 1, 2, 3), case("CS 2", 1, 2))).ok
+    assert not numbering_check(result(case("CS 1", 1, 2, 3), case("CS 2", 1, 3))).ok
