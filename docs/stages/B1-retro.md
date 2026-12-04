@@ -73,5 +73,5 @@ The plan estimated ~380.
 - The SA "Content" files in group blocks are indexes, not answers. Check them in B2.
 - Study-material chapters carry `part` (`M1/Ch3/U1`, `practice-questions-M1`, `M4/Ch11/illustrations`, …): the B3 concept tree can key on them.
 - Corrigenda for the downloaded editions: none are published yet. Re-run `caf2 fetch` when ICAI posts them, and when P2's May 2027 edition and the May 2027 RTPs appear.
-- MTPs: May 2027 series are not out yet, so the past series (May 2024 – Nov 2026) come from details pages the owner saves (docs/owner/mtp-access.md, Path A). `caf2 import` stays ready for Path B.
+- MTPs: 176 files held (2026-12-04, run 7): May 2024 – Nov 2026, 14 series, 6 papers each, questions and answers (12/12 per attempt), plus 8 corrigenda. Every series, paper and date was cross-checked against each PDF's first page. May 2027 series are not out yet: save their details pages when ICAI releases them (docs/owner/mtp-access.md, Path A).
 - Ignored local evidence: `data/runs/*.log`, and `data/spikes/b1/{live,crosscheck}/` (auditor hand list, spot-check result, saved pages).
