@@ -42,6 +42,8 @@ FAMILY_OF = {
     "model_test_paper": "model_test_paper",
     "study_material": "study_material",
 }
+# Fields that are empty by contract on a parent item (its parts carry them).
+PARENT_NA = {"marks", "answer_text", "answer_pages"}
 MAX_PAGES = 4  # pages rendered per span; longer spans are cut and flagged
 
 
@@ -67,6 +69,14 @@ def sample(share: float, seed: int, max_per_family: int) -> None:
     by_family: dict[str, list[tuple[object, ...]]] = defaultdict(list)
     for row in rows:
         by_family[FAMILY_OF.get(row[2].category, row[2].category)].append(tuple(row))
+    with Session(engine) as session:
+        parts: dict[int, list[str]] = defaultdict(list)
+        for parent_id, number in session.execute(
+            select(Item.parent_item_id, Item.number)
+            .where(Item.parent_item_id.is_not(None))
+            .order_by(Item.id)
+        ):
+            parts[parent_id].append(number)
     rng = random.Random(seed)
     ROOT.mkdir(parents=True, exist_ok=True)
     manifest = []
@@ -98,6 +108,8 @@ def sample(share: float, seed: int, max_per_family: int) -> None:
                 "parent": parent_number,
                 "number": item.number,
                 "kind": item.kind,
+                # A parent's marks and answer live on its parts (n/a on the parent itself).
+                "parts": parts.get(item.id, []),
                 "question_pages": f"{item.page_start}-{item.page_end}",
                 "answer_pages": None
                 if item.answer_page_start is None
@@ -130,10 +142,13 @@ def summarize() -> None:
             missing.append(entry["item_id"])
             continue
         verdict = json.loads(verdict_path.read_text())
+        packet = json.loads((Path(entry["folder"]) / "packet.json").read_text())
         for field in FIELDS:
             value = verdict.get("fields", {}).get(field)
             if value in (None, "n/a"):
                 continue
+            if packet.get("parts") and field in PARENT_NA and packet.get(field) is None:
+                continue  # a parent's marks and answer live on its parts (contract)
             total[entry["family"]][field] += 1
             if value == "agree":
                 agree[entry["family"]][field] += 1

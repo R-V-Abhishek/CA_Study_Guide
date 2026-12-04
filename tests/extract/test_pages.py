@@ -134,3 +134,11 @@ def test_wrapped_running_header_line_is_furniture() -> None:
     )
     assert [line.text for line in read[0].body] == ["Alpha body text."]
     assert [line.text for line in read[1].body] == ["Bravo body text."]
+
+
+def test_drop_option_heading() -> None:
+    from castudy.extract.text import drop_option_heading
+
+    assert drop_option_heading("Which is correct?\nOptions:") == "Which is correct?"
+    assert drop_option_heading("Which is correct?\n  Options") == "Which is correct?"
+    assert drop_option_heading("Which options are correct?") == "Which options are correct?"

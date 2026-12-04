@@ -32,10 +32,10 @@ from castudy.extract.models import (
     ItemKind,
 )
 from castudy.extract.pages import Line, PageText
-from castudy.extract.text import blocks_of, join_lines, span_of, split_marks
+from castudy.extract.text import blocks_of, drop_option_heading, join_lines, span_of, split_marks
 
 NAME = "rtp"
-VERSION = "1"
+VERSION = "2"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -589,7 +589,7 @@ def _item(
         number=number,
         question=span_of(kept),
         marks=marks,
-        question_text=text,
+        question_text=drop_option_heading(text) if kind == "mcq" else text,
         blocks=blocks,
         **answer,  # type: ignore[arg-type]
         **extra,  # type: ignore[arg-type]

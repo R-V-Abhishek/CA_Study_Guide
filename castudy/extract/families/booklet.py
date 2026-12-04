@@ -31,10 +31,10 @@ from castudy.extract.models import (
     ExtractionUnit,
 )
 from castudy.extract.pages import Line, PageText
-from castudy.extract.text import blocks_of, join_lines, span_of
+from castudy.extract.text import blocks_of, drop_option_heading, join_lines, span_of
 
 NAME = "booklet"
-VERSION = "2"
+VERSION = "3"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -324,7 +324,7 @@ def mcq_item(mcq: Mcq, answer: Answer | None) -> ExtractedItem:
         number=f"MCQ {mcq.number}",
         question=span_of(mcq.lines),
         answer=span_of(answer.lines) if answer else None,
-        question_text=join_lines(mcq.stem),
+        question_text=drop_option_heading(join_lines(mcq.stem)),
         answer_text=answer_text(answer.lines) if answer else None,
         mcq_options=options,
         mcq_key=key,

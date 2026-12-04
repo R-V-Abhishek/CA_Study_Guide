@@ -21,7 +21,7 @@
   "related": [],
   "reason": null
  },
- "extractor": "booklet@1",
+ "extractor": "booklet@3",
  "outcome": "ok",
  "items": [
   {
@@ -371,7 +371,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "0555b598d6f2879dec6bb7f619d89e64851c093b43e9d62417dd65e4a975f932",
+   "question_sha": "db29c292fb0081a3b60dd1717d1051ce0df9bf82beb8bb4e7821e9fcd6d5201c",
    "answer_sha": "7e0d3b872aeba045e795861f82e062db6a6f6e05a3847793900836411bd4105e",
    "question_head": "TKP has used the tag line “Anywhere-Anytime” to market its t",
    "answer_head": "(d) a- iv, b- i, c- ii, and d- iii. Reason: Brewing tea is a"
@@ -1539,7 +1539,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "298179ef86ffecab6663cfa4c5e31dc6fdd1952c9d58d1b32e54087994fb6269",
+   "question_sha": "8d726e0fd4b1cd66170d0eee649d873e333ac0413b9de915809ea76860995a1b",
    "answer_sha": "be98d90da8fd01af89e6262f26866148aa9a5699db93a63f82c893ebd8a69dbb",
    "question_head": "By following total cost based pricing plus mark up for produ",
    "answer_head": "(b) 1, 2 and 3 Reason: Statements 1, 2 and 3 are the disadva"
@@ -1827,7 +1827,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "7d78b4f3296b327fb138a30f462495bbf89b4d85300d095e2c29b594f4f3a580",
+   "question_sha": "0abb6aa8435d910ccbf3330c4c9abfad65fce393ccb42f92ef770e76f78df47c",
    "answer_sha": "693e0ba0b0741886168c246c13d02359bca56838aa84ba609419a0db408e6746",
    "question_head": "The Cashier committed fraud and absconded with the proceeds.",
    "answer_head": "(c) Both (ii) & (iii). Reason: In the given case, in the cou"
@@ -1875,7 +1875,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "1189a2c491136602e12879de0059da4c427e6c8776d5923483064ac852b0f16c",
+   "question_sha": "233621d35354eefd82cd6dd2b2f4cd46cfd9bfc2004813c1c8e07bfc7e8320ab",
    "answer_sha": "21412975d9dfd33036eda1ad512deb958d10e401aa3645be42eeb660ea84320f",
    "question_head": "Given are few parameters that need to be considered while us",
    "answer_head": "(a) a- ii, b- i, c- iv and d- iii Reason: Congestion in airp"
@@ -3475,7 +3475,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "50027e40b700b5f6d8e9217c67507e25546bfce291b4416224ec648b8ec2390e",
+   "question_sha": "517251fd4a426edcafb550ef89244bbd9b67edb2228be78eed6c4a4b5e5118b2",
    "answer_sha": "131d14b1d6279c78c851c1ea363d3f0fe9bce529867c1fe46a30610a28435f71",
    "question_head": "Which of the following is true regarding Keyman Insurance Po",
    "answer_head": "(c) (i), (ii) and (iii) Reason: Any sum including bonus rece"
@@ -3491,7 +3491,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "a2fe3b058cab39233e10da3bf0b821bad35289e98bda93b2685c586865581b60",
+   "question_sha": "77a9ab4d2b0bfefdf63d46dd39151c62fb24d03a366266c9b4554a52be2e4b68",
    "answer_sha": "3e33c0ef58add1df443fa5af722c991b62f73014e069f86e9437e38bb294e38a",
    "question_head": "Fresh Foods has approached Indi Bank Ltd. for a term loan of",
    "answer_head": "(b) (ii) and (iiii) Reason: Statements (ii) and (iii) are no"
@@ -3523,7 +3523,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "b3b5c36bb9649aa43d65ed7951a129ba0b0a22832fa946a169bd1effb7017f99",
+   "question_sha": "54a954f71543f59ea3735cb13126decc147f44830244f71f91ada8f58f9df03e",
    "answer_sha": "61dcf7ef238f9af56470ea4f04f0b1145929b4b7f33bfa30bad334a683f11e78",
    "question_head": "Which of the following will not be value added activity? (i)",
    "answer_head": "(a) (i), (iii) and (iv) Reason: Inspection utilizes time and"
@@ -3603,7 +3603,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "ddc99974a935c8541a327cdc8bffc63cf5ba8c7294e34f4f7709e01823245737",
+   "question_sha": "09bbd8cb1331032518e591a9c907ec1b101ed476672f270beafc9095f3ce5689",
    "answer_sha": "7f71c1f0a0531e9cb36944bd4616fd90d6f15369cc61025a8c48eef687dbf158",
    "question_head": "In the case of MTL, amount of cost of insurance would be det",
    "answer_head": "(c) (ii) or (iii) Reason: For determining the CIF price of t"
@@ -5219,7 +5219,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "034330a4b2f046672961f6c30f420a793401327019de6cbd0215bf7e16d9bdb6",
+   "question_sha": "b48de06aae4e0a337346e4e76336a23d7e0126e3f38e9ce3e395f56eb5fb3de4",
    "answer_sha": "a7ad3f4cf97d7f713e08d2cc4ecf3eb0f1483b07e77e4431ef7eadbb6f26fa30",
    "question_head": "Which of the following strategic considerations should RISI ",
    "answer_head": "(b) ii, iii Reason: RISI Limited's core strategy spins aroun"
@@ -6291,7 +6291,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "5d30a1aa3076a8c07e5e72ba4db6d10f3162b5ce16e22d897430bd06fcfb542b",
+   "question_sha": "aeec79fefb01fe9e1b7c0dc9d813731cfac608564139c51dcdab9a44951c884e",
    "answer_sha": "6fc3cd48e318a3c86710e370c830c5459d855d94f9f4f8e7e9a260c838fbaa28",
    "question_head": "Which of the following will hold true for IWPL as per the pr",
    "answer_head": "(c) Statements (ii) and (iii) are true for IWPL as per the p"
@@ -7049,5 +7049,5 @@
    "answer_head": "A prospective investor shall carry out due diligence before "
   }
  ],
- "verified": "CS 1 item by item against page text and renders pp. 14, 18; all 439 items scanned programmatically (spans, label/answer boundaries, MCQ keys vs option text 245/257 exact, rest ICAI rewording); 2026-12-04, lane D"
+ "verified": "CS 1 item by item against page text and renders pp. 14, 18; all 439 items scanned programmatically (spans, label/answer boundaries, MCQ keys vs option text 245/257 exact, rest ICAI rewording); 2026-12-04, lane D; re-recorded 2026-12-04 after B2 audit: only change is trailing 'Options' heading lines removed from MCQ stems, diffed line by line"
 }

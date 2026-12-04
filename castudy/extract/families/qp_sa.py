@@ -30,10 +30,10 @@ from castudy.extract.models import (
     PageSpan,
 )
 from castudy.extract.pages import Line, PageText
-from castudy.extract.text import blocks_of, span_of
+from castudy.extract.text import blocks_of, drop_option_heading, span_of
 
 NAME = "qp_sa"
-VERSION = "2"
+VERSION = "3"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -444,7 +444,7 @@ def mcq_node(number: str, lines: list[Line], label: re.Pattern[str]) -> Node | N
         kind="mcq",
         number=number,
         q_lines=lines,
-        question_text=join(stem),
+        question_text=drop_option_heading(join(stem)),
         options=tuple(options),
         marks=each if each is not None else marks,
     )

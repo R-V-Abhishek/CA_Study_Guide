@@ -37,10 +37,10 @@ from castudy.extract.models import (
     ItemKind,
 )
 from castudy.extract.pages import Line, PageText
-from castudy.extract.text import blocks_of, body_lines, span_of
+from castudy.extract.text import blocks_of, body_lines, drop_option_heading, span_of
 
 NAME = "mtp"
-VERSION = "2"
+VERSION = "3"
 
 Pages = Mapping[str, Sequence[PageText]]
 
@@ -778,7 +778,7 @@ def to_item(node: Node, path: str) -> ExtractedItem:
     warnings = list(node.warnings)
     if node.kind == "mcq":
         assert node.stem is not None
-        text = piece_text(node.stem)
+        text = drop_option_heading(piece_text(node.stem))
         options = tuple(" ".join(piece_text(o).split("\n")) for o in node.options or [])
     else:
         text = piece_text(node.pieces)

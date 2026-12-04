@@ -12,6 +12,8 @@ MARKS_AT_END = re.compile(r"\(\s*(\d{1,2}(?:\.\d+)?)\s*Marks?\s*\)\s*\.?\s*$", r
 # MCQ option label at line start: "(A) text", "(a) text", "A. text" is not used by ICAI.
 OPTION = re.compile(r"^\(([A-Da-d])\)\s+")
 OPTION_LETTERS = "ABCD"
+# An "Options" / "Options:" heading printed between an MCQ stem and its options (B2 audit).
+OPTION_HEADING = re.compile(r"\n[ \t]*options?[ \t]*:?[ \t]*$", re.I)
 
 
 def body_lines(pages: Sequence[PageText], start: int = 1, end: int | None = None) -> list[Line]:
@@ -59,3 +61,8 @@ def blocks_of(lines: Sequence[Line], doc: DocSlot = "primary") -> tuple[BlockRef
 def option_letter(text: str) -> str | None:
     match = OPTION.match(text)
     return match.group(1).upper() if match else None
+
+
+def drop_option_heading(stem: str) -> str:
+    """An MCQ stem without a trailing "Options" heading line."""
+    return OPTION_HEADING.sub("", stem).rstrip()

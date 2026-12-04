@@ -33,7 +33,7 @@
   "related": [],
   "reason": null
  },
- "extractor": "mtp@1",
+ "extractor": "mtp@3",
  "outcome": "ok",
  "items": [
   {
@@ -111,7 +111,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "b2bef9f3f3f90a7302f1210203de1995efd339f611b1d9861a8f7aaac720ddce",
+   "question_sha": "c0b34fea8e787bbb67a569281d7e4fb5289b3d72c6e624bf4e1d977676163074",
    "answer_sha": "88827f3469c86d014966471e0fcfba13a44f58f762a5a6f885d38249652627b9",
    "question_head": "Assertion (A): A legal notice can be served for patent infri",
    "answer_head": "The correct answer is (C) – Assertion (A) is true, but Reaso"
@@ -207,7 +207,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "b032e4d07d901e8d0acf8a02b09d5e3b08b73d66d4ad232a43c5b934042a8f6a",
+   "question_sha": "c1179654108049db0d08a8afde2d3111fc59b8768cb5bca9e057990f3482fc53",
    "answer_sha": "c7f2fd33f092c20aa74f31190fecb15c00cf7277cf2b35ea8e969cc08a00194c",
    "question_head": "Which of the following statements accurately characterize th",
    "answer_head": "The correct answer is (B) Both (ii) & (iii). Reason: In the "
@@ -431,7 +431,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "d0e342272a869072bde1933d3c535ab8c332757d5197480636b9deb855d970b3",
+   "question_sha": "7deabc2c6845e5acdef494ab96a6660496b6925040fac98b2ed15bf5ad064985",
    "answer_sha": "76afe56e03c911775baf749c68dcfe7775dcee7155cff8133f92bd51bd747e1c",
    "question_head": "Assertion (a): The company’s investment in AMHS and RFID-bas",
    "answer_head": "The correct answer is (A) – Both Assertion (a) and Reason (r"
@@ -607,7 +607,7 @@
    "mcq_options": 4,
    "or_group": null,
    "status": "published",
-   "question_sha": "b1dd9f9d961b2ab3e786f2e7d265c5687cea7c2b262e22a09d6eb6ec5761faea",
+   "question_sha": "eb4b49f1828e4bfaf6e79a204fef72a83a567d68ec14b317fc9deb8b18d2b66a",
    "answer_sha": "f8931601cedb572c427b11b1f49a1a37e2a4b98d3c3a4c3ea32efc176e1d8614",
    "question_head": "Which of the following statement(s) is/are correct with resp",
    "answer_head": "The correct answer is (D) – Statement (ii) and (iii) Reason:"
@@ -805,5 +805,5 @@
    "answer_head": "IGST on goods imported into India is levied and collected in"
   }
  ],
- "verified": "renders, item by item, 2026-12-04, lane A"
+ "verified": "renders, item by item, 2026-12-04, lane A; re-recorded 2026-12-04 after B2 audit: only change is trailing 'Options' heading lines removed from MCQ stems, diffed line by line"
 }
