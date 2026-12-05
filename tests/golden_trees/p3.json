@@ -1,0 +1,127 @@
+{
+ "paper": 3,
+ "edition": "2027-05",
+ "chapters": [
+  "P3/M1/C1",
+  "P3/M1/C2"
+ ],
+ "nodes": [
+  {
+   "path": "P3/M1/C1",
+   "kind": "chapter",
+   "ordinal": 1,
+   "source": "part",
+   "document_sha256": "082bc0f207bf0a60ea8a7a1e54e2730f249ac3ccf36b637aaac97af978f3245e",
+   "page_start": 1,
+   "page_end": 46
+  },
+  {
+   "path": "P3/M1/C1/T1",
+   "kind": "topic",
+   "ordinal": 1,
+   "source": "contents",
+   "document_sha256": "082bc0f207bf0a60ea8a7a1e54e2730f249ac3ccf36b637aaac97af978f3245e",
+   "page_start": 3,
+   "page_end": 3
+  },
+  {
+   "path": "P3/M1/C1/T2",
+   "kind": "topic",
+   "ordinal": 2,
+   "source": "contents",
+   "document_sha256": "082bc0f207bf0a60ea8a7a1e54e2730f249ac3ccf36b637aaac97af978f3245e",
+   "page_start": 3,
+   "page_end": 13
+  },
+  {
+   "path": "P3/M1/C1/T3",
+   "kind": "topic",
+   "ordinal": 3,
+   "source": "contents",
+   "document_sha256": "082bc0f207bf0a60ea8a7a1e54e2730f249ac3ccf36b637aaac97af978f3245e",
+   "page_start": 14,
+   "page_end": 18
+  },
+  {
+   "path": "P3/M1/C1/T4",
+   "kind": "topic",
+   "ordinal": 4,
+   "source": "contents",
+   "document_sha256": "082bc0f207bf0a60ea8a7a1e54e2730f249ac3ccf36b637aaac97af978f3245e",
+   "page_start": 19,
+   "page_end": 19
+  },
+  {
+   "path": "P3/M1/C1/T5",
+   "kind": "topic",
+   "ordinal": 5,
+   "source": "contents",
+   "document_sha256": "082bc0f207bf0a60ea8a7a1e54e2730f249ac3ccf36b637aaac97af978f3245e",
+   "page_start": 20,
+   "page_end": 46
+  },
+  {
+   "path": "P3/M1/C2",
+   "kind": "chapter",
+   "ordinal": 2,
+   "source": "part",
+   "document_sha256": "7fc320a68df1b04edf8fea292d4e41c181c6b7922b4d085c0139a8cd86025c91",
+   "page_start": 1,
+   "page_end": 68
+  },
+  {
+   "path": "P3/M1/C2/T1",
+   "kind": "topic",
+   "ordinal": 1,
+   "source": "contents",
+   "document_sha256": "7fc320a68df1b04edf8fea292d4e41c181c6b7922b4d085c0139a8cd86025c91",
+   "page_start": 3,
+   "page_end": 3
+  },
+  {
+   "path": "P3/M1/C2/T2",
+   "kind": "topic",
+   "ordinal": 2,
+   "source": "contents",
+   "document_sha256": "7fc320a68df1b04edf8fea292d4e41c181c6b7922b4d085c0139a8cd86025c91",
+   "page_start": 4,
+   "page_end": 20
+  },
+  {
+   "path": "P3/M1/C2/T3",
+   "kind": "topic",
+   "ordinal": 3,
+   "source": "contents",
+   "document_sha256": "7fc320a68df1b04edf8fea292d4e41c181c6b7922b4d085c0139a8cd86025c91",
+   "page_start": 21,
+   "page_end": 27
+  },
+  {
+   "path": "P3/M1/C2/T4",
+   "kind": "topic",
+   "ordinal": 4,
+   "source": "contents",
+   "document_sha256": "7fc320a68df1b04edf8fea292d4e41c181c6b7922b4d085c0139a8cd86025c91",
+   "page_start": 28,
+   "page_end": 34
+  },
+  {
+   "path": "P3/M1/C2/T5",
+   "kind": "topic",
+   "ordinal": 5,
+   "source": "contents",
+   "document_sha256": "7fc320a68df1b04edf8fea292d4e41c181c6b7922b4d085c0139a8cd86025c91",
+   "page_start": 35,
+   "page_end": 39
+  },
+  {
+   "path": "P3/M1/C2/T6",
+   "kind": "topic",
+   "ordinal": 6,
+   "source": "contents",
+   "document_sha256": "7fc320a68df1b04edf8fea292d4e41c181c6b7922b4d085c0139a8cd86025c91",
+   "page_start": 40,
+   "page_end": 68
+  }
+ ]
+}

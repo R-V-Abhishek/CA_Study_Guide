@@ -1,0 +1,636 @@
+{
+  "family": "case_scenario",
+  "guideline": "docs/stages/B3-labelling.md",
+  "labels": [
+    {
+      "document": "c735d778f273b656e8e70229e0f7e12330e8b3ef108814a8f4874ab620fc68f8",
+      "item": "CS 14/MCQ 3",
+      "chapters": [
+        "P3/M3/C17"
+      ],
+      "unit": null,
+      "reason": "legal and tax review in due diligence"
+    },
+    {
+      "document": "c735d778f273b656e8e70229e0f7e12330e8b3ef108814a8f4874ab620fc68f8",
+      "item": "CS 17/MCQ 2",
+      "chapters": [
+        "P3/M1/C2"
+      ],
+      "unit": null,
+      "reason": "service organisation report requirement, SA 402; B3 blind adjudication: tagger"
+    },
+    {
+      "document": "c735d778f273b656e8e70229e0f7e12330e8b3ef108814a8f4874ab620fc68f8",
+      "item": "CS 27/MCQ 2",
+      "chapters": [
+        "P3/M2/C14"
+      ],
+      "unit": null,
+      "reason": "NPA classification of guaranteed advances; B3 blind adjudication: tagger"
+    },
+    {
+      "document": "c735d778f273b656e8e70229e0f7e12330e8b3ef108814a8f4874ab620fc68f8",
+      "item": "CS 33/MCQ 2",
+      "chapters": [
+        "P3/M1/C7"
+      ],
+      "unit": null,
+      "reason": "management refuses to remove scope limitation"
+    },
+    {
+      "document": "c735d778f273b656e8e70229e0f7e12330e8b3ef108814a8f4874ab620fc68f8",
+      "item": "CS 34/MCQ 3",
+      "chapters": [
+        "P3/M1/C7"
+      ],
+      "unit": null,
+      "reason": "prior-period other auditor, other matter"
+    },
+    {
+      "document": "c735d778f273b656e8e70229e0f7e12330e8b3ef108814a8f4874ab620fc68f8",
+      "item": "CS 36/MCQ 1",
+      "chapters": [
+        "P3/M1/C7"
+      ],
+      "unit": null,
+      "reason": "CARO internal audit reporting clause"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 2/MCQ 2",
+      "chapters": [
+        "P5/M3/C23"
+      ],
+      "unit": null,
+      "reason": "binding effect of advance ruling"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 6/MCQ 3",
+      "chapters": [
+        "P5/M3/C19"
+      ],
+      "unit": null,
+      "reason": "penalty for unpaid self-assessed tax"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 6/MCQ 6",
+      "chapters": [
+        "P5/M2/C11"
+      ],
+      "unit": null,
+      "reason": "interest on delayed tax payment"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 10/MCQ 2",
+      "chapters": [
+        "P5/M2/C7",
+        "P5/M1/C3"
+      ],
+      "unit": null,
+      "reason": "ITC on hotel stay in another state; B3 blind adjudication: both"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 18/MCQ 5",
+      "chapters": [
+        "P5/M3/C21"
+      ],
+      "unit": null,
+      "reason": "penalty for failing to appear on summons"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 27/MCQ 4",
+      "chapters": [
+        "P5/M2/C7"
+      ],
+      "unit": null,
+      "reason": "common credit period for capital goods"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 30/MCQ 3",
+      "chapters": [
+        "P5/M1/C6"
+      ],
+      "unit": null,
+      "reason": "valuation for supply to related person"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 31/MCQ 1",
+      "chapters": [
+        "P5/M1/C1",
+        "P5/M1/C2"
+      ],
+      "unit": null,
+      "reason": "mixed supply taxation and inter-state IGST"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 32/MCQ 5",
+      "chapters": [
+        "P5/M2/C11"
+      ],
+      "unit": null,
+      "reason": "TDS on supplies to local authority"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 34/MCQ 3",
+      "chapters": [
+        "P5/M1/C2"
+      ],
+      "unit": null,
+      "reason": "composition levy liability; B3 blind adjudication: tagger"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 37/MCQ 1",
+      "chapters": [
+        "P5/M2/C10"
+      ],
+      "unit": null,
+      "reason": "retention period of books of account"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 49/MCQ 3",
+      "chapters": [
+        "P5/M1/C2",
+        "P5/M1/C3"
+      ],
+      "unit": null,
+      "reason": "GST liability on mixed outward supplies"
+    },
+    {
+      "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
+      "item": "CS 50/MCQ 1",
+      "chapters": [
+        "P5/M1/C1"
+      ],
+      "unit": null,
+      "reason": "supply between divisions with single registration"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 1/MCQ 3",
+      "chapters": [
+        "P1/M5/C12"
+      ],
+      "unit": null,
+      "reason": "indemnification asset in business combination"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 11/MCQ 4",
+      "chapters": [
+        "P1/M5/C13"
+      ],
+      "unit": "P1/M5/C13/U6",
+      "reason": "interest in associate after losses"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 11/MCQ 5",
+      "chapters": [
+        "P1/M5/C13"
+      ],
+      "unit": "P1/M5/C13/U6",
+      "reason": "interest in associate after losses"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 14/MCQ 3",
+      "chapters": [
+        "P1/M5/C12",
+        "P1/M5/C13"
+      ],
+      "unit": null,
+      "reason": "goodwill with NCI measurement choice"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 26/MCQ 2",
+      "chapters": [
+        "P1/M5/C12"
+      ],
+      "unit": null,
+      "reason": "purchase consideration measurement"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 29/MCQ 1",
+      "chapters": [
+        "P1/M2/C5"
+      ],
+      "unit": "P1/M2/C5/U1",
+      "reason": "inventory valuation at lower of cost and NRV"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 34/MCQ 6",
+      "chapters": [
+        "P1/M4/C9"
+      ],
+      "unit": null,
+      "reason": "revenue with refund liability journal entry"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 54/MCQ 2",
+      "chapters": [
+        "P1/M2/C5"
+      ],
+      "unit": "P1/M2/C5/U5",
+      "reason": "carrying amount of acquired software"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 56/MCQ 2",
+      "chapters": [
+        "P1/M5/C12"
+      ],
+      "unit": null,
+      "reason": "business versus asset acquisition test"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 60/MCQ 2",
+      "chapters": [
+        "P1/M3/C7",
+        "P1/M5/C12"
+      ],
+      "unit": "P1/M3/C7/U2",
+      "reason": "goodwill of foreign operation, closing rate"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 65/MCQ 3",
+      "chapters": [
+        "P1/M4/C10"
+      ],
+      "unit": "P1/M4/C10/U3",
+      "reason": "share-based payment expense over vesting"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 67/MCQ 1",
+      "chapters": [
+        "P1/M3/C8"
+      ],
+      "unit": "P1/M3/C8/U2",
+      "reason": "basic earnings per share"
+    },
+    {
+      "document": "ef03ae6283509c055fefe4775ec05dbc93736f0f0c2602bae3a90315807c7123",
+      "item": "CS 67/MCQ 2",
+      "chapters": [
+        "P1/M3/C8"
+      ],
+      "unit": "P1/M3/C8/U2",
+      "reason": "diluted earnings per share"
+    },
+    {
+      "document": "3d63706fec259a812f98a0c31a1195b655e483fe66a2d111d53814a57346b402",
+      "item": "CS 15/MCQ 3",
+      "chapters": [
+        "P5/M2/C10",
+        "P5/M3/C16"
+      ],
+      "unit": null,
+      "reason": "e-way bill for goods sent to job worker"
+    },
+    {
+      "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
+      "item": "CS 7/MCQ 3",
+      "chapters": [
+        "P3/M2/C14"
+      ],
+      "unit": null,
+      "reason": "bank audit of NPA sale to reconstruction company; B3 blind adjudication: tagger"
+    },
+    {
+      "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
+      "item": "CS 8/MCQ 3",
+      "chapters": [
+        "P3/M2/C10"
+      ],
+      "unit": null,
+      "reason": "auditor resignation before limited review report"
+    },
+    {
+      "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
+      "item": "CS 8/MCQ 5",
+      "chapters": [
+        "P3/M3/C19"
+      ],
+      "unit": null,
+      "reason": "auditor resignation letter reasons"
+    },
+    {
+      "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
+      "item": "CS 9/MCQ 1",
+      "chapters": [
+        "P3/M1/C2"
+      ],
+      "unit": null,
+      "reason": "joint auditors differing opinions, reporting; B3 blind adjudication: tagger"
+    },
+    {
+      "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
+      "item": "CS 15/MCQ 4",
+      "chapters": [
+        "P3/M3/C19"
+      ],
+      "unit": null,
+      "reason": "statutory audit acceptance, ethics schedule clause"
+    },
+    {
+      "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
+      "item": "CS 22/MCQ 2",
+      "chapters": [
+        "P3/M1/C2"
+      ],
+      "unit": null,
+      "reason": "fraud risk response for inventory counts"
+    },
+    {
+      "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
+      "item": "CS 27/MCQ 3",
+      "chapters": [
+        "P3/M2/C14"
+      ],
+      "unit": null,
+      "reason": "concurrent auditor scope on advances; B3 blind adjudication: tagger"
+    },
+    {
+      "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
+      "item": "CS 29/MCQ 1",
+      "chapters": [
+        "P3/M3/C15"
+      ],
+      "unit": null,
+      "reason": "CAG audit type classification"
+    },
+    {
+      "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
+      "item": "CS 31/MCQ 2",
+      "chapters": [
+        "P3/M2/C14"
+      ],
+      "unit": null,
+      "reason": "NPA classification of guaranteed advances; B3 blind adjudication: tagger"
+    },
+    {
+      "document": "9311f68cee39387409a0554519f9b37405c1772c271a4605e19fc366af00c335",
+      "item": "CS 6/MCQ 5",
+      "chapters": [
+        "P4/M3/C19"
+      ],
+      "unit": null,
+      "reason": "penalty for under-reported income; B3 blind adjudication: tagger"
+    },
+    {
+      "document": "9311f68cee39387409a0554519f9b37405c1772c271a4605e19fc366af00c335",
+      "item": "CS 11/MCQ 4",
+      "chapters": [
+        "P4/M1/C3"
+      ],
+      "unit": null,
+      "reason": "depreciation and VRS deduction on succession"
+    },
+    {
+      "document": "9311f68cee39387409a0554519f9b37405c1772c271a4605e19fc366af00c335",
+      "item": "CS 12/MCQ 2",
+      "chapters": [
+        "P4/M4/C24"
+      ],
+      "unit": null,
+      "reason": "primary adjustment for intra-group loan interest"
+    },
+    {
+      "document": "9311f68cee39387409a0554519f9b37405c1772c271a4605e19fc366af00c335",
+      "item": "CS 12/MCQ 5",
+      "chapters": [
+        "P4/M3/C18",
+        "P4/M4/C24"
+      ],
+      "unit": null,
+      "reason": "penalty on transfer pricing adjustment"
+    },
+    {
+      "document": "9311f68cee39387409a0554519f9b37405c1772c271a4605e19fc366af00c335",
+      "item": "CS 19/MCQ 5",
+      "chapters": [
+        "P4/M3/C13"
+      ],
+      "unit": null,
+      "reason": "TCS on overseas remittance"
+    },
+    {
+      "document": "9311f68cee39387409a0554519f9b37405c1772c271a4605e19fc366af00c335",
+      "item": "CS 21/MCQ 2",
+      "chapters": [],
+      "unit": null,
+      "reason": "unsure: C3 or C9, tonnage tax scheme"
+    },
+    {
+      "document": "9311f68cee39387409a0554519f9b37405c1772c271a4605e19fc366af00c335",
+      "item": "CS 30/MCQ 1",
+      "chapters": [
+        "P4/M4/C21"
+      ],
+      "unit": null,
+      "reason": "dividend to non-resident, rate of TDS"
+    },
+    {
+      "document": "9311f68cee39387409a0554519f9b37405c1772c271a4605e19fc366af00c335",
+      "item": "CS 35/MCQ 5",
+      "chapters": [
+        "P4/M1/C5"
+      ],
+      "unit": null,
+      "reason": "deemed dividend and total income computation"
+    },
+    {
+      "document": "6234acac212e8e79391d2ced6c1e0927943211dac902757a36f3dcc95f4b40f9",
+      "item": "CS 5/MCQ 2",
+      "chapters": [
+        "P4/M2/C10",
+        "P4/M2/C9"
+      ],
+      "unit": null,
+      "reason": "taxation of business trust capital gains"
+    },
+    {
+      "document": "6234acac212e8e79391d2ced6c1e0927943211dac902757a36f3dcc95f4b40f9",
+      "item": "CS 14/MCQ 1",
+      "chapters": [],
+      "unit": null,
+      "reason": "unsure: C3 or C25, interest limitation rule"
+    },
+    {
+      "document": "6234acac212e8e79391d2ced6c1e0927943211dac902757a36f3dcc95f4b40f9",
+      "item": "CS 21/MCQ 4",
+      "chapters": [],
+      "unit": null,
+      "reason": "unsure: C3 or C9, tonnage tax reserve shortfall"
+    },
+    {
+      "document": "6234acac212e8e79391d2ced6c1e0927943211dac902757a36f3dcc95f4b40f9",
+      "item": "CS 35/MCQ 3",
+      "chapters": [
+        "P4/M1/C4"
+      ],
+      "unit": null,
+      "reason": "long-term gain of foreign company on listed shares"
+    },
+    {
+      "document": "5f4f8b6e0e4bb5ba10380f87de99c8bf99a22db83e4573ce22fe24f78d4d34fc",
+      "item": "CS 32/MCQ 3",
+      "chapters": [
+        "P1/M4/C10"
+      ],
+      "unit": "P1/M4/C10/U3",
+      "reason": "share-based payment expense over vesting"
+    },
+    {
+      "document": "5f4f8b6e0e4bb5ba10380f87de99c8bf99a22db83e4573ce22fe24f78d4d34fc",
+      "item": "CS 35/MCQ 4",
+      "chapters": [
+        "P1/M5/C14"
+      ],
+      "unit": null,
+      "reason": "date of transition for Ind AS adoption"
+    },
+    {
+      "document": "5f2bda0690f0d2b46f2671b01cc485049bb25eff48fa91298b528904601133c2",
+      "item": "CS 4/MCQ 3",
+      "chapters": [
+        "P2/C10"
+      ],
+      "unit": null,
+      "reason": "expected spot rate without hedging"
+    },
+    {
+      "document": "5f2bda0690f0d2b46f2671b01cc485049bb25eff48fa91298b528904601133c2",
+      "item": "CS 21/MCQ 3",
+      "chapters": [
+        "P2/C3"
+      ],
+      "unit": null,
+      "reason": "inflation effect on project cash flows"
+    },
+    {
+      "document": "5f2bda0690f0d2b46f2671b01cc485049bb25eff48fa91298b528904601133c2",
+      "item": "CS 25/MCQ 3",
+      "chapters": [
+        "P2/C14"
+      ],
+      "unit": null,
+      "reason": "post-merger EPS of acquirer"
+    },
+    {
+      "document": "5f2bda0690f0d2b46f2671b01cc485049bb25eff48fa91298b528904601133c2",
+      "item": "CS 30/MCQ 1",
+      "chapters": [
+        "P2/C1"
+      ],
+      "unit": null,
+      "reason": "weighted average cost of capital"
+    },
+    {
+      "document": "5f2bda0690f0d2b46f2671b01cc485049bb25eff48fa91298b528904601133c2",
+      "item": "CS 42/MCQ 4",
+      "chapters": [
+        "P2/C3"
+      ],
+      "unit": null,
+      "reason": "sensitivity of NPV to sales volume"
+    },
+    {
+      "document": "5f2bda0690f0d2b46f2671b01cc485049bb25eff48fa91298b528904601133c2",
+      "item": "CS 45/MCQ 2",
+      "chapters": [
+        "P2/C10"
+      ],
+      "unit": null,
+      "reason": "money market hedge for export receivable"
+    },
+    {
+      "document": "5f2bda0690f0d2b46f2671b01cc485049bb25eff48fa91298b528904601133c2",
+      "item": "CS 51/MCQ 5",
+      "chapters": [
+        "P2/C1"
+      ],
+      "unit": null,
+      "reason": "sustainable growth under inflation"
+    },
+    {
+      "document": "105043b63c4ffc292e557ba8f147496bcb4d6ccad7f3280451d80f730875eeaf",
+      "item": "CS 13/MCQ 1",
+      "chapters": [
+        "P2/C7"
+      ],
+      "unit": null,
+      "reason": "securitised instrument category"
+    },
+    {
+      "document": "105043b63c4ffc292e557ba8f147496bcb4d6ccad7f3280451d80f730875eeaf",
+      "item": "CS 13/MCQ 5",
+      "chapters": [
+        "P2/C7"
+      ],
+      "unit": null,
+      "reason": "securitisation instruments, stripped securities"
+    },
+    {
+      "document": "105043b63c4ffc292e557ba8f147496bcb4d6ccad7f3280451d80f730875eeaf",
+      "item": "CS 15/MCQ 3",
+      "chapters": [],
+      "unit": null,
+      "reason": "unsure: repo start proceeds, C9 or C12"
+    },
+    {
+      "document": "105043b63c4ffc292e557ba8f147496bcb4d6ccad7f3280451d80f730875eeaf",
+      "item": "CS 17/MCQ 1",
+      "chapters": [
+        "P2/C8"
+      ],
+      "unit": null,
+      "reason": "mutual fund NAV from yield"
+    },
+    {
+      "document": "105043b63c4ffc292e557ba8f147496bcb4d6ccad7f3280451d80f730875eeaf",
+      "item": "CS 25/MCQ 4",
+      "chapters": [
+        "P2/C6"
+      ],
+      "unit": null,
+      "reason": "expected return from probability distribution"
+    },
+    {
+      "document": "105043b63c4ffc292e557ba8f147496bcb4d6ccad7f3280451d80f730875eeaf",
+      "item": "CS 28/MCQ 4",
+      "chapters": [
+        "P2/C10"
+      ],
+      "unit": null,
+      "reason": "currency call option cost"
+    },
+    {
+      "document": "105043b63c4ffc292e557ba8f147496bcb4d6ccad7f3280451d80f730875eeaf",
+      "item": "CS 30/MCQ 5",
+      "chapters": [
+        "P2/C1"
+      ],
+      "unit": null,
+      "reason": "sustainable growth under inflation"
+    }
+  ]
+}

@@ -106,6 +106,29 @@ def attention_list(session: Session) -> list[AttentionEntry]:
                 reasons=[f"{c['name']}: {c['detail']}" for c in failed],
             )
         )
+    # B3: published items the tagging cascade left without a concept (one-click pick in F1).
+    leftovers = session.execute(
+        select(Item, Document, SourceItem, parent.number)
+        .join(Document, Item.document_id == Document.id)
+        .join(SourceItem, Document.source_item_id == SourceItem.id)
+        .outerjoin(parent, Item.parent_item_id == parent.id)
+        .where(Item.status == "published", Item.tag_status == "leftover")
+        .order_by(SourceItem.category, Document.id, Item.id)
+    ).all()
+    for item, doc, src, parent_number in leftovers:
+        entries.append(
+            AttentionEntry(
+                document_id=doc.id,
+                category=src.category,
+                title=src.title,
+                outcome=doc.extract_status,
+                note=None,
+                item=f"{parent_number}/{item.number}" if parent_number else item.number,
+                item_id=item.id,
+                pages=f"{item.page_start}-{item.page_end}",
+                reasons=[f"untagged: {item.tag_note}"],
+            )
+        )
     return entries
 
 

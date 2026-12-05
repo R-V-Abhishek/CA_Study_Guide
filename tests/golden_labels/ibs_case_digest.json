@@ -1,0 +1,551 @@
+{
+  "family": "ibs_case_digest",
+  "guideline": "docs/stages/B3-labelling.md",
+  "labels": [
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 3/MCQ 5",
+      "chapters": [
+        "P6/C2"
+      ],
+      "unit": null,
+      "reason": "transfer price range between divisions"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 3/Q8",
+      "chapters": [
+        "P1/M4/C10",
+        "P1/M2/C5"
+      ],
+      "unit": "P1/M4/C10/U1",
+      "reason": "harvested produce as agricultural produce then inventory"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 3/Q9",
+      "chapters": [
+        "P3/M1/C5"
+      ],
+      "unit": null,
+      "reason": "auditor handling of accounting estimates"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 4/MCQ 5",
+      "chapters": [
+        "P6/C3"
+      ],
+      "unit": null,
+      "reason": "brand strategy for lower-priced products"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 5/MCQ 5",
+      "chapters": [
+        "P4/M1/C5",
+        "P4/M3/C13"
+      ],
+      "unit": null,
+      "reason": "director sitting fees taxability and TDS"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 7/Q9",
+      "chapters": [
+        "P4/M1/C3"
+      ],
+      "unit": null,
+      "reason": "spectrum expenditure deduction and sale taxability"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 8/MCQ 2",
+      "chapters": [
+        "P6/C1"
+      ],
+      "unit": null,
+      "reason": "overseas investment limits under foreign exchange rules"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 12/Q8",
+      "chapters": [
+        "P2/C14"
+      ],
+      "unit": null,
+      "reason": "EPS impact from merger exchange ratio"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 15/MCQ 4",
+      "chapters": [
+        "P4/M2/C10"
+      ],
+      "unit": null,
+      "reason": "renewal of trust registration procedure"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 16/MCQ 2",
+      "chapters": [
+        "P6/C3"
+      ],
+      "unit": null,
+      "reason": "business integration concept"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 16/MCQ 3",
+      "chapters": [
+        "P5/M1/C5"
+      ],
+      "unit": null,
+      "reason": "GST on supply of vouchers"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 16/Q6",
+      "chapters": [
+        "P6/C3"
+      ],
+      "unit": null,
+      "reason": "business model canvas application"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 17/MCQ 2",
+      "chapters": [
+        "P1/M1/C3"
+      ],
+      "unit": "P1/M1/C3/U1",
+      "reason": "loan covenant breach, liability classification"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 17/MCQ 3",
+      "chapters": [
+        "P6/C2"
+      ],
+      "unit": null,
+      "reason": "push versus pull supply chain models"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 22/MCQ 2",
+      "chapters": [
+        "P5/M1/C1"
+      ],
+      "unit": null,
+      "reason": "mixed supply tax rate determination"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 26/Q7",
+      "chapters": [
+        "P3/M1/C6"
+      ],
+      "unit": null,
+      "reason": "facts known after report date, SA 560"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 29/MCQ 2",
+      "chapters": [
+        "P3/M3/C19",
+        "P4/M3/C20"
+      ],
+      "unit": null,
+      "reason": "tax audit acceptance, previous auditor communication"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 33/MCQ 8",
+      "chapters": [
+        "P3/M1/C4"
+      ],
+      "unit": null,
+      "reason": "internal control questionnaire evaluation"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 37/Q7",
+      "chapters": [
+        "P6/C3"
+      ],
+      "unit": null,
+      "reason": "McKinsey 7S recommendations"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 38/Q8",
+      "chapters": [
+        "P3/M1/C1"
+      ],
+      "unit": null,
+      "reason": "engagement quality control review policy"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 39/MCQ 2",
+      "chapters": [
+        "P6/C1"
+      ],
+      "unit": null,
+      "reason": "related party approval for director in subsidiary"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 39/Q8",
+      "chapters": [
+        "P1/M4/C10"
+      ],
+      "unit": "P1/M4/C10/U2",
+      "reason": "government grant presentation methods"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 40/MCQ 5",
+      "chapters": [
+        "P2/C13"
+      ],
+      "unit": null,
+      "reason": "equity value from EBITDA multiple"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 41/MCQ 5",
+      "chapters": [
+        "P5/M4/C4"
+      ],
+      "unit": null,
+      "reason": "date for determining customs duty rate; B3 blind adjudication: tagger"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 42/MCQ 2",
+      "chapters": [
+        "P4/M3/C19"
+      ],
+      "unit": null,
+      "reason": "penalty on misreported income at reassessment; B3 blind adjudication: tagger"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 42/MCQ 3",
+      "chapters": [
+        "P1/M5/C17"
+      ],
+      "unit": null,
+      "reason": "categorising technology-driven business change"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 42/Q6",
+      "chapters": [
+        "P4/M2/C9",
+        "P4/M1/C3"
+      ],
+      "unit": null,
+      "reason": "firm book profit and partner salary limit"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 44/MCQ 3",
+      "chapters": [
+        "P6/C1"
+      ],
+      "unit": null,
+      "reason": "related party rules for merger transactions"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 46/MCQ 1",
+      "chapters": [
+        "P6/C3"
+      ],
+      "unit": null,
+      "reason": "type of disruptive innovation"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 46/Q9",
+      "chapters": [
+        "P1/M2/C5"
+      ],
+      "unit": "P1/M2/C5/U5",
+      "reason": "research and development cost recognition"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 47/MCQ 4",
+      "chapters": [
+        "P6/C3"
+      ],
+      "unit": null,
+      "reason": "KPI for critical success factor"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 47/Q6",
+      "chapters": [
+        "P3/M3/C16"
+      ],
+      "unit": null,
+      "reason": "internal audit role in joint venture"
+    },
+    {
+      "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
+      "item": "CS 50/MCQ 3",
+      "chapters": [
+        "P4/M3/C13"
+      ],
+      "unit": null,
+      "reason": "withholding tax on startup employee stock options"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 1/MCQ 6",
+      "chapters": [
+        "P6/C1"
+      ],
+      "unit": null,
+      "reason": "insider trading and penalty quantum"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 1/Q11",
+      "chapters": [
+        "P6/C1"
+      ],
+      "unit": null,
+      "reason": "board borrowing powers procedure"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 3/Q6",
+      "chapters": [
+        "P1/M1/C4"
+      ],
+      "unit": "P1/M1/C4/U1",
+      "reason": "prior period error restatement"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 5/MCQ 2",
+      "chapters": [
+        "P6/C1"
+      ],
+      "unit": null,
+      "reason": "waiver of excess director remuneration"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 5/MCQ 3",
+      "chapters": [
+        "P1/M4/C9"
+      ],
+      "unit": null,
+      "reason": "identifying separate performance obligations"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 6/MCQ 3",
+      "chapters": [
+        "P6/C2"
+      ],
+      "unit": null,
+      "reason": "inventory policy, just-in-time purchasing"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 6/MCQ 5",
+      "chapters": [
+        "P1/M2/C5"
+      ],
+      "unit": "P1/M2/C5/U8",
+      "reason": "allocating lease and non-lease components"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 7/Q8",
+      "chapters": [
+        "P6/C2"
+      ],
+      "unit": null,
+      "reason": "learning curve labour cost"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 10/MCQ 3",
+      "chapters": [
+        "P1/M4/C9"
+      ],
+      "unit": null,
+      "reason": "revenue timing for licensed music rights"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 11/MCQ 2",
+      "chapters": [
+        "P6/C3"
+      ],
+      "unit": null,
+      "reason": "7S framework classification"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 16/MCQ 3",
+      "chapters": [
+        "P6/C1"
+      ],
+      "unit": null,
+      "reason": "board meeting through video conferencing"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 18/Q7",
+      "chapters": [
+        "P4/M4/C24"
+      ],
+      "unit": null,
+      "reason": "arm's length price by cost plus method"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 21/MCQ 2",
+      "chapters": [
+        "P4/M2/C9",
+        "P4/M3/C13"
+      ],
+      "unit": null,
+      "reason": "partnership salary limit and TDS on partners"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 23/MCQ 4",
+      "chapters": [
+        "P1/M5/C13"
+      ],
+      "unit": "P1/M5/C13/U4",
+      "reason": "consolidation adjustments for shareholding change"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 25/MCQ 2",
+      "chapters": [
+        "P1/M5/C12"
+      ],
+      "unit": null,
+      "reason": "goodwill under share exchange acquisition"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 25/MCQ 4",
+      "chapters": [
+        "P6/C2"
+      ],
+      "unit": null,
+      "reason": "divisional residual income"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 26/MCQ 3",
+      "chapters": [
+        "P3/M1/C2"
+      ],
+      "unit": null,
+      "reason": "auditor's right of access to information"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 27/MCQ 4",
+      "chapters": [
+        "P5/M1/C6"
+      ],
+      "unit": null,
+      "reason": "value of supply when open market value unknown"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 27/MCQ 7",
+      "chapters": [
+        "P6/C3"
+      ],
+      "unit": null,
+      "reason": "intrapreneurship concept"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 28/Q8",
+      "chapters": [
+        "P6/C1"
+      ],
+      "unit": null,
+      "reason": "tribunal approval of demerger scheme"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 28/Q9",
+      "chapters": [
+        "P1/M2/C5"
+      ],
+      "unit": "P1/M2/C5/U5",
+      "reason": "acquired in-process research recognition"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 29/Q7",
+      "chapters": [
+        "P5/M1/C1"
+      ],
+      "unit": null,
+      "reason": "bundled hotel services and cancellation fee"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 30/MCQ 4",
+      "chapters": [
+        "P6/C1"
+      ],
+      "unit": null,
+      "reason": "alternate director tenure"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 31/MCQ 3",
+      "chapters": [
+        "P6/C3"
+      ],
+      "unit": null,
+      "reason": "Kano model attribute"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 34/MCQ 1",
+      "chapters": [
+        "P2/C11"
+      ],
+      "unit": null,
+      "reason": "number of GDRs to issue"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 34/Q8",
+      "chapters": [
+        "P6/C1"
+      ],
+      "unit": null,
+      "reason": "oppression petition maintainability, minority shareholders"
+    },
+    {
+      "document": "986558da42a3d51ef3b89b03efc68de48b6a9dbd9f86101a35ddb51b2407ac19",
+      "item": "CS 35/MCQ 1",
+      "chapters": [
+        "P1/M2/C5"
+      ],
+      "unit": "P1/M2/C5/U5",
+      "reason": "initial cost of purchased software"
+    }
+  ]
+}
