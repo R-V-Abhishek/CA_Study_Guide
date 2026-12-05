@@ -18,7 +18,7 @@
 ## Exit criteria — evidence
 | # | Criterion | Result |
 |---|---|---|
-| 1 | ruff, strict mypy, pytest | Clean; **253 passed**, including the model/migration parity test for `0003`. CI runs when `b2-extraction` is pushed (not yet). |
+| 1 | ruff, strict mypy, pytest | Clean; **253 passed**, including the model/migration parity test for `0003`. CI green on `v2` (run 47476641981, 2026-12-05). |
 | 2 | Golden | **17 files, 0 failures** (booklet 2, ibs 1, mtp 3, qp_sa 3, rtp 3, study_material 5). Six were updated after audit fixes. Each re-recording keeps the original verification and appends what changed and how it was checked. None was weakened: two now send items the old file had published to attention (both wrong, see below). |
 | 3 | Coverage | All 560 documents have an outcome: **403 ok, 49 attention, 108 excluded**, 0 unexplained (the reasons follow under Needs attention). `caf2 status` reports items per family, kind and status. |
 | 4 | Completeness | **MTP:** all 84 question files give items. 83 papers reconcile to 100. P5 Jan 2026 Series II gives 114: the paper prints no Division B choice instruction (others say "Q1 compulsory, any four of the rest", which gives 100), so it stays on attention as printed. **QP/SA:** 1,024 items carry `blocks.qp`. The 6 Nov 2026 QPs are `excluded: awaiting SA` with OCR page text (D4). **Group-wise RTP/SA:** 19 are excluded as duplicates of the per-paper files, with the lowest per-paper coverage at **0.91**; 10 more hold no per-paper content (front matter, examiner's comments), and 1 is contained in the per-paper files. **MCQ keys:** 4,831 MCQs, 17 without a key, all 17 on attention. |
