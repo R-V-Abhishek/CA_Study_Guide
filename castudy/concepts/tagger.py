@@ -51,7 +51,7 @@ from castudy.concepts.models import (
     paper_of,
 )
 
-TAGGER_VERSION = "3"
+TAGGER_VERSION = "4"
 # S4 margin. Integration (U4/U5, owner 2026-12-05): no margin reaches 0.95 on the golden labels;
 # 0.10 is kept for P1-P5 items and P6 items never tag lexically (see `_cascade`).
 DEFAULT_MARGIN = 0.10
@@ -191,6 +191,7 @@ class Tagger:
         """
         own = {item.item_id: self._cascade(item) for item in items}
         kinds = {item.item_id: item.kind for item in items}
+        papers = {item.item_id: item.paper for item in items}
         children: dict[int, list[TagItem]] = defaultdict(list)
         for item in items:
             if (
@@ -200,10 +201,14 @@ class Tagger:
                 children[item.parent_item_id].append(item)
         final = dict(own)
         for case_id, kids in children.items():
-            case_result = self._case(own[case_id], [own[k.item_id] for k in kids])
+            case_result = self._case(
+                own[case_id],
+                [own[k.item_id] for k in kids],
+                union_primary=papers[case_id] != 6,
+            )
             final[case_id] = case_result
             for kid in kids:
-                if own[kid.item_id].primary() is None and case_result.primary() is not None:
+                if own[kid.item_id].primary() is None and case_result.tags:
                     # D5: the child carries its case's tags, but never as its primary: in
                     # B3 integration inherited primaries were right on 8 of 44 golden labels.
                     final[kid.item_id] = TagResult(
@@ -219,7 +224,12 @@ class Tagger:
                     )
         return [final[item.item_id] for item in items]
 
-    def _case(self, own: TagResult, kid_results: Sequence[TagResult]) -> TagResult:
+    def _case(
+        self, own: TagResult, kid_results: Sequence[TagResult], *, union_primary: bool = True
+    ) -> TagResult:
+        """D5 union of the children's chapters. P6 cases (`union_primary=False`) keep the union
+        as non-primary tags: their winner is usually one child of many (audit: 6 of 17 right),
+        so only the case's own citation tag can be primary, else the case stays leftover."""
         counts: Counter[str] = Counter()
         first: dict[str, Tag] = {}
         for result in kid_results:
@@ -236,11 +246,16 @@ class Tagger:
                 path=chapter,
                 method=first[chapter].method,
                 score=counts[chapter] / len(kid_results),
-                primary=chapter == winner,
+                primary=union_primary and chapter == winner,
                 evidence={"children": counts[chapter], "of": len(kid_results)},
             )
             for chapter in sorted(counts, key=lambda c: (c != winner, c))
         ]
+        if not union_primary:
+            own_paths = {t.path for t in own.tags}
+            tags = [*own.tags, *(t for t in tags if t.path not in own_paths)]
+            leftover = "" if own.primary() else f"P6 case: {own.leftover}; children's chapters"
+            return TagResult(own.item_id, tuple(tags), leftover=leftover, notes=own.notes)
         seen = {t.path for t in tags}
         for tag in own.tags:
             if tag.path not in seen and chapter_of(tag.path) not in seen:

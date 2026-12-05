@@ -234,7 +234,7 @@ def test_fingerprint_tracks_trees_rules_and_version() -> None:
     assert make(rules=RULES[:-1]).fingerprint(6) != base.fingerprint(6)
     assert make(margin=0.2).fingerprint(1) != base.fingerprint(1)
     assert base.fingerprint(None) == base.fingerprint(6)
-    assert TAGGER_VERSION == "3"
+    assert TAGGER_VERSION == "4"
 
 
 def test_p6_items_never_tag_lexically() -> None:
@@ -242,3 +242,17 @@ def test_p6_items_never_tag_lexically() -> None:
     result = tag_one(make(), item(1, INVENTORIES, paper=6))
     assert result.primary() is None
     assert result.leftover.startswith("P6 item: lexical never tags alone; best P1/M1/C1")
+
+
+def test_p6_case_union_is_never_primary() -> None:
+    items = [
+        item(20, "Case: inventories and leases", paper=6, kind="case_scenario"),
+        item(21, f"Ind AS 2 applies. {INVENTORIES}", paper=6, kind="mcq", parent=20),
+        item(22, "zzzzqq xxyyzz", paper=6, kind="mcq", parent=20),
+    ]
+    results = {r.item_id: r for r in make().tag_all(items)}
+    assert results[21].primary() is not None  # the child's own citation
+    case = results[20]
+    assert case.primary() is None and case.leftover.startswith("P6 case:")
+    assert {t.path for t in case.tags} == {"P1/M1/C1"}
+    assert results[22].primary() is None and results[22].tags  # inherits, non-primary
