@@ -13,7 +13,8 @@ A reference in text becomes a typed key:
 
 Sub-sections and clauses are dropped (`section 16(4)` -> `GST:16`). A section without an Act
 named next to it takes the paper's default Act: P4 the Income-tax Act (the item's Act), P5 the
-CGST Act, P1/P3 the Companies Act; P2 and P6 have no default, so bare sections there give no key.
+CGST Act (the Customs Act when the text mentions Customs or FTP and not GST), P1/P3 the
+Companies Act; P2 and P6 have no default, so bare sections there give no key.
 """
 
 import re
@@ -101,7 +102,13 @@ def _numbers(group: str) -> list[str]:
     return [m.group(1).upper() for m in _ONE.finditer(cleaned)]
 
 
-def _default_act(paper: int | None, it_act: ItAct) -> str | None:
+_CUSTOMS = re.compile(r"\bCustoms\b|\bFTP\b|Foreign\s+Trade", re.I)
+_GST = re.compile(r"\b(?:CGST|IGST|SGST|GST)\b|Goods\s+and\s+Services\s+Tax", re.I)
+
+
+def _default_act(paper: int | None, it_act: ItAct, text: str = "") -> str | None:
+    if paper == 5 and _CUSTOMS.search(text) and not _GST.search(text):
+        return "CUS"  # P5 Part II text: bare sections are Customs Act sections
     return {4: f"IT{it_act}", 5: "GST", 1: "CA2013", 3: "CA2013"}.get(paper or 0)
 
 
@@ -115,7 +122,7 @@ def citation_keys(text: str, *, paper: int | None, it_act: ItAct = "2025") -> se
         keys.update(f"SA:{n}" for n in re.findall(r"\d{3}", m.group(2)))
 
     for m in _SECTIONS.finditer(text):
-        act = _act_after(text, m.end()) or _default_act(paper, it_act)
+        act = _act_after(text, m.end()) or _default_act(paper, it_act, text)
         if act == "IT":  # "the Income-tax Act" without a year: the item's Act
             act = f"IT{it_act}"
         if act is None or act == "OTHER":

@@ -64,3 +64,8 @@ def test_item_act() -> None:
     assert item_act(None, "2027-05") == "2025"
     assert item_act(None, None) == "2025"
     assert item_act("2026-05", None, "as per the Income-tax Act, 2025") == "2025"
+
+
+def test_p5_customs_text_defaults_to_customs_act() -> None:
+    assert "CUS:47" in citation_keys("Customs duty is payable under section 47", paper=5)
+    assert "GST:47" in citation_keys("GST on supplies under section 47", paper=5)
