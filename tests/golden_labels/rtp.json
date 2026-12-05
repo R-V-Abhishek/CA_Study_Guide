@@ -1,0 +1,632 @@
+{
+ "family": "rtp",
+ "guideline": "docs/stages/B3-labelling.md",
+ "labels": [
+  {
+   "document": "457f77ff7e30363bbdddb1e8db7d2a105bbb6041c148dc38301c92d3e5509e94",
+   "item": "CS 2/MCQ 4",
+   "chapters": [
+    "P3/M1/C2"
+   ],
+   "unit": null,
+   "reason": "auditor response to legal non-compliance, SA 250"
+  },
+  {
+   "document": "457f77ff7e30363bbdddb1e8db7d2a105bbb6041c148dc38301c92d3e5509e94",
+   "item": "CS 3/MCQ 3",
+   "chapters": [
+    "P3/M1/C2"
+   ],
+   "unit": null,
+   "reason": "auditor's access to information despite privilege claim"
+  },
+  {
+   "document": "50db3006e540cbcb88858ae96d1b5a045fd7c58026b8b9a3f7dd7d423c5de493",
+   "item": "CS 2/Q8",
+   "chapters": [
+    "P6/C1"
+   ],
+   "unit": null,
+   "reason": "related party approval under listing regulations"
+  },
+  {
+   "document": "f8f7aa03ddfc7b73142d19966d3e954563f5ce5ad79d50dc4f4b005f33db34f6",
+   "item": "CS 2/MCQ 7",
+   "chapters": [
+    "P1/M3/C7"
+   ],
+   "unit": "P1/M3/C7/U1",
+   "reason": "tax base of accrued liability"
+  },
+  {
+   "document": "f8f7aa03ddfc7b73142d19966d3e954563f5ce5ad79d50dc4f4b005f33db34f6",
+   "item": "Q11/(c)",
+   "chapters": [
+    "P1/M5/C16",
+    "P1/M4/C9"
+   ],
+   "unit": null,
+   "reason": "accountant pressured on revenue recognition, ethical duty"
+  },
+  {
+   "document": "f8f7aa03ddfc7b73142d19966d3e954563f5ce5ad79d50dc4f4b005f33db34f6",
+   "item": "Q16",
+   "chapters": [
+    "P1/M5/C13"
+   ],
+   "unit": "P1/M5/C13/U5",
+   "reason": "classifying joint arrangement as joint operation"
+  },
+  {
+   "document": "6a8c89c88c08ab1b40b78a8855d68e44f542c6bc1ff1b56270ac69cf66ba2eb4",
+   "item": "CS 1/MCQ 2",
+   "chapters": [
+    "P4/M3/C13"
+   ],
+   "unit": null,
+   "reason": "partnership TDS under new section"
+  },
+  {
+   "document": "6a8c89c88c08ab1b40b78a8855d68e44f542c6bc1ff1b56270ac69cf66ba2eb4",
+   "item": "CS 2/Q8",
+   "chapters": [
+    "P4/M1/C3"
+   ],
+   "unit": null,
+   "reason": "depreciation on discarded asset disallowance"
+  },
+  {
+   "document": "8a3f1c5a875daf82ac88997e7d27ba956b0c8561e2cfdbe70c2c0b881721a435",
+   "item": "CS I/MCQ 3",
+   "chapters": [
+    "P1/M3/C6"
+   ],
+   "unit": "P1/M3/C6/U2",
+   "reason": "provision for customer legal claim"
+  },
+  {
+   "document": "e5734575ce79470216ebaa152c2f8a0bcd1bcb93821d613b3a89919696d1f6a5",
+   "item": "CS 1/MCQ 4",
+   "chapters": [
+    "P1/M4/C9"
+   ],
+   "unit": null,
+   "reason": "deferred revenue from discount coupons"
+  },
+  {
+   "document": "bce236a62a9b1f015c8041b698614f8230b3bef69f3c337685593081de30c502",
+   "item": "CS 1/MCQ 3",
+   "chapters": [
+    "P3/M1/C7"
+   ],
+   "unit": null,
+   "reason": "auditor's report for early Ind AS adoption"
+  },
+  {
+   "document": "bce236a62a9b1f015c8041b698614f8230b3bef69f3c337685593081de30c502",
+   "item": "Q9",
+   "chapters": [
+    "P3/M3/C16"
+   ],
+   "unit": null,
+   "reason": "using internal audit function work, SA 610"
+  },
+  {
+   "document": "ec54ac532effd34361e940a2284e0a1e3c76daac840248117f5c27e785b03462",
+   "item": "Q16/(i)",
+   "chapters": [
+    "P4/M2/C10"
+   ],
+   "unit": null,
+   "reason": "REIT interest income exemption from SPV"
+  },
+  {
+   "document": "029725cb55134ac5c15b437f4adc6eb77bf0fd7cf8233fe3cce5918105fc0fbb",
+   "item": "CS 1/Q6",
+   "chapters": [
+    "P6/C3"
+   ],
+   "unit": null,
+   "reason": "organisational analysis with McKinsey 7S"
+  },
+  {
+   "document": "37ebb1846f04ecee10275df709222e10d95e8b65f073636eb2b565a36b28fc3c",
+   "item": "CS 1/MCQ 4",
+   "chapters": [
+    "P3/M1/C2"
+   ],
+   "unit": null,
+   "reason": "auditor's procedures for law non-compliance, child labour"
+  },
+  {
+   "document": "37ebb1846f04ecee10275df709222e10d95e8b65f073636eb2b565a36b28fc3c",
+   "item": "CS 2/MCQ 1",
+   "chapters": [
+    "P6/C2"
+   ],
+   "unit": null,
+   "reason": "risks of cost reduction approach"
+  },
+  {
+   "document": "37ebb1846f04ecee10275df709222e10d95e8b65f073636eb2b565a36b28fc3c",
+   "item": "CS 2/Q7/(2)",
+   "chapters": [
+    "P6/C2"
+   ],
+   "unit": null,
+   "reason": "target costing time reduction computation"
+  },
+  {
+   "document": "c12dab564c38fe66f19a66ebc0183f493948ba7352d65f7c463e98e7a4d29527",
+   "item": "Q14/(a)",
+   "chapters": [
+    "P2/C15"
+   ],
+   "unit": null,
+   "reason": "unicorn startup definition"
+  },
+  {
+   "document": "15c4b47411c97f0ef2629c5b6899ea3939fbb9a353119391b5ce47ed8c37e403",
+   "item": "CS 1/MCQ 3",
+   "chapters": [],
+   "unit": null,
+   "reason": "unsure: C1 or C3, concessional patent royalty rate"
+  },
+  {
+   "document": "7657c840776e87550081ed45ea1afbf6e26fc8d6fafcc4e83658b25fa7239d8b",
+   "item": "Q13",
+   "chapters": [
+    "P1/M5/C13"
+   ],
+   "unit": "P1/M5/C13/U7",
+   "reason": "gain on sale of subsidiary in separate statements"
+  },
+  {
+   "document": "7657c840776e87550081ed45ea1afbf6e26fc8d6fafcc4e83658b25fa7239d8b",
+   "item": "Q20/(i)",
+   "chapters": [
+    "P1/M4/C10"
+   ],
+   "unit": "P1/M4/C10/U3",
+   "reason": "share-based payment cash alternative accounting"
+  },
+  {
+   "document": "e4a0725024e31d24c2978bf86fc8fdcd99eace10afb12616ba74d35c7a29b176",
+   "item": "CS II/MCQ 9",
+   "chapters": [
+    "P5/M2/C7"
+   ],
+   "unit": null,
+   "reason": "eligible ITC on capital asset"
+  },
+  {
+   "document": "e367939f0f7bb982304f34ec36bbefeda71732368858cf0d186abeff3d47b8c2",
+   "item": "CS I/MCQ 1",
+   "chapters": [
+    "P5/M1/C1"
+   ],
+   "unit": null,
+   "reason": "inter-division use of godown not a supply"
+  },
+  {
+   "document": "f5a3ae8b710084e5dae012ae78517b9afa0ae3dd9961feb62069f8a99a204897",
+   "item": "CS I/MCQ 1",
+   "chapters": [
+    "P4/M4/C21"
+   ],
+   "unit": null,
+   "reason": "head office expense deduction for foreign branch"
+  },
+  {
+   "document": "f5a3ae8b710084e5dae012ae78517b9afa0ae3dd9961feb62069f8a99a204897",
+   "item": "Q16",
+   "chapters": [
+    "P4/M3/C13"
+   ],
+   "unit": null,
+   "reason": "TDS on cash withdrawal and TCS cases"
+  },
+  {
+   "document": "6b64e9f3326eb2014b353b270032fdec2f5330d73a8ab644b93bd599df8efe19",
+   "item": "Q17/(ii)",
+   "chapters": [
+    "P5/M3/C14",
+    "P5/M2/C7"
+   ],
+   "unit": null,
+   "reason": "merchant exporter concessional rate credit and refund"
+  },
+  {
+   "document": "dddd1db2a13c3d124c6108b258d7b60a359dca315b743c9aaf70a46b7e09246f",
+   "item": "Q19/(1)",
+   "chapters": [
+    "P4/M4/C24"
+   ],
+   "unit": null,
+   "reason": "safe harbour acceptability for associated enterprise"
+  },
+  {
+   "document": "27ebfcfcc22c0c79d0d54be82676c5cdf50a43eec386df92ed9541c33c3390dd",
+   "item": "Q1/(ii)",
+   "chapters": [
+    "P2/C7"
+   ],
+   "unit": null,
+   "reason": "identifying originator in securitisation"
+  },
+  {
+   "document": "27ebfcfcc22c0c79d0d54be82676c5cdf50a43eec386df92ed9541c33c3390dd",
+   "item": "Q11/(i)",
+   "chapters": [
+    "P2/C6"
+   ],
+   "unit": null,
+   "reason": "expected return and risk of shares"
+  },
+  {
+   "document": "27ebfcfcc22c0c79d0d54be82676c5cdf50a43eec386df92ed9541c33c3390dd",
+   "item": "Q15",
+   "chapters": [
+    "P2/C1"
+   ],
+   "unit": null,
+   "reason": "expanded role of CFO"
+  },
+  {
+   "document": "7e5f0f0f81eab5c3bd71f98a2c90481f306c9587f1fa10dcad2c2ddf45d60f38",
+   "item": "CS I/MCQ 5",
+   "chapters": [
+    "P5/M1/C3"
+   ],
+   "unit": null,
+   "reason": "place of supply for overseas event"
+  },
+  {
+   "document": "7e5f0f0f81eab5c3bd71f98a2c90481f306c9587f1fa10dcad2c2ddf45d60f38",
+   "item": "CS II/MCQ 12",
+   "chapters": [
+    "P5/M4/C1"
+   ],
+   "unit": null,
+   "reason": "baggage duty exemption for returning resident"
+  },
+  {
+   "document": "7caf811d2549564b9defeb2c3388a18bf68a17519e5c719f830880c28aad6c2e",
+   "item": "Q20",
+   "chapters": [
+    "P5/M4/C7"
+   ],
+   "unit": null,
+   "reason": "refund of excess customs duty maintainability"
+  },
+  {
+   "document": "a961ca6ddcb83bf628692813052f95079fea378c7d56a4370660fd018538b290",
+   "item": "CS I/MCQ 1",
+   "chapters": [
+    "P5/M1/C1"
+   ],
+   "unit": null,
+   "reason": "goods sold before customs clearance, not a supply"
+  },
+  {
+   "document": "a961ca6ddcb83bf628692813052f95079fea378c7d56a4370660fd018538b290",
+   "item": "CS II/MCQ 6",
+   "chapters": [],
+   "unit": null,
+   "reason": "unsure: C2, C4 or C6, taxable value with exempt electricity"
+  },
+  {
+   "document": "a961ca6ddcb83bf628692813052f95079fea378c7d56a4370660fd018538b290",
+   "item": "Q15/(ii)",
+   "chapters": [
+    "P5/M1/C2",
+    "P5/M3/C14"
+   ],
+   "unit": null,
+   "reason": "GST on imported online gaming service, who pays"
+  },
+  {
+   "document": "a961ca6ddcb83bf628692813052f95079fea378c7d56a4370660fd018538b290",
+   "item": "Q17",
+   "chapters": [
+    "P5/M3/C21"
+   ],
+   "unit": null,
+   "reason": "confiscation of goods under GST"
+  },
+  {
+   "document": "3d51c03e7f2d9f4348772aa82cee2d46a822af1990e6ce59c9cdda046cd01dc2",
+   "item": "Q1/(i)",
+   "chapters": [
+    "P2/C7"
+   ],
+   "unit": null,
+   "reason": "category of securitised instrument"
+  },
+  {
+   "document": "3d51c03e7f2d9f4348772aa82cee2d46a822af1990e6ce59c9cdda046cd01dc2",
+   "item": "Q4/(ii)",
+   "chapters": [],
+   "unit": null,
+   "reason": "unsure: C1 or C14, share buyback computation"
+  },
+  {
+   "document": "3d51c03e7f2d9f4348772aa82cee2d46a822af1990e6ce59c9cdda046cd01dc2",
+   "item": "Q7/(i)",
+   "chapters": [
+    "P2/C6",
+    "P2/C9"
+   ],
+   "unit": null,
+   "reason": "beta of security and hedging with futures"
+  },
+  {
+   "document": "3d51c03e7f2d9f4348772aa82cee2d46a822af1990e6ce59c9cdda046cd01dc2",
+   "item": "Q8/(ii)",
+   "chapters": [
+    "P2/C12"
+   ],
+   "unit": null,
+   "reason": "interest rate collar effective cost"
+  },
+  {
+   "document": "9f68b7ac29223268465f0a3fd18ffe7d161ed5d091946bc022d925e8ca540f11",
+   "item": "CS II/MCQ 8",
+   "chapters": [
+    "P5/M1/C1"
+   ],
+   "unit": null,
+   "reason": "transactions covered by Schedule III"
+  },
+  {
+   "document": "14a6dae3e6ac3400bea29092a256b833f0141ed5d34deb94a12983c5f7f34821",
+   "item": "MCQ 8",
+   "chapters": [
+    "P3/M1/C5"
+   ],
+   "unit": null,
+   "reason": "stock count using drones or sensors"
+  },
+  {
+   "document": "90bf26280c69dfcb3b355a965d7f3888b20db5afc5536f74ef2953a2ebaf96cb",
+   "item": "Q15",
+   "chapters": [
+    "P4/M1/C4"
+   ],
+   "unit": null,
+   "reason": "capital gains on mutual fund redemption and villa purchase"
+  },
+  {
+   "document": "90bf26280c69dfcb3b355a965d7f3888b20db5afc5536f74ef2953a2ebaf96cb",
+   "item": "Q17",
+   "chapters": [
+    "P4/M3/C15"
+   ],
+   "unit": null,
+   "reason": "reopening assessment on information of escaped income"
+  },
+  {
+   "document": "8091d3c3f7e52a928e6067c47da1b860509b94373594bd163785537dc9aa16d9",
+   "item": "CS I/MCQ 2",
+   "chapters": [
+    "P4/M1/C1"
+   ],
+   "unit": null,
+   "reason": "residential status and total income of foreign citizen"
+  },
+  {
+   "document": "8091d3c3f7e52a928e6067c47da1b860509b94373594bd163785537dc9aa16d9",
+   "item": "CS I/MCQ 3",
+   "chapters": [
+    "P4/M1/C1"
+   ],
+   "unit": null,
+   "reason": "residential status and tax liability of foreign citizen"
+  },
+  {
+   "document": "8091d3c3f7e52a928e6067c47da1b860509b94373594bd163785537dc9aa16d9",
+   "item": "CS II/MCQ 8",
+   "chapters": [
+    "P4/M1/C4"
+   ],
+   "unit": null,
+   "reason": "computation with long-term gains and reinvestment relief"
+  },
+  {
+   "document": "8091d3c3f7e52a928e6067c47da1b860509b94373594bd163785537dc9aa16d9",
+   "item": "CS II/MCQ 11",
+   "chapters": [
+    "P4/M3/C16"
+   ],
+   "unit": null,
+   "reason": "revision petition rejection by Principal Commissioner"
+  },
+  {
+   "document": "a0733bc7019a14d4bac60216d2fdc2b2e4bd4d3ffe4fa7b070411fe3e5c7a085",
+   "item": "Q1/(ii)",
+   "chapters": [
+    "P2/C11"
+   ],
+   "unit": null,
+   "reason": "multinational netting of intra-group payments"
+  },
+  {
+   "document": "a0733bc7019a14d4bac60216d2fdc2b2e4bd4d3ffe4fa7b070411fe3e5c7a085",
+   "item": "Q2/(iii)",
+   "chapters": [
+    "P2/C10"
+   ],
+   "unit": null,
+   "reason": "nostro account exchange and cash position"
+  },
+  {
+   "document": "a0733bc7019a14d4bac60216d2fdc2b2e4bd4d3ffe4fa7b070411fe3e5c7a085",
+   "item": "Q10/(ii)",
+   "chapters": [
+    "P2/C8"
+   ],
+   "unit": null,
+   "reason": "NAV per unit of fund"
+  },
+  {
+   "document": "9f96e81b7abe013249eff1337b810eb25dba918baf5ab0c6e539eea00a1ce14b",
+   "item": "Q11",
+   "chapters": [
+    "P1/M4/C10"
+   ],
+   "unit": "P1/M4/C10/U3",
+   "reason": "replacement ESOP scheme between parent and subsidiary"
+  },
+  {
+   "document": "9f96e81b7abe013249eff1337b810eb25dba918baf5ab0c6e539eea00a1ce14b",
+   "item": "Q12",
+   "chapters": [
+    "P1/M3/C7"
+   ],
+   "unit": "P1/M3/C7/U2",
+   "reason": "exchange differences on net investment in foreign operation"
+  },
+  {
+   "document": "f4f8aa7831af6d8434418fd63948f0e0851231601300d177b6a087676dea8067",
+   "item": "CS I/MCQ 6",
+   "chapters": [
+    "P4/M4/C24",
+    "P4/M3/C19"
+   ],
+   "unit": null,
+   "reason": "penalty for missing transfer pricing documentation"
+  },
+  {
+   "document": "f4f8aa7831af6d8434418fd63948f0e0851231601300d177b6a087676dea8067",
+   "item": "Q18",
+   "chapters": [
+    "P4/M3/C19"
+   ],
+   "unit": null,
+   "reason": "penalty for under-reporting income"
+  },
+  {
+   "document": "d95e93ad7e4e5038e16e93e3e413c59145031ec1c7d5362407c7f14be43c6ca3",
+   "item": "CS 1/MCQ 2",
+   "chapters": [
+    "P3/M1/C7",
+    "P3/M2/C12"
+   ],
+   "unit": null,
+   "reason": "audit trail not maintained for full year"
+  },
+  {
+   "document": "d95e93ad7e4e5038e16e93e3e413c59145031ec1c7d5362407c7f14be43c6ca3",
+   "item": "Q9",
+   "chapters": [
+    "P3/M1/C1"
+   ],
+   "unit": null,
+   "reason": "partner signing without reviewing deceased partner's work"
+  },
+  {
+   "document": "d95e93ad7e4e5038e16e93e3e413c59145031ec1c7d5362407c7f14be43c6ca3",
+   "item": "Q12/(a)",
+   "chapters": [
+    "P3/M1/C7"
+   ],
+   "unit": null,
+   "reason": "CARO reporting on overdue statutory dues"
+  },
+  {
+   "document": "0f46d5622766c0ba6fa06bacb199cc0e51b938a0c32a83c2799fa0075ffbfcdc",
+   "item": "Q14",
+   "chapters": [
+    "P3/M2/C12"
+   ],
+   "unit": null,
+   "reason": "Internet of Things in business operations"
+  },
+  {
+   "document": "0f46d5622766c0ba6fa06bacb199cc0e51b938a0c32a83c2799fa0075ffbfcdc",
+   "item": "Q18/(b)",
+   "chapters": [
+    "P3/M3/C19"
+   ],
+   "unit": null,
+   "reason": "credit appraisal by CA versus non-CA"
+  },
+  {
+   "document": "89746e5164975c3f359f569febfbf79b203940bf9c69126a26b2e93f529ee6e8",
+   "item": "MCQ 8",
+   "chapters": [
+    "P3/M2/C13"
+   ],
+   "unit": null,
+   "reason": "consolidation when component audit is delayed"
+  },
+  {
+   "document": "89746e5164975c3f359f569febfbf79b203940bf9c69126a26b2e93f529ee6e8",
+   "item": "Q13/(a)",
+   "chapters": [],
+   "unit": null,
+   "reason": "unsure: C3, C5 or C11, service organisation assurance report"
+  },
+  {
+   "document": "10c90b4fd82a778a7c46418eacd20955e81bcb8c16af8f73d81fd7c2cd4d1c34",
+   "item": "CS 1/MCQ 2",
+   "chapters": [
+    "P3/M1/C7"
+   ],
+   "unit": null,
+   "reason": "CARO reporting on cash credit limit"
+  },
+  {
+   "document": "5030f65f822c2691deec6f4cfe3d6da7d4853b11baba56aa4f0938dd18d9c648",
+   "item": "Q2/(ii)",
+   "chapters": [
+    "P2/C10"
+   ],
+   "unit": null,
+   "reason": "money market hedge for export receivable"
+  },
+  {
+   "document": "5030f65f822c2691deec6f4cfe3d6da7d4853b11baba56aa4f0938dd18d9c648",
+   "item": "Q4/(iv)",
+   "chapters": [
+    "P2/C5"
+   ],
+   "unit": null,
+   "reason": "convertible bond conversion parity"
+  },
+  {
+   "document": "5030f65f822c2691deec6f4cfe3d6da7d4853b11baba56aa4f0938dd18d9c648",
+   "item": "Q6/(b)",
+   "chapters": [
+    "P2/C1"
+   ],
+   "unit": null,
+   "reason": "market value added calculation"
+  },
+  {
+   "document": "1ff2d19f3d6ddb69d1bfb84158585f30a0f6d4ef4373c85cc697c793bc2a6408",
+   "item": "CS II/MCQ 6",
+   "chapters": [
+    "P1/M2/C5"
+   ],
+   "unit": "P1/M2/C5/U2",
+   "reason": "depreciation after revaluation or estimate change"
+  },
+  {
+   "document": "1ff2d19f3d6ddb69d1bfb84158585f30a0f6d4ef4373c85cc697c793bc2a6408",
+   "item": "Q18",
+   "chapters": [
+    "P1/M3/C7"
+   ],
+   "unit": "P1/M3/C7/U2",
+   "reason": "foreign currency loan translation"
+  },
+  {
+   "document": "c9042fed7afa0833f4d20daf0e3bba843ac4dafdb0fd79e13ac639777306c73f",
+   "item": "Q10",
+   "chapters": [],
+   "unit": null,
+   "reason": "unsure: C5 or C12, repo dirty and clean price"
+  }
+ ]
+}
