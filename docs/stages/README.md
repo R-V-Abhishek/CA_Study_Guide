@@ -8,7 +8,7 @@ The design is in [../2.0-plan.md](../2.0-plan.md). The protocol every stage foll
 | B0 Bootstrap | [B0-plan](B0-plan.md) | [B0-retro](B0-retro.md) | done 2026-12-02; CI green on `v2` |
 | B1 Acquisition | [B1-plan](B1-plan.md) | [B1-retro](B1-retro.md) | done 2026-12-02; 384 files fetched; +176 MTP files (May 2024 – Nov 2026, 14 series) on 2026-12-04 |
 | B2 Extraction and verification | [B2-plan](B2-plan.md) | [B2-retro](B2-retro.md) | done 2026-12-04; 12,085 items (12,010 published, 75 attention) from 560 documents; Haiku 10% audit resolved |
-| B3 Concept tree and tagging | — | — | not started |
+| B3 Concept tree and tagging | [B3-plan](B3-plan.md) | — | plan drafted 2026-12-05; spikes S1–S8 and owner decisions D1–D6 next |
 | B4 Study domain and API | — | — | not started |
 | F0 Shell / F1 Library and practice / F2 Calendar and planner | — | — | after B4 |
 | D1 Cutover | — | — | last |
@@ -30,6 +30,9 @@ Update this table at the end of every stage.
 >
 > Ask me only for decisions the plan marks as owner decisions.
 
+**Finish a drafted plan (spikes, decisions, approval):**
+> Read AGENTS.md, docs/2.0-plan.md, docs/stages/README.md, the latest retro and the attached draft plan. Run its spikes (offline, cheapest model that fits), update the plan with the results, then stop and ask me for its owner decisions and approval.
+
 **Plan the next stage:**
 > Read AGENTS.md, docs/2.0-plan.md, docs/stages/README.md and the latest retro. Write the next stage's detailed plan, following the stage protocol: contracts, parallel lanes, an uncertainty register and exit criteria. Run cheap spikes for its top uncertainties first. Then stop and ask me to approve it.
 
@@ -37,6 +40,7 @@ Update this table at the end of every stage.
 - **Git:** the repo is the `v2` branch of the **public** repo `R-V-Abhishek/CA_Study_Guide`. Push via the remote `origin` (`git@github-personal:…`, personal identity). Never commit PDFs, `data/` or full ICAI pages.
 - **v1** lives at `/Users/rva/Projects/CA_Study_Guide` and is in production on caf-home. Don't touch its data, containers or volumes. Its dev container `ca_study_guide-db-1` starts on its own whenever Colima starts; that is expected.
 - **Docker** uses the `colima` context. Colima may be stopped: start it with its existing profile (no resize or reset) for DB tests, and stop it again afterwards if it was stopped before.
+- **Subagent models:** pick the cheapest model that fits (global agent rules). Haiku for audits, data collection and checks against fixed criteria; Sonnet for lanes that code or label against a frozen plan; Opus only for genuinely new design work. B2's general-purpose subagents exhausted the owner's usage budget.
 - **Credentials:** agents never take passwords, session cookies or tokens, even with the owner's permission. For login-gated files (MTPs), follow [docs/owner/mtp-access.md](../owner/mtp-access.md).
 - **Spike evidence:** stored locally in `data/spikes/<stage>/` (ignored by git).
 - **Acquisition:** `uv run caf2 fetch` (owner-triggered; ~6 min when nothing is new, network) then `uv run caf2 status`. Add `--recheck` to also re-check every held file with conditional GETs (~25 min). Dev DB must be up (`docker compose up -d db`). Blobs live in `data/blobs/`.

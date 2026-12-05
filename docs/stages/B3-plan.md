@@ -1,0 +1,204 @@
+# B3 — Concept tree and tagging: detailed stage plan
+
+Status: **draft, 2026-12-05.** Written from the [B2 retro](B2-retro.md) and an offline inventory (below). Next: run spikes S1–S8, update this plan with the results, get the owner's decisions on D1–D6, then get approval of the whole plan. Building starts only after that.
+
+Inputs:
+- [B2 retro](B2-retro.md): 12,010 published items with source pages, plus the known gaps
+- [docs/2.0-plan.md](../2.0-plan.md): the concept rules, the tagging cascade and the data model
+- the offline inventory of 2026-12-05 (below)
+
+## Where the project stands
+
+| Stage | Delivered | Evidence |
+|---|---|---|
+| B0 Bootstrap (2026-12-02) | `castudy` package, 15-table core schema (`0001_core`, which already has `concept`, `item_concept`, `citation_rule`, `corrigendum`, `item.outdated`), blob store, test sandbox, CI | [B0-retro](B0-retro.md) |
+| B1 Acquisition (2026-12-02, MTPs 2026-12-04) | `caf2 fetch`, manifest, completeness report; 560 documents | [B1-retro](B1-retro.md) |
+| B2 Extraction and verification (2026-12-04) | `caf2 extract`: page layer (native + OCR), 5 family extractors, shared checks, golden set (17 files), Haiku 10% audit; `caf2 preview`, `caf2 golden` | 12,085 items, 12,010 published, 75 attention. 18.8 min cold, 47 s warm. Idempotent with stable ids. CI green on `v2`. [B2-retro](B2-retro.md) |
+
+## Goal
+Two offline commands do the work:
+- **`caf2 concepts`** builds the May 2027 edition's concept tree for each paper (paper → module → chapter → unit → topic), with page spans in the study material and section-wise weightages.
+- **`caf2 tag`** gives every published item at least one chapter-level concept through the deterministic cascade:
+  1. source structure
+  2. citation dictionary
+  3. BM25 lexical match, accepted only on agreement or a margin
+  4. otherwise the item goes to the needs-attention leftover queue, for one-click manual tagging later (B4/F1)
+
+Precision and coverage against golden labels are measured on every run.
+
+Then:
+- older questions get an outdated label where amended law makes them unsafe
+- corrigenda and statutory/judicial updates are linked to concepts
+
+No LLM produces a concept, a tag or a label in the pipeline.
+
+## What the inventory established (2026-12-05)
+- **Study material:** 184 documents, 10,681 pages. 138 are ok, 6 attention and 40 excluded (front matter, appendices, crosswords).
+
+  | Paper | Edition | Documents | Pages |
+  |---|---|---|---|
+  | P1 | 2027-05 | 70 | 3,007 |
+  | P2 | **2026-05** (the May 2027 edition is not yet published) | 17 | 901 |
+  | P3 | 2027-05 | 24 | 1,387 |
+  | P4 | 2027-05 | 37 | 2,709 |
+  | P5 | 2027-05 | 36 | 2,677 |
+  | P6 | — | **0** | — |
+
+  P6 (Integrated Business Solutions) has **no study material**. ICAI publishes none.
+- **Bookmarks are not a usable tree.** Only 21 of 184 PDFs have an outline, and their entries are file names ("Chap-1 afm.pdf", "COVER PAGE IDTL") or repeated unit names. The tree must come from contents pages and/or heading detection (S1, S2).
+- **What B2 already provides:**
+  - Each study-material file's `source_item.part` gives module, chapter and unit (`M1/Ch3/U1`, `practice-questions-M1`, `M4/Ch11/illustrations`), but not their titles.
+  - B2's study-material extractor already classifies heading lines by font size, bold and numbering (`classify`: `head`, numbered headings, sub-headings per paper). Those rules are the starting point for heading detection.
+- **Chapter signals on the 12,010 published items:**
+  - **study material (2,766):** all carry their chapter through `part`, so source structure covers them fully.
+  - **RTP (1,200):** 264 carry a printed topic that names a chapter ("Security Valuation", "Digital Auditing and Assurance").
+  - **MTP (3,552):** `part` is the series (S1/S2), not a chapter.
+  - **booklets (2,347), QP/SA (1,381), IBS (764):** no structural chapter.
+- **Citation density** (items whose text cites a section, Ind AS, AS, SA, SQC or rule): case_scenario 43%, IBS 47%, MTP 36%, RTP 29%, study material 49%, QP/SA 33%. Citations alone cannot carry the non-study-material items. The lexical step and its acceptance rule decide coverage.
+- **Free evaluation labels:** study-material items (chapter known from `part`) and RTP items with a topic are silver labels for the lexical step. They are biased, because study-material text is the concept text itself. Golden labels for the other families must be built (contract 6).
+- **Reference documents:**
+  - section-wise weightage "Final" (27 pages) and "Skill wise weightage" (1 page)
+  - syllabus files: P1–P4 and P6, with P5 in two parts (GST; Customs & FTP)
+  - statutory updates: P4 Nov 2024 and Sep 2025; P5 Nov 2024 and Nov 2026
+  - judicial updates: P4 Nov 2024 and Nov 2026
+  - 17 applicability notices (which editions and amendments apply per attempt)
+- **Corrigenda:** 8 MTP corrigenda. There are no study-material corrigenda for the current editions yet.
+
+## Scope
+**In:**
+- **Concept trees:** P1–P5 from their editions. P2 uses the 2026-05 edition until 2027-05 appears (D3). P6 as decided in D1.
+- **Tagging:** every published item; case scenarios and their children per D5.
+- **Citation dictionary:** mined from the study material.
+- **Weightages:** from the section-weightage document.
+- **Outdated labelling:** per D6.
+- **Linking:** corrigenda and statutory/judicial updates to concepts.
+- **Measurement:** metrics against golden labels.
+- **Leftovers:** untagged items go on the needs-attention list.
+- **Haiku audit:** a 10% sample of the automatic tags.
+
+**Not in B3:**
+- the study domain and the API (B4)
+- the UI, including the manual-pick screen (F1)
+- plans and schedules
+- embeddings (a later option, only if the leftover queue stays large)
+- any LLM tagging
+- re-extraction work, except a fix that blocks tagging
+
+## Contracts (frozen in L0, after the spikes)
+1. **Concept tree (`castudy/concepts/models.py`, Pydantic, frozen):** `ConceptNode(edition, paper, kind module|chapter|unit|topic, path, title, ordinal, document sha256, page_start, page_end, children)`.
+   - **Path:** built from the paper and printed numbering (`P1/M1/C3/U1/T2`), never from database ids.
+   - **Stable identity:** upsert on (edition, path), so concept ids survive rebuilds (B4 marks and plans will point at them). Vanished concepts are reported, never deleted silently while tags or logs point at them.
+   - **Titles** are normalised: NFKC, mojibake ("â€“") repaired, numbering stripped into `ordinal`.
+2. **Tree builder:** a pure function `(edition documents, pages) -> ConceptTree` per paper. No database, network or clock, as for extractors. The sources (contents pages, headings, `part`) are chosen by S1/S2.
+3. **Citation keys (`castudy/concepts/citations.py`):** one normaliser, shared by the miner and the tagger. It turns a reference into a typed key: `IT:194J`, `GST:16`, `CUS:28`, `INDAS:115`, `AS:19`, `SA:700`, `SQC:1`, `RULE:…`. The act is inferred from the paper and the context words.
+   - `citation_rule(edition, pattern=key, concept)` holds keys that resolve to one chapter.
+   - Ambiguous keys (cited in several chapters) are kept with their candidates and used only as tie-breakers.
+4. **Tagger:** a pure function `(item, tree, rules, lexical index) -> list[Tag(concept, method source|citation|lexical, score, evidence)]`.
+   - The cascade runs in order. The lexical step is accepted only when it agrees with source/citation or beats the runner-up by a margin set in S4.
+   - **Chapter level is required;** unit and topic are best effort with their own acceptance (D2).
+   - An item may carry several tags, with one primary (D5).
+   - `manual` tags are never overwritten.
+5. **Metrics (`castudy/concepts/metrics.py`):** precision and coverage per family, method and level against the golden labels, plus the leftover count per family. Printed by `caf2 tag`, stored in the run's `ingest_run.report`, and compared with the previous run.
+6. **Golden labels:**
+   - **Committed:** `tests/golden_labels/<family>.json`, each entry being (document sha256, item path) → expected chapter path(s), plus an optional unit/topic path and a one-line reason. This holds ids and paths only, no item text; chapter titles stay out too, since the paths resolve them.
+   - **Size:** about 400 items, stratified (≥ 50 per family, every paper), built at development time by checking each item's text against the chapter list.
+   - **Use:** regression tests, like the B2 golden set, never weakened to make a change pass.
+7. **Migration `0004_concepts`** (columns proposed, frozen in L0):
+   - `concept`: `kind`, `source` (contents|heading|syllabus|manual), `weightage_low`/`weightage_high` if the weightage document gives ranges
+   - `item_concept`: `primary`, `evidence` JSONB, `tagger_version`
+   - `citation_rule`: `kind`, `paper`, `ambiguous` candidates
+   - `corrigendum`: an optional `item_id` (corrigenda that touch one question)
+   - `tests/test_schema.py` keeps models and migrations identical.
+8. **CLI (offline):**
+   - `caf2 concepts [--paper N] [--edition E] [--force]`
+   - `caf2 tag [--family …] [--force]` (runs the cascade and prints the metrics)
+   - `caf2 golden-labels check`
+   - `caf2 attention` gains the leftover queue
+   - `caf2 status` gains concepts per paper and kind, plus tag coverage per family and method
+9. **Idempotency:** each item's tag signature is (tree version, rules version, tagger version, item text sha). A rerun changes 0 tags. A changed tree re-tags only its paper.
+
+## Spikes (before approval; all offline, no ICAI traffic)
+| # | Question | Method | Decides |
+|---|---|---|---|
+| S1 | Can headings give the unit/topic levels? | On 2 chapters per paper, list heading candidates from B2's `classify` rules (size, bold, numbering) and compare them with the renders. | Heading rules per paper; how deep the tree can go reliably. |
+| S2 | Do the chapter files carry a contents page with titles and page numbers? | Find and parse the contents/"chapter overview" pages in 2 chapters per paper, and in the module initial pages (`part` = IP). | The tree source: contents page first, headings as the check, or the reverse. |
+| S3 | How far do citations go? | Mine keys from P1 (Ind AS), P3 (SA/SQC), P4 (IT sections), P5 (GST/Customs sections) headings and text. Measure keys per chapter, the share that are unambiguous, and how many of 200 random non-study-material items resolve to one chapter. | The key types, the ambiguity rule and the expected citation coverage. |
+| S4 | Lexical baseline | BM25 at chapter level (concept text = the chapter's page text). Top-1 accuracy and the top-1/top-2 margin on study-material items (labels free) and the 264 topic-tagged RTP items. Test the `rank-bm25` package against a small hand implementation. | The margin rule, the index granularity and the dependency. |
+| S5 | Weightage document | Parse "Final" (27 pages): sections and ranges per paper, then map them to chapters. | The weightage contract (ranges vs points) and the mapping rule. |
+| S6 | Outdated signal | Read the applicability notices and statutory updates. For 3 amended provisions, find the items that cite them and the attempts those items come from. | The deterministic outdated rule (D6), or deferring it. |
+| S7 | P6 | Read the P6 syllabus and the IBS digest's chapter references; check how P6 case studies cite P1–P5 topics. | D1. |
+| S8 | Speed | Time the tree build for one paper and tagging for one family; extrapolate. | `--jobs`, and whether the lexical index needs caching. |
+
+Raw spike evidence goes to `data/spikes/b3/` (ignored). Results update this plan before approval.
+
+## Lanes (after the contracts land, in parallel worktrees)
+| Lane | Owns | Delivers |
+|---|---|---|
+| **L0 (integrator, first, serial)** | `castudy/concepts/{models,citations,metrics}.py`, migration `0004`, CLI skeleton, golden-label loader, a fixture tree | Contracts 1–9; a small hand-made fixture tree that B and C code against. |
+| **A: concept trees** (one sub-lane per paper, P1–P5, plus P6 per D1) | `castudy/concepts/papers/pN.py` and each paper's golden tree | The tree per paper. A golden tree (≥ 1 full chapter per paper, checked against the renders) is committed as paths, ordinals and page spans; titles stay local. |
+| **B: citations + weightage** | `castudy/concepts/{mine,weightage}.py` | Citation rules mined per paper with ambiguity marked; weightages on chapters. |
+| **C: tagging engine + metrics** | `castudy/concepts/{tagger,lexical}.py` | The cascade, the lexical index and the acceptance rules, coded against the fixture tree until A lands, plus the metrics report. |
+| **D: golden labels** (data lane; starts when the chapter list is frozen) | `tests/golden_labels/` | About 400 stratified labels (contract 6). Each label is checked against the item text and the chapter list. Unsure items get a reason, not a guess. |
+
+**Model allocation** (least privilege, per the global agent rules):
+- **L0 and integration:** the main session.
+- **Lanes A–C:** Sonnet, coding against the frozen contracts.
+- **Lane D:** Sonnet, labelling against a written guideline.
+- **Haiku:** spike data collection (contents-page inventories, citation counts), audits and fixture checks.
+- **Opus:** no subagent is planned. Use it only if a lane hits a design problem the plan does not cover.
+
+**Integration (integrator):**
+1. Merge L0 → A → B → C → D, with full checks after each merge.
+2. Full `caf2 concepts` and `caf2 tag`, timed.
+3. Outdated labelling and corrigenda/update linking, serially after the merges.
+4. **Haiku audit:** a seeded 10% sample of the automatic tags on non-study-material items. Each auditor sees the item text, the assigned chapter path and title, and the next two candidates, and judges per tag. The integrator resolves every disagreement: a fix, a new golden label, or an explained exception.
+5. Record the leftover queue per family and fix the systematic causes.
+6. Rerun to prove idempotency, stable concept ids and preserved manual tags.
+
+## Uncertainty register
+| # | Unknown | Risk | Resolution | Fallback | Owner decision? |
+|---|---|---|---|---|---|
+| U1 | Tree source: contents pages or headings | Wrong or shallow tree | S1, S2 | Chapter level from `part` plus first-page titles; units/topics later | No |
+| U2 | Heading rules differ per paper | A paper's tree fails | S1; one sub-lane per paper with a golden tree | That paper stays at chapter + unit level | No |
+| U3 | Citation coverage and ambiguity | Low precision from shared sections | S3; ambiguous keys only break ties | Lexical carries more, with a stricter margin | No |
+| U4 | Lexical precision on exam-style items (shorter and more applied than study material) | Wrong tags published | S4 margin rule; golden labels per family; Haiku audit | A stricter margin, so more go to the leftover queue | No |
+| U5 | Leftover queue size | Too much manual tagging | Measured on every run | Unit-level abstention; a local embedding model later (design doc) | Only if it is large |
+| U6 | P6 has no study material | No tree, or wrong tags for 764 IBS and 200 P6 items | S7 | D1 | **Yes (D1)** |
+| U7 | P2 edition is 2026-05 | A tree to rebuild when 2027-05 arrives | Stable paths; re-tag on rebuild | Report vanished concepts | **Yes (D3)** |
+| U8 | Outdated is hard to decide deterministically | False "outdated" labels, or none | S6 | Defer outdated to a later stage | **Yes (D6)** |
+| U9 | Golden labels need judgement | A biased evaluation | A written guideline, a stratified sample, reasons on unsure labels, and a Haiku cross-check of a subset | Owner spot-check | **Yes (D4)** |
+| U10 | Concept ids across rebuilds | Broken B4 marks and plans | Upsert on (edition, path); a test proves ids survive a rebuild | Report vanished concepts | No |
+| U11 | B2 gaps: study-material solutions running into theory (~3%), page-layer limits | Noisy lexical text | Tag on question text first and weight the answer text lower; study-material items are tagged by source anyway | — | No |
+
+## Owner decisions needed (proposed; decide before approval)
+- **D1, P6 tree.** P6 has no study material.
+  - **(a) Recommended:** tag P6 and IBS items to P1–P5 concepts (they are multidisciplinary), and give P6 a thin tree from its syllabus (Strategic Management) for its own topics.
+  - (b) Build a P6 tree from the syllabus only.
+  - (c) P6 items are not tagged in B3.
+- **D2, tagging depth.** Chapter is required. Unit/topic are added only when they pass their own acceptance rule. Recommended; the alternative is chapter only.
+- **D3, P2 edition.** Build P2 from the 2026-05 edition now. Rebuild and re-tag when the May 2027 edition appears; ids are kept where paths are unchanged. Recommended.
+- **D4, golden labels.** About 400 labels built at development time against a written guideline (Sonnet), with a Haiku cross-check on a subset and an optional owner spot-check of about 30. Recommended. The alternative is more labels, or an owner-built subset.
+- **D5, several tags per item.** Allow several tags with one primary (case scenarios and P6 span chapters). Children inherit their case's tags unless they get their own. Recommended.
+- **D6, outdated rule.** Flag an item only on deterministic evidence: it cites a provision that a statutory update or applicability notice lists as amended after the item's attempt. Otherwise leave it unflagged. Recommended, subject to S6. The alternative is to defer outdated labelling.
+
+## Exit criteria
+1. ruff, strict mypy and pytest are green, locally and in CI. Migration `0004` passes the model/migration parity test.
+2. **Trees:** every in-scope paper has a tree. The golden trees (≥ 1 full chapter per paper) match exactly: paths, order and page spans. Every chapter file in scope maps to a chapter node, with 0 unexplained.
+3. **Tagging:** every published item has a chapter-level tag or is on the leftover queue with a reason. Precision and coverage against the golden labels are reported per family and method. Targets are set after S4: proposed chapter-level precision ≥ 0.95 for automatic tags. The leftover queue size is recorded per family.
+4. **Audit:** the Haiku 10% sample of automatic tags is done, and every disagreement is resolved.
+5. **Weightage:** chapters carry the weightages from the section-weightage document, and the sum per paper reconciles with it.
+6. **Outdated and links:** the D6 rule is applied, with counts recorded and a sample checked. Corrigenda and updates are linked.
+7. **Speed:** a full `caf2 concepts` + `caf2 tag` is timed, and the whole ingest (fetch excluded) stays under 1 hour.
+8. **Idempotent:** a rerun changes 0 tags and 0 concepts, concept ids are stable, and manual tags are preserved.
+9. The B3 retro is written.
+
+## Carry-ins from B2
+- **Known gaps:** the ~3% study-material solution overrun; 3 published MCQs with option leaks (two QP/SA, one MTP); page-layer limits (fractions, footnotes, table headers). None blocks tagging; the retro lists them.
+- **Contract requests:** a paper level for model test paper compilations (2 units on attention, untagged until itemised); a TYU prefix and section-qualified TYK labels. Not B3 work unless the owner moves them in.
+- **Audit tooling:** reuse `scripts/b2_audit.py`'s seeded sampling pattern, keep the audited set on re-sampling, and raise the packet's 4-page cap.
+- **Housekeeping:** the B2 lane worktrees under `/Users/rva/Projects/ca-study-2-wt/` are merged and await the owner's OK to delete.
+
+## Rough size (an estimate, to be replaced by S8)
+- L0: half a day.
+- Lanes A–D in parallel: about a day.
+- Integration, audit and leftover triage: half a day to a day.
