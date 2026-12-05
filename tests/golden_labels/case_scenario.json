@@ -15,20 +15,19 @@
       "document": "c735d778f273b656e8e70229e0f7e12330e8b3ef108814a8f4874ab620fc68f8",
       "item": "CS 17/MCQ 2",
       "chapters": [
-        "P3/M1/C4",
-        "P3/M1/C5"
+        "P3/M1/C2"
       ],
       "unit": null,
-      "reason": "service organisation report requirement, SA 402"
+      "reason": "service organisation report requirement, SA 402; B3 blind adjudication: tagger"
     },
     {
       "document": "c735d778f273b656e8e70229e0f7e12330e8b3ef108814a8f4874ab620fc68f8",
       "item": "CS 27/MCQ 2",
       "chapters": [
-        "P3/M2/C8"
+        "P3/M2/C14"
       ],
       "unit": null,
-      "reason": "NPA classification of guaranteed advances"
+      "reason": "NPA classification of guaranteed advances; B3 blind adjudication: tagger"
     },
     {
       "document": "c735d778f273b656e8e70229e0f7e12330e8b3ef108814a8f4874ab620fc68f8",
@@ -88,10 +87,11 @@
       "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
       "item": "CS 10/MCQ 2",
       "chapters": [
-        "P5/M2/C7"
+        "P5/M2/C7",
+        "P5/M1/C3"
       ],
       "unit": null,
-      "reason": "ITC on hotel stay in another state"
+      "reason": "ITC on hotel stay in another state; B3 blind adjudication: both"
     },
     {
       "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
@@ -143,10 +143,10 @@
       "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
       "item": "CS 34/MCQ 3",
       "chapters": [
-        "P5/M2/C11"
+        "P5/M1/C2"
       ],
       "unit": null,
-      "reason": "composition levy liability"
+      "reason": "composition levy liability; B3 blind adjudication: tagger"
     },
     {
       "document": "d40b7c5166fac14d31df0eea22ce6086069d8dbc00d067c84154dea04bae37fa",
@@ -309,10 +309,10 @@
       "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
       "item": "CS 7/MCQ 3",
       "chapters": [
-        "P3/M2/C8"
+        "P3/M2/C14"
       ],
       "unit": null,
-      "reason": "bank audit of NPA sale to reconstruction company"
+      "reason": "bank audit of NPA sale to reconstruction company; B3 blind adjudication: tagger"
     },
     {
       "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
@@ -336,10 +336,10 @@
       "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
       "item": "CS 9/MCQ 1",
       "chapters": [
-        "P3/M1/C7"
+        "P3/M1/C2"
       ],
       "unit": null,
-      "reason": "joint auditors differing opinions, reporting"
+      "reason": "joint auditors differing opinions, reporting; B3 blind adjudication: tagger"
     },
     {
       "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
@@ -363,10 +363,10 @@
       "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
       "item": "CS 27/MCQ 3",
       "chapters": [
-        "P3/M2/C8"
+        "P3/M2/C14"
       ],
       "unit": null,
-      "reason": "concurrent auditor scope on advances"
+      "reason": "concurrent auditor scope on advances; B3 blind adjudication: tagger"
     },
     {
       "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
@@ -381,20 +381,19 @@
       "document": "e0024a00e8e94ddfe13b29c10b5076dbeaf09323b7d040850c51f04ffffc52d2",
       "item": "CS 31/MCQ 2",
       "chapters": [
-        "P3/M2/C8"
+        "P3/M2/C14"
       ],
       "unit": null,
-      "reason": "NPA classification of guaranteed advances"
+      "reason": "NPA classification of guaranteed advances; B3 blind adjudication: tagger"
     },
     {
       "document": "9311f68cee39387409a0554519f9b37405c1772c271a4605e19fc366af00c335",
       "item": "CS 6/MCQ 5",
       "chapters": [
-        "P4/M3/C18",
-        "P4/M3/C15"
+        "P4/M3/C19"
       ],
       "unit": null,
-      "reason": "penalty for under-reported income"
+      "reason": "penalty for under-reported income; B3 blind adjudication: tagger"
     },
     {
       "document": "9311f68cee39387409a0554519f9b37405c1772c271a4605e19fc366af00c335",

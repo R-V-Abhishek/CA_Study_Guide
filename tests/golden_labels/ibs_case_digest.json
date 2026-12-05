@@ -216,20 +216,19 @@
       "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
       "item": "CS 41/MCQ 5",
       "chapters": [
-        "P5/M4/C1"
+        "P5/M4/C4"
       ],
       "unit": null,
-      "reason": "date for determining customs duty rate"
+      "reason": "date for determining customs duty rate; B3 blind adjudication: tagger"
     },
     {
       "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",
       "item": "CS 42/MCQ 2",
       "chapters": [
-        "P4/M3/C18",
-        "P4/M3/C15"
+        "P4/M3/C19"
       ],
       "unit": null,
-      "reason": "penalty on misreported income at reassessment"
+      "reason": "penalty on misreported income at reassessment; B3 blind adjudication: tagger"
     },
     {
       "document": "685f681eaaa8dc878f3a0246c53eba540e26865972868f88c7b59aebcd9ba269",

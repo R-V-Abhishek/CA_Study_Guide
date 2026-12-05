@@ -96,10 +96,10 @@
       "document": "e25ea558cafbbd09872a28a039d8e3c21e0c9dcd33ccb3cd7a7a769453e79357",
       "item": "CS 1/MCQ 3",
       "chapters": [
-        "P2/C3"
+        "P2/C1"
       ],
       "unit": null,
-      "reason": "limiting factors in capital rationing"
+      "reason": "limiting factors in capital rationing; B3 blind adjudication: tagger"
     },
     {
       "document": "e25ea558cafbbd09872a28a039d8e3c21e0c9dcd33ccb3cd7a7a769453e79357",
@@ -177,10 +177,10 @@
       "document": "9b3451cc40dfaa5a7f458b6c3e8d94572942b50f96fd9269e8c6f1da4743b7ec",
       "item": "CS II/MCQ 11",
       "chapters": [
-        "P3/M2/C8"
+        "P3/M2/C14"
       ],
       "unit": null,
-      "reason": "drawing power from bank stock statement"
+      "reason": "drawing power from bank stock statement; B3 blind adjudication: tagger"
     },
     {
       "document": "9b3451cc40dfaa5a7f458b6c3e8d94572942b50f96fd9269e8c6f1da4743b7ec",
@@ -322,10 +322,11 @@
       "document": "2abba2c81613084abb99c58861716a361c2b1bb05662c4ba80e3b189a2c314ce",
       "item": "MCQ 14",
       "chapters": [
-        "P4/M1/C5"
+        "P4/M1/C5",
+        "P4/M3/C17"
       ],
       "unit": null,
-      "reason": "stamp duty value difference on land purchase"
+      "reason": "stamp duty value difference on land purchase; cross-check: DRC route also tested"
     },
     {
       "document": "2abba2c81613084abb99c58861716a361c2b1bb05662c4ba80e3b189a2c314ce",
@@ -341,10 +342,10 @@
       "item": "Q1",
       "chapters": [
         "P4/M1/C3",
-        "P4/M1/C4"
+        "P4/M2/C9"
       ],
       "unit": null,
-      "reason": "firm-to-company conversion and business computation"
+      "reason": "firm-to-company conversion and business computation; B3 blind adjudication: both"
     },
     {
       "document": "765a4b010a82bfd2515f133f1379a175097e5f2fc72e3c5baf4adbf9c17d035c",
@@ -413,10 +414,10 @@
       "document": "c53a6b9d65d9889697c3f76d025f64a11bd2f0e2841fd47e39f744de75943638",
       "item": "Q2/(c)",
       "chapters": [
-        "P2/C3"
+        "P2/C9"
       ],
       "unit": null,
-      "reason": "real options versus financial options"
+      "reason": "real options versus financial options; B3 blind adjudication: tagger"
     },
     {
       "document": "0fc0785a6e50be342be3b3d5a32b0f87f1e35587de77152d7c8973ff547d8a99",

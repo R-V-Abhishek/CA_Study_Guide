@@ -231,10 +231,10 @@
    "item": "Q17/(ii)",
    "chapters": [
     "P5/M3/C14",
-    "P5/M2/C7"
+    "P5/M3/C15"
    ],
    "unit": null,
-   "reason": "merchant exporter concessional rate credit and refund"
+   "reason": "merchant exporter concessional rate credit and refund; B3 blind adjudication: both"
   },
   {
    "document": "dddd1db2a13c3d124c6108b258d7b60a359dca315b743c9aaf70a46b7e09246f",
@@ -285,10 +285,10 @@
    "document": "7e5f0f0f81eab5c3bd71f98a2c90481f306c9587f1fa10dcad2c2ddf45d60f38",
    "item": "CS II/MCQ 12",
    "chapters": [
-    "P5/M4/C1"
+    "P5/M4/C5"
    ],
    "unit": null,
-   "reason": "baggage duty exemption for returning resident"
+   "reason": "baggage duty exemption for returning resident; B3 blind adjudication: tagger"
   },
   {
    "document": "7caf811d2549564b9defeb2c3388a18bf68a17519e5c719f830880c28aad6c2e",
@@ -382,10 +382,10 @@
    "document": "14a6dae3e6ac3400bea29092a256b833f0141ed5d34deb94a12983c5f7f34821",
    "item": "MCQ 8",
    "chapters": [
-    "P3/M1/C5"
+    "P3/M2/C12"
    ],
    "unit": null,
-   "reason": "stock count using drones or sensors"
+   "reason": "stock count using drones or sensors; B3 blind adjudication: tagger"
   },
   {
    "document": "90bf26280c69dfcb3b355a965d7f3888b20db5afc5536f74ef2953a2ebaf96cb",
@@ -418,10 +418,11 @@
    "document": "8091d3c3f7e52a928e6067c47da1b860509b94373594bd163785537dc9aa16d9",
    "item": "CS I/MCQ 3",
    "chapters": [
+    "P4/M4/C21",
     "P4/M1/C1"
    ],
    "unit": null,
-   "reason": "residential status and tax liability of foreign citizen"
+   "reason": "residential status and tax liability of foreign citizen; cross-check: non-resident fixed base taxation"
   },
   {
    "document": "8091d3c3f7e52a928e6067c47da1b860509b94373594bd163785537dc9aa16d9",
@@ -510,10 +511,10 @@
    "item": "CS 1/MCQ 2",
    "chapters": [
     "P3/M1/C7",
-    "P3/M2/C12"
+    "P3/M3/C16"
    ],
    "unit": null,
-   "reason": "audit trail not maintained for full year"
+   "reason": "audit trail not maintained for full year; B3 blind adjudication: both"
   },
   {
    "document": "d95e93ad7e4e5038e16e93e3e413c59145031ec1c7d5362407c7f14be43c6ca3",
@@ -546,10 +547,10 @@
    "document": "0f46d5622766c0ba6fa06bacb199cc0e51b938a0c32a83c2799fa0075ffbfcdc",
    "item": "Q18/(b)",
    "chapters": [
-    "P3/M3/C19"
+    "P3/M3/C17"
    ],
    "unit": null,
-   "reason": "credit appraisal by CA versus non-CA"
+   "reason": "credit appraisal by CA versus non-CA; B3 blind adjudication: tagger"
   },
   {
    "document": "89746e5164975c3f359f569febfbf79b203940bf9c69126a26b2e93f529ee6e8",
