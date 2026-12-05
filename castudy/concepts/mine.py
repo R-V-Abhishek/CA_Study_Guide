@@ -23,7 +23,12 @@ P6_STATUTE_PATH = "P6/C1"
 
 def _keys(text: str, paper: int) -> set[str]:
     # P4 text is the May 2027 edition, written on the Income-tax Act, 2025.
-    return {k for k in citation_keys(text, paper=paper, it_act="2025") if not k.startswith("ACT:")}
+    # 1961-Act keys never resolve (S3): the new edition mentions them only in transition text.
+    return {
+        k
+        for k in citation_keys(text, paper=paper, it_act="2025")
+        if not k.startswith(("ACT:", "IT1961:", "ITR1961:"))
+    }
 
 
 def _paper(chapters: Sequence[str]) -> int | None:

@@ -18,6 +18,8 @@ FILE_MAP = {
     P1_C2: "P1/M1/C2",
     P4_C1: "P4/M1/C1",
     P4_C2: "P4/M1/C2",
+    P1_PRACTICE: "practice: M1",  # map_files also yields non-path entries
+    "0" * 64: "not content: initial pages",
 }
 INVENTORIES = "Net realisable value of inventories, cost formulas FIFO weighted average cost."
 LEASES = "Lessee lease liability, right-of-use asset, lease payments and sale and leaseback."
@@ -188,7 +190,7 @@ def test_case_gets_union_of_children_and_orphans_inherit() -> None:
     orphan = results[14]
     assert {t.path for t in orphan.tags} == {"P1/M1/C1", "P1/M1/C2"}
     assert all(t.evidence == {"inherited_from": 10} for t in orphan.tags)
-    assert orphan.primary() and orphan.primary().path == "P1/M1/C1"  # type: ignore[union-attr]
+    assert orphan.primary() is None and orphan.leftover  # inherited tags are never primary
     assert results[13].primary().path.startswith("P1/M1/C2")  # type: ignore[union-attr]
 
 
@@ -231,4 +233,4 @@ def test_fingerprint_tracks_trees_rules_and_version() -> None:
     assert make(rules=RULES[:-1]).fingerprint(6) != base.fingerprint(6)
     assert make(margin=0.2).fingerprint(1) != base.fingerprint(1)
     assert base.fingerprint(None) == base.fingerprint(6)
-    assert TAGGER_VERSION == "1"
+    assert TAGGER_VERSION == "2"

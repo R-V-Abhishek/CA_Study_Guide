@@ -181,6 +181,8 @@ def upsert_tree(session: Session, tree: ConceptTree, document_ids: Mapping[str, 
     ids: dict[str, int] = {}
     now = datetime.now(UTC)
     for node, parent in wanted:
+        # Paper roots share parent NULL: their ordinal is the paper number (unique per edition).
+        ordinal = node.paper if node.kind == "paper" else node.ordinal
         values: dict[str, Any] = {
             "parent_id": ids[parent] if parent else None,
             "depth": node.path.count("/"),
@@ -194,18 +196,18 @@ def upsert_tree(session: Session, tree: ConceptTree, document_ids: Mapping[str, 
         }
         found = existing.get(node.path)
         if found is None:
-            row = Concept(edition=tree.edition, path=node.path, ordinal=node.ordinal, **values)
+            row = Concept(edition=tree.edition, path=node.path, ordinal=ordinal, **values)
             session.add(row)
             session.flush()
             stats.inserted += 1
         else:
             row = found
-            changed = original[node.path] != node.ordinal or any(
+            changed = original[node.path] != ordinal or any(
                 getattr(row, key) != value for key, value in values.items()
             )
             for key, value in values.items():
                 setattr(row, key, value)
-            row.ordinal = node.ordinal
+            row.ordinal = ordinal
             if changed:
                 row.updated_at = now
                 stats.updated += 1

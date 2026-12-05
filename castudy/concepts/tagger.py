@@ -20,7 +20,8 @@ Rules as built (S3, S4, D2, D5):
 * leftover: a reason such as `lexical margin 0.04 < 0.10: P1/M1/C3 vs P1/M1/C5`.
 * case scenarios (D5): children are tagged from their own text; the case is tagged with the
   union of its children's chapters (primary: the most frequent, ties by path) plus its own
-  cascade result; a child without a tag inherits the case's tags.
+  cascade result; a child without a tag of its own carries the case's tags as non-primary
+  tags and stays on the leftover queue.
 * P6 statute rules (`ACT:*` keys with a `paper=6` rule) add a non-primary tag to P6 items.
 """
 
@@ -48,7 +49,7 @@ from castudy.concepts.models import (
     paper_of,
 )
 
-TAGGER_VERSION = "1"
+TAGGER_VERSION = "2"
 DEFAULT_MARGIN = 0.10  # S4; calibrated on the golden labels at integration
 
 _WEIGHT = {"defining": 2, "dominant": 1}
@@ -154,7 +155,9 @@ class Tagger:
             if len(papers) > 1 or r.paper in (None, paper)
         ]
         mapped = sorted(
-            (sha, path) for sha, path in self.file_map.items() if paper_of(path) in papers
+            (sha, path)
+            for sha, path in self.file_map.items()
+            if not PATH_RE.match(path) or paper_of(path) in papers  # "practice: M1" etc. too
         )
         return fingerprint(
             TAGGER_VERSION,
@@ -197,12 +200,17 @@ class Tagger:
             final[case_id] = case_result
             for kid in kids:
                 if own[kid.item_id].primary() is None and case_result.primary() is not None:
+                    # D5: the child carries its case's tags, but never as its primary: in
+                    # B3 integration inherited primaries were right on 8 of 44 golden labels.
                     final[kid.item_id] = TagResult(
                         item_id=kid.item_id,
                         tags=tuple(
-                            tag.model_copy(update={"evidence": {"inherited_from": case_id}})
+                            tag.model_copy(
+                                update={"primary": False, "evidence": {"inherited_from": case_id}}
+                            )
                             for tag in case_result.tags
                         ),
+                        leftover=f"{own[kid.item_id].leftover}; carries case {case_id}'s tags",
                         notes=(f"inherited from case {case_id}",),
                     )
         return [final[item.item_id] for item in items]
