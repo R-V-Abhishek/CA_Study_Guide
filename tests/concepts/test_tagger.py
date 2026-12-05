@@ -176,11 +176,11 @@ def test_rtp_topic_is_support_only() -> None:
 
 def test_case_gets_union_of_children_and_orphans_inherit() -> None:
     items = [
-        item(10, "Case: inventories and leases", paper=6, kind="case_scenario"),
-        item(11, INVENTORIES, paper=6, kind="mcq", parent=10),
-        item(12, INVENTORIES + " weighted average", paper=6, kind="mcq", parent=10),
-        item(13, LEASES, paper=6, kind="mcq", parent=10),
-        item(14, "zzzzqq xxyyzz", paper=6, kind="mcq", parent=10),
+        item(10, "Case: inventories and leases", paper=1, kind="case_scenario"),
+        item(11, INVENTORIES, paper=1, kind="mcq", parent=10),
+        item(12, INVENTORIES + " weighted average", paper=1, kind="mcq", parent=10),
+        item(13, LEASES, paper=1, kind="mcq", parent=10),
+        item(14, "zzzzqq xxyyzz", paper=1, kind="mcq", parent=10),
     ]
     results = {r.item_id: r for r in make().tag_all(items)}
     case = results[10]
@@ -195,7 +195,8 @@ def test_case_gets_union_of_children_and_orphans_inherit() -> None:
 
 
 def test_p6_statute_tag_is_never_primary() -> None:
-    result = tag_one(make(), item(1, f"Under the Companies Act, 2013: {INVENTORIES}", paper=6))
+    text = f"Under the Companies Act, 2013 and Ind AS 2: {INVENTORIES}"
+    result = tag_one(make(), item(1, text, paper=6))
     by_path = {t.path: t for t in result.tags}
     assert by_path["P6/C1"].primary is False
     assert result.primary() and result.primary().path.startswith("P1/")  # type: ignore[union-attr]
@@ -233,4 +234,11 @@ def test_fingerprint_tracks_trees_rules_and_version() -> None:
     assert make(rules=RULES[:-1]).fingerprint(6) != base.fingerprint(6)
     assert make(margin=0.2).fingerprint(1) != base.fingerprint(1)
     assert base.fingerprint(None) == base.fingerprint(6)
-    assert TAGGER_VERSION == "2"
+    assert TAGGER_VERSION == "3"
+
+
+def test_p6_items_never_tag_lexically() -> None:
+    assert tag_one(make(), item(1, INVENTORIES)).primary() is not None
+    result = tag_one(make(), item(1, INVENTORIES, paper=6))
+    assert result.primary() is None
+    assert result.leftover.startswith("P6 item: lexical never tags alone; best P1/M1/C1")

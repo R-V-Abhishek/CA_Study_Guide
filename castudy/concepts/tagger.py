@@ -14,9 +14,11 @@ Rules as built (S3, S4, D2, D5):
 * lexical: BM25 over 2-page passages (P6 and paperless items search P1-P5); a chapter scores as
   its best passage. The top chapter is accepted when its relative margin over the runner-up
   `(s1 - s2) / s1 >= margin`, or it is a citation vote/candidate, or the RTP printed topic
-  (`meta["topic"]`) matches its title (topic alone never tags). D2: below the chapter the
-  tagger descends one level at a time (unit, then topic) only while the best group's margin
-  over the second group inside the current node also passes `margin`.
+  (`meta["topic"]`) matches its title (topic alone never tags). Items searched on the union
+  index (P6, paperless) never take a lexical tag: they stay leftover with the best guess in the
+  reason (golden lexical precision on P6/IBS items was 0.63; owner decision 2026-12-05).
+  D2: below the chapter the tagger descends one level at a time (unit, then topic) only while
+  the best group's margin over the second group inside the current node also passes `margin`.
 * leftover: a reason such as `lexical margin 0.04 < 0.10: P1/M1/C3 vs P1/M1/C5`.
 * case scenarios (D5): children are tagged from their own text; the case is tagged with the
   union of its children's chapters (primary: the most frequent, ties by path) plus its own
@@ -49,8 +51,10 @@ from castudy.concepts.models import (
     paper_of,
 )
 
-TAGGER_VERSION = "2"
-DEFAULT_MARGIN = 0.10  # S4; calibrated on the golden labels at integration
+TAGGER_VERSION = "3"
+# S4 margin. Integration (U4/U5, owner 2026-12-05): no margin reaches 0.95 on the golden labels;
+# 0.10 is kept for P1-P5 items and P6 items never tag lexically (see `_cascade`).
+DEFAULT_MARGIN = 0.10
 
 _WEIGHT = {"defining": 2, "dominant": 1}
 _STANDARD = re.compile(r"INDIAN ACCOUNTING STANDARD\s*(\d+)", re.I)
@@ -266,8 +270,13 @@ class Tagger:
             tags.append(cited)
         else:
             lexical, reason = self._lexical(item, text, votes)
-            if lexical is not None:
+            if lexical is not None and paper is not None and 1 <= paper <= 5:
                 tags.append(lexical)
+            elif lexical is not None:  # U6 fallback: the P1-P5 union index cannot see P6 chapters
+                reason = (
+                    f"P6 item: lexical never tags alone; best {lexical.path} "
+                    f"margin {lexical.score:.2f}"
+                )
         if not tags:
             return TagResult(item.item_id, leftover=reason)
 
