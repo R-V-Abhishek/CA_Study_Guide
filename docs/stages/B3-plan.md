@@ -173,12 +173,11 @@ Raw spike evidence goes to `data/spikes/b3/` (ignored). Results update this plan
 ## Owner decisions
 All six were decided by the owner on 2026-12-05.
 - **D1, P6 tree: decided, option (a).** P6 and IBS items are tagged to P1–P5 concepts, because they are multidisciplinary. P6 also gets a thin tree from its syllabus (Strategic Management) for its own topics. S7 sets the details.
+- **D2, tagging depth: decided.** Chapter is required. Unit/topic are added only when they pass their own acceptance rule.
 - **D3, P2 edition: decided.** Build P2 from the 2026-05 edition now. Rebuild and re-tag when the May 2027 edition appears; ids are kept where paths are unchanged.
 - **D4, golden labels: decided.** About 400 labels, built at development time against a written guideline (Sonnet), with a Haiku cross-check on a subset. No owner spot-check.
-- **D6, outdated rule: decided.** Flag an item only on deterministic evidence: it cites a provision that a statutory update or applicability notice lists as amended after the item's attempt. Otherwise leave it unflagged. S6 fixes the exact evidence.
-
-- **D2, tagging depth: decided.** Chapter is required. Unit/topic are added only when they pass their own acceptance rule.
 - **D5, several tags per item: decided.** Allow several tags with one primary (case scenarios and P6 span chapters). Children inherit their case's tags unless they get their own.
+- **D6, outdated rule: decided.** Flag an item only on deterministic evidence: it cites a provision that a statutory update or applicability notice lists as amended after the item's attempt. Otherwise leave it unflagged. S6 fixes the exact evidence.
 
 ## Exit criteria
 1. ruff, strict mypy and pytest are green, locally and in CI. Migration `0004` passes the model/migration parity test.
