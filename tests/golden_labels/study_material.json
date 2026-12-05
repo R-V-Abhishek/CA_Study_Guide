@@ -1,0 +1,547 @@
+{
+ "family": "study_material",
+ "guideline": "docs/stages/B3-labelling.md",
+ "labels": [
+  {
+   "document": "4472f51d48bdbb9d263fb8949fa96310a8c7c3b2edd71acff8ead32af1360850",
+   "item": "ILL 2",
+   "chapters": [
+    "P4/M3/C13"
+   ],
+   "unit": null,
+   "reason": "TDS on provident fund withdrawal"
+  },
+  {
+   "document": "e0f4069cba545d55978794d59c486a0967fab6c000784b6f835f20ec767bdb0b",
+   "item": "ILL 26",
+   "chapters": [
+    "P3/M3/C19"
+   ],
+   "unit": null,
+   "reason": "misconduct from false disclosure in practice certificate"
+  },
+  {
+   "document": "c6e88634c0aafa0bc9d61c081f93fcdaa40ff735f7b30758b61fb3882c9ff1fb",
+   "item": "ILL 6",
+   "chapters": [
+    "P1/M2/C5"
+   ],
+   "unit": "P1/M2/C5/U8",
+   "reason": "identified asset in lease contract"
+  },
+  {
+   "document": "c6e88634c0aafa0bc9d61c081f93fcdaa40ff735f7b30758b61fb3882c9ff1fb",
+   "item": "ILL 24",
+   "chapters": [
+    "P1/M2/C5"
+   ],
+   "unit": "P1/M2/C5/U8",
+   "reason": "lease versus service components, variable payments"
+  },
+  {
+   "document": "0dc13decc56ff39f2818c5781ddc49ee9dded07a6325df465f34d2d08d84678c",
+   "item": "TYK 14",
+   "chapters": [
+    "P3/M1/C7"
+   ],
+   "unit": null,
+   "reason": "drafting opinion paragraph in auditor's report"
+  },
+  {
+   "document": "5fd57d2abf4d8db72777aede7226b3c55c7659b886760484fde0c653127b0fa0",
+   "item": "ILL 34",
+   "chapters": [
+    "P1/M5/C12"
+   ],
+   "unit": null,
+   "reason": "common control combination, restating comparatives"
+  },
+  {
+   "document": "b153a63f551981023f347217665948d86da76a6ee548c19eb73187f627665324",
+   "item": "TYK 31",
+   "chapters": [
+    "P2/C6"
+   ],
+   "unit": null,
+   "reason": "CAPM expected return of portfolio"
+  },
+  {
+   "document": "b153a63f551981023f347217665948d86da76a6ee548c19eb73187f627665324",
+   "item": "TYK 37",
+   "chapters": [
+    "P2/C6"
+   ],
+   "unit": null,
+   "reason": "portfolio beta and residual variance"
+  },
+  {
+   "document": "8b7acb2c65fdad93225c849115f16d72b1511b1dd89f142a107a87d9e1f2b164",
+   "item": "ILL 11",
+   "chapters": [
+    "P4/M2/C10"
+   ],
+   "unit": null,
+   "reason": "charitable trust running business activity"
+  },
+  {
+   "document": "59f05bad2c68bdfdd85aa43e91bdcbe415334bc620aa9ae54684d034d469c2f8",
+   "item": "ILL 6",
+   "chapters": [
+    "P5/M4/C4"
+   ],
+   "unit": null,
+   "reason": "assessable value of imported goods"
+  },
+  {
+   "document": "eb6236145363ff725494185b902dfffd381f37c8bdb4afe433deee0229f2ff11",
+   "item": "TYK 19",
+   "chapters": [
+    "P1/M2/C5"
+   ],
+   "unit": "P1/M2/C5/U3",
+   "reason": "capitalisation of borrowing costs on loan"
+  },
+  {
+   "document": "eb6236145363ff725494185b902dfffd381f37c8bdb4afe433deee0229f2ff11",
+   "item": "TYK 29",
+   "chapters": [
+    "P1/M2/C5"
+   ],
+   "unit": "P1/M2/C5/U4",
+   "reason": "impairment loss allocation across CGU assets"
+  },
+  {
+   "document": "eb6236145363ff725494185b902dfffd381f37c8bdb4afe433deee0229f2ff11",
+   "item": "TYK 45",
+   "chapters": [
+    "P1/M2/C5"
+   ],
+   "unit": "P1/M2/C5/U5",
+   "reason": "intangible asset recognition for developed games"
+  },
+  {
+   "document": "eb6236145363ff725494185b902dfffd381f37c8bdb4afe433deee0229f2ff11",
+   "item": "TYK 62",
+   "chapters": [
+    "P1/M2/C5"
+   ],
+   "unit": "P1/M2/C5/U8",
+   "reason": "whether contract contains a lease"
+  },
+  {
+   "document": "9ff47a7499769ce26e7e8578b482ac3464f4a8c6241958f3758218c2a7709511",
+   "item": "TYK 25",
+   "chapters": [
+    "P3/M2/C14"
+   ],
+   "unit": "P3/M2/C14/U1",
+   "reason": "bank audit, property acquired against defaulted loan"
+  },
+  {
+   "document": "34b580d81d8633cbe82059509a529d2dff915ff0b18590b463371aeab97c550a",
+   "item": "TYK 5",
+   "chapters": [
+    "P5/M3/C14",
+    "P5/M2/C7"
+   ],
+   "unit": null,
+   "reason": "ITC on zero rated exempt supplies"
+  },
+  {
+   "document": "45489a73f628e98a593947258fb193fb36e67cb8487a6e88ffde3f0689cb0d45",
+   "item": "TYK 9",
+   "chapters": [
+    "P2/C9"
+   ],
+   "unit": null,
+   "reason": "hedging portfolio with index futures"
+  },
+  {
+   "document": "45489a73f628e98a593947258fb193fb36e67cb8487a6e88ffde3f0689cb0d45",
+   "item": "TYK 27",
+   "chapters": [
+    "P2/C9"
+   ],
+   "unit": null,
+   "reason": "binomial option pricing"
+  },
+  {
+   "document": "2c5193dc6a005496946b51a7a721a9c2fee82b01df2a54287ca6f73c3cf470eb",
+   "item": "TYK 8",
+   "chapters": [
+    "P5/M2/C11"
+   ],
+   "unit": null,
+   "reason": "GST TDS by government deductors"
+  },
+  {
+   "document": "a35a1edb8e65281c71484f3af71e76ade3402d244fd4e61ca8dec7e329a709c2",
+   "item": "ILL 5",
+   "chapters": [
+    "P4/M1/C1"
+   ],
+   "unit": null,
+   "reason": "tax computation under default regime, surcharge"
+  },
+  {
+   "document": "a35a1edb8e65281c71484f3af71e76ade3402d244fd4e61ca8dec7e329a709c2",
+   "item": "ILL 9",
+   "chapters": [
+    "P4/M1/C1"
+   ],
+   "unit": null,
+   "reason": "tax computation under default regime rebate"
+  },
+  {
+   "document": "d5a8249a8d69deb8bee759b608af9295b026de2f88fa67af346f92d27efb5c19",
+   "item": "TYK 29",
+   "chapters": [
+    "P2/C5"
+   ],
+   "unit": null,
+   "reason": "bond duration and immunisation"
+  },
+  {
+   "document": "3adfc37c4a2c367d5cc1ea543953f7961149d4b9b8e2bbe5fb55942824a61455",
+   "item": "ILL 14",
+   "chapters": [
+    "P1/M1/C3"
+   ],
+   "unit": "P1/M1/C3/U1",
+   "reason": "current versus non-current liability classification"
+  },
+  {
+   "document": "26b16b9e7dfb94ed433629e426430fd6f9bdd6f85f0394673b3a4eced2c08d5a",
+   "item": "TYK 21",
+   "chapters": [
+    "P1/M3/C7"
+   ],
+   "unit": "P1/M3/C7/U2",
+   "reason": "foreign currency advance consideration"
+  },
+  {
+   "document": "45df540c5e68069c589ad771147b9af0a58a14247dfbe118026988ac461fe4c7",
+   "item": "ILL 5",
+   "chapters": [
+    "P1/M4/C11"
+   ],
+   "unit": "P1/M4/C11/U2",
+   "reason": "business model classification of loans"
+  },
+  {
+   "document": "45df540c5e68069c589ad771147b9af0a58a14247dfbe118026988ac461fe4c7",
+   "item": "ILL 29",
+   "chapters": [
+    "P1/M4/C11"
+   ],
+   "unit": "P1/M4/C11/U2",
+   "reason": "trade creditors measurement at amortised cost"
+  },
+  {
+   "document": "442c5b9d51576f6053d1a3775b8899d41a3556bc1398047c1f3189fdad5b5548",
+   "item": "TYK 4",
+   "chapters": [
+    "P2/C13"
+   ],
+   "unit": null,
+   "reason": "business valuation by earnings"
+  },
+  {
+   "document": "442c5b9d51576f6053d1a3775b8899d41a3556bc1398047c1f3189fdad5b5548",
+   "item": "TYK 14",
+   "chapters": [
+    "P2/C13"
+   ],
+   "unit": null,
+   "reason": "capital structure and WACC"
+  },
+  {
+   "document": "bf5b085dd5c344559ce3db34d3925f2982b7c1022dff82e58b7fefe5129c44ea",
+   "item": "TYK 5",
+   "chapters": [
+    "P5/M4/C1"
+   ],
+   "unit": null,
+   "reason": "pilfered versus lost goods duty remission"
+  },
+  {
+   "document": "bf5b085dd5c344559ce3db34d3925f2982b7c1022dff82e58b7fefe5129c44ea",
+   "item": "TYK 11",
+   "chapters": [
+    "P5/M4/C1"
+   ],
+   "unit": null,
+   "reason": "customs territorial waters versus customs waters"
+  },
+  {
+   "document": "0b3505dd451c11741f269d25351027599a5bdc2e86da8ad47c8f228323a9a16b",
+   "item": "TYK 39",
+   "chapters": [
+    "P1/M1/C4"
+   ],
+   "unit": "P1/M1/C4/U3",
+   "reason": "earnings-based valuation of unquoted shares"
+  },
+  {
+   "document": "dde647d40a8bff5fb53726f5e86a3e33e54b5a70392ab3d55a1b4dfa4249653c",
+   "item": "TYK 8",
+   "chapters": [
+    "P5/M1/C5"
+   ],
+   "unit": null,
+   "reason": "time of supply of services"
+  },
+  {
+   "document": "8177a60e2210704adb3fc4ef85b924f489d99e9bb9886ba0c803a4d5153b1995",
+   "item": "ILL 16",
+   "chapters": [
+    "P1/M5/C14"
+   ],
+   "unit": null,
+   "reason": "opening balance sheet on first-time adoption"
+  },
+  {
+   "document": "86ca6e3734d758bef2f910b3d2768a2c1febf74424734cc1f9d57e9877bbe508",
+   "item": "ILL 2",
+   "chapters": [
+    "P4/M1/C5"
+   ],
+   "unit": null,
+   "reason": "deemed dividend on loan to shareholder"
+  },
+  {
+   "document": "25faabbb129a13148190d591578d47a1a378ba63942fbda2b1d8e78d77b5a690",
+   "item": "TYK 8",
+   "chapters": [
+    "P4/M3/C14"
+   ],
+   "unit": null,
+   "reason": "application of seized assets after search"
+  },
+  {
+   "document": "8a1598256042664f8fe67b5974b950fbeb0bcf1b9a02b99dc44e7803c1342a97",
+   "item": "TYK 8",
+   "chapters": [
+    "P4/M3/C16"
+   ],
+   "unit": null,
+   "reason": "appellate authority's power to enhance assessment"
+  },
+  {
+   "document": "d4b7fdce3668d2596c6e658142445d8f3bb40e8593e5b7e211bd34e3f234da03",
+   "item": "TYK 4",
+   "chapters": [
+    "P5/M4/C8"
+   ],
+   "unit": null,
+   "reason": "advance authorisation versus DFIA"
+  },
+  {
+   "document": "214c5477692ff615348ff9627efe46c71fb7f036398d5907f2d9963038145ced",
+   "item": "ILL 4",
+   "chapters": [
+    "P1/M4/C10"
+   ],
+   "unit": "P1/M4/C10/U3",
+   "reason": "share issued for goods purchase"
+  },
+  {
+   "document": "d9236b11223120193cb93f04bada44900a9953c7610007c774cb471482f58010",
+   "item": "TYK 1",
+   "chapters": [
+    "P1/M2/C5"
+   ],
+   "unit": "P1/M2/C5/U2",
+   "reason": "PPE revaluation versus investment property classification"
+  },
+  {
+   "document": "0d198a6cc4688794f12769c04d9cae1f3cf24e95db237352b63ad9ea278472ca",
+   "item": "Q2",
+   "chapters": [
+    "P3/M2/C10"
+   ],
+   "unit": null,
+   "reason": "review engagement, suspected material misstatement"
+  },
+  {
+   "document": "0d198a6cc4688794f12769c04d9cae1f3cf24e95db237352b63ad9ea278472ca",
+   "item": "TYK 3",
+   "chapters": [
+    "P3/M2/C10"
+   ],
+   "unit": null,
+   "reason": "date of review report"
+  },
+  {
+   "document": "672f38568172d6fff2657da094cc653abee11d2d3ab88c887a9f541885c84722",
+   "item": "ILL 13",
+   "chapters": [
+    "P1/M5/C13"
+   ],
+   "unit": "P1/M5/C13/U3",
+   "reason": "control through potential voting rights"
+  },
+  {
+   "document": "66b2faae03e9fafb6dee2a2b3b3d26be6b8778a39b4fffabdc38661a78c1d404",
+   "item": "TYK 5",
+   "chapters": [
+    "P5/M3/C19"
+   ],
+   "unit": null,
+   "reason": "modes of tax recovery"
+  },
+  {
+   "document": "5a5d0aa11d7bc6962f5cdee7472b4d8936093c0afe12ec07e510491e82d51a51",
+   "item": "Q5",
+   "chapters": [
+    "P3/M1/C5"
+   ],
+   "unit": null,
+   "reason": "unreliable external confirmation responses"
+  },
+  {
+   "document": "8eda179d3b3da5e5a83da57bee0f820dc7541b27c44cbe21400b97dceb2b09cd",
+   "item": "TYK 14",
+   "chapters": [
+    "P3/M3/C16"
+   ],
+   "unit": null,
+   "reason": "using internal auditor's direct assistance"
+  },
+  {
+   "document": "082bc0f207bf0a60ea8a7a1e54e2730f249ac3ccf36b637aaac97af978f3245e",
+   "item": "Q3",
+   "chapters": [
+    "P3/M1/C1"
+   ],
+   "unit": null,
+   "reason": "client acceptance integrity concerns"
+  },
+  {
+   "document": "f1b3de883c12e77b893b3273c68befdce80e500ffddedc200c692a90b790818a",
+   "item": "TYK 7",
+   "chapters": [
+    "P3/M2/C13"
+   ],
+   "unit": null,
+   "reason": "group audit, component auditor involvement"
+  },
+  {
+   "document": "1d6db2c49af273ffdc26b3cf45ec86e3edbc6d2518046bfdd6bfe8bce1371bca",
+   "item": "CS 2/MCQ 5",
+   "chapters": [
+    "P3/M1/C6"
+   ],
+   "unit": null,
+   "reason": "going concern assumption"
+  },
+  {
+   "document": "790f9803d6d9578b5aa4d2e739427570a44efd8f5982c5f5e6736f08534515aa",
+   "item": "TYK 12",
+   "chapters": [
+    "P3/M3/C18"
+   ],
+   "unit": null,
+   "reason": "ESG related disclosure and greenwashing"
+  },
+  {
+   "document": "790f9803d6d9578b5aa4d2e739427570a44efd8f5982c5f5e6736f08534515aa",
+   "item": "TYK 16",
+   "chapters": [
+    "P3/M3/C18"
+   ],
+   "unit": null,
+   "reason": "ESG assurance, emissions and waste"
+  },
+  {
+   "document": "f748015413d35f7f8dabcb32da2e78b9f194a3f6855610620e0ca025b52a643c",
+   "item": "ILL 3",
+   "chapters": [
+    "P1/M2/C5"
+   ],
+   "unit": "P1/M2/C5/U1",
+   "reason": "inventory cost, abnormal production shortfall"
+  },
+  {
+   "document": "89c6bbfdf35f14493555dc598b0c5349d25b31a9b4a9ce522535908e4c53ed0a",
+   "item": "TYK 1",
+   "chapters": [
+    "P2/C4"
+   ],
+   "unit": null,
+   "reason": "efficient market theory"
+  },
+  {
+   "document": "1c2c0a5116accdd624f29cb04a9981ef4ce53fb8c225f3ab589bcfc6e628ace1",
+   "item": "ILL 7",
+   "chapters": [
+    "P1/M3/C8"
+   ],
+   "unit": "P1/M3/C8/U3",
+   "reason": "aggregating operating segments"
+  },
+  {
+   "document": "56f1156cd126e2fc2c8c47eef2dfc0f7748782a41b638575dd8dca6f2b0bbeee",
+   "item": "ILL 14",
+   "chapters": [
+    "P1/M4/C11"
+   ],
+   "unit": "P1/M4/C11/U3",
+   "reason": "convertible debentures, equity versus liability"
+  },
+  {
+   "document": "56f1156cd126e2fc2c8c47eef2dfc0f7748782a41b638575dd8dca6f2b0bbeee",
+   "item": "ILL 31",
+   "chapters": [
+    "P1/M4/C11"
+   ],
+   "unit": "P1/M4/C11/U3",
+   "reason": "issuer-option convertible instrument classification"
+  },
+  {
+   "document": "e0fbc32bf79cc03a20849b69f885d1f5a174c0035eca32d257be328c1597eadc",
+   "item": "ILL 12C",
+   "chapters": [
+    "P1/M4/C11"
+   ],
+   "unit": "P1/M4/C11/U5",
+   "reason": "factoring with recourse derecognition entry"
+  },
+  {
+   "document": "e0fbc32bf79cc03a20849b69f885d1f5a174c0035eca32d257be328c1597eadc",
+   "item": "ILL 13",
+   "chapters": [
+    "P1/M4/C11"
+   ],
+   "unit": "P1/M4/C11/U5",
+   "reason": "renegotiated borrowings modification gain or loss"
+  },
+  {
+   "document": "6d7e9479033531cf07bcde7b13c0c2cb69c85976cc3838e42e8cfb363be6be1e",
+   "item": "ILL 7",
+   "chapters": [
+    "P1/M5/C13"
+   ],
+   "unit": "P1/M5/C13/U5",
+   "reason": "joint control with chairman casting vote"
+  },
+  {
+   "document": "c0c7a03d4ebc084a2bd3be05ae0e001cb70f7d6c9f0e82cfadd3e9b0ce909c71",
+   "item": "ILL 2",
+   "chapters": [
+    "P1/M4/C10"
+   ],
+   "unit": "P1/M4/C10/U2",
+   "reason": "government grant for research"
+  },
+  {
+   "document": "0c4d3e93f82de2baf64423a243e2fb8dead42babceb7a4cf2bfd2d5535b22e87",
+   "item": "TYK 3",
+   "chapters": [
+    "P4/M4/C23"
+   ],
+   "unit": null,
+   "reason": "powers of Board for Advance Rulings"
+  }
+ ]
+}
