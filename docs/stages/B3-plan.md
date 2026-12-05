@@ -1,6 +1,6 @@
 # B3 — Concept tree and tagging: detailed stage plan
 
-Status: **draft, 2026-12-05.** Written from the [B2 retro](B2-retro.md) and an offline inventory (below). Next: run spikes S1–S8, update this plan with the results, get the owner's decisions on D1–D6, then get approval of the whole plan. Building starts only after that.
+Status: **draft, 2026-12-05.** Written from the [B2 retro](B2-retro.md) and an offline inventory (below). The owner decided D1–D6 on 2026-12-05. Next: run spikes S1–S8, update this plan with the results (S6 and S7 refine D6 and D1), then get approval of the whole plan. Building starts only after that.
 
 Inputs:
 - [B2 retro](B2-retro.md): 12,010 published items with source pages, plus the known gaps
@@ -66,11 +66,11 @@ No LLM produces a concept, a tag or a label in the pipeline.
 
 ## Scope
 **In:**
-- **Concept trees:** P1–P5 from their editions. P2 uses the 2026-05 edition until 2027-05 appears (D3). P6 as decided in D1.
+- **Concept trees:** P1–P5 from their editions. P2 uses the 2026-05 edition until 2027-05 appears (D3). P6 gets a thin tree from its syllabus, and its items are tagged to P1–P5 concepts (D1).
 - **Tagging:** every published item; case scenarios and their children per D5.
 - **Citation dictionary:** mined from the study material.
 - **Weightages:** from the section-weightage document.
-- **Outdated labelling:** per D6.
+- **Outdated labelling:** only on deterministic evidence (D6).
 - **Linking:** corrigenda and statutory/judicial updates to concepts.
 - **Measurement:** metrics against golden labels.
 - **Leftovers:** untagged items go on the needs-attention list.
@@ -95,7 +95,7 @@ No LLM produces a concept, a tag or a label in the pipeline.
    - Ambiguous keys (cited in several chapters) are kept with their candidates and used only as tie-breakers.
 4. **Tagger:** a pure function `(item, tree, rules, lexical index) -> list[Tag(concept, method source|citation|lexical, score, evidence)]`.
    - The cascade runs in order. The lexical step is accepted only when it agrees with source/citation or beats the runner-up by a margin set in S4.
-   - **Chapter level is required;** unit and topic are best effort with their own acceptance (D2).
+   - **Chapter level is required;** unit and topic are best effort with their own acceptance (D2, decided).
    - An item may carry several tags, with one primary (D5).
    - `manual` tags are never overwritten.
 5. **Metrics (`castudy/concepts/metrics.py`):** precision and coverage per family, method and level against the golden labels, plus the leftover count per family. Printed by `caf2 tag`, stored in the run's `ingest_run.report`, and compared with the previous run.
@@ -125,8 +125,8 @@ No LLM produces a concept, a tag or a label in the pipeline.
 | S3 | How far do citations go? | Mine keys from P1 (Ind AS), P3 (SA/SQC), P4 (IT sections), P5 (GST/Customs sections) headings and text. Measure keys per chapter, the share that are unambiguous, and how many of 200 random non-study-material items resolve to one chapter. | The key types, the ambiguity rule and the expected citation coverage. |
 | S4 | Lexical baseline | BM25 at chapter level (concept text = the chapter's page text). Top-1 accuracy and the top-1/top-2 margin on study-material items (labels free) and the 264 topic-tagged RTP items. Test the `rank-bm25` package against a small hand implementation. | The margin rule, the index granularity and the dependency. |
 | S5 | Weightage document | Parse "Final" (27 pages): sections and ranges per paper, then map them to chapters. | The weightage contract (ranges vs points) and the mapping rule. |
-| S6 | Outdated signal | Read the applicability notices and statutory updates. For 3 amended provisions, find the items that cite them and the attempts those items come from. | The deterministic outdated rule (D6), or deferring it. |
-| S7 | P6 | Read the P6 syllabus and the IBS digest's chapter references; check how P6 case studies cite P1–P5 topics. | D1. |
+| S6 | Outdated signal | Read the applicability notices and statutory updates. For 3 amended provisions, find the items that cite them and the attempts those items come from. | The exact evidence the D6 rule uses (which documents, how amended provisions are listed). |
+| S7 | P6 | Read the P6 syllabus and the IBS digest's chapter references; check how P6 case studies cite P1–P5 topics. | The shape of the thin P6 tree and the rules for tagging P6 items to P1–P5 (D1). |
 | S8 | Speed | Time the tree build for one paper and tagging for one family; extrapolate. | `--jobs`, and whether the lexical index needs caching. |
 
 Raw spike evidence goes to `data/spikes/b3/` (ignored). Results update this plan before approval.
@@ -135,7 +135,7 @@ Raw spike evidence goes to `data/spikes/b3/` (ignored). Results update this plan
 | Lane | Owns | Delivers |
 |---|---|---|
 | **L0 (integrator, first, serial)** | `castudy/concepts/{models,citations,metrics}.py`, migration `0004`, CLI skeleton, golden-label loader, a fixture tree | Contracts 1–9; a small hand-made fixture tree that B and C code against. |
-| **A: concept trees** (one sub-lane per paper, P1–P5, plus P6 per D1) | `castudy/concepts/papers/pN.py` and each paper's golden tree | The tree per paper. A golden tree (≥ 1 full chapter per paper, checked against the renders) is committed as paths, ordinals and page spans; titles stay local. |
+| **A: concept trees** (one sub-lane per paper, P1–P5, plus the thin P6 syllabus tree, D1) | `castudy/concepts/papers/pN.py` and each paper's golden tree | The tree per paper. A golden tree (≥ 1 full chapter per paper, checked against the renders) is committed as paths, ordinals and page spans; titles stay local. |
 | **B: citations + weightage** | `castudy/concepts/{mine,weightage}.py` | Citation rules mined per paper with ambiguity marked; weightages on chapters. |
 | **C: tagging engine + metrics** | `castudy/concepts/{tagger,lexical}.py` | The cascade, the lexical index and the acceptance rules, coded against the fixture tree until A lands, plus the metrics report. |
 | **D: golden labels** (data lane; starts when the chapter list is frozen) | `tests/golden_labels/` | About 400 stratified labels (contract 6). Each label is checked against the item text and the chapter list. Unsure items get a reason, not a guess. |
@@ -163,23 +163,22 @@ Raw spike evidence goes to `data/spikes/b3/` (ignored). Results update this plan
 | U3 | Citation coverage and ambiguity | Low precision from shared sections | S3; ambiguous keys only break ties | Lexical carries more, with a stricter margin | No |
 | U4 | Lexical precision on exam-style items (shorter and more applied than study material) | Wrong tags published | S4 margin rule; golden labels per family; Haiku audit | A stricter margin, so more go to the leftover queue | No |
 | U5 | Leftover queue size | Too much manual tagging | Measured on every run | Unit-level abstention; a local embedding model later (design doc) | Only if it is large |
-| U6 | P6 has no study material | No tree, or wrong tags for 764 IBS and 200 P6 items | S7 | D1 | **Yes (D1)** |
-| U7 | P2 edition is 2026-05 | A tree to rebuild when 2027-05 arrives | Stable paths; re-tag on rebuild | Report vanished concepts | **Yes (D3)** |
-| U8 | Outdated is hard to decide deterministically | False "outdated" labels, or none | S6 | Defer outdated to a later stage | **Yes (D6)** |
-| U9 | Golden labels need judgement | A biased evaluation | A written guideline, a stratified sample, reasons on unsure labels, and a Haiku cross-check of a subset | Owner spot-check | **Yes (D4)** |
+| U6 | P6 has no study material | No tree, or wrong tags for 764 IBS and 200 P6 items | D1: thin syllabus tree; P6 and IBS items tagged to P1–P5 concepts; S7 sets the details | P6 items stay on the leftover queue | Decided (D1, 2026-12-05) |
+| U7 | P2 edition is 2026-05 | A tree to rebuild when 2027-05 arrives | D3: build from 2026-05 now; stable paths; re-tag on rebuild | Report vanished concepts | Decided (D3, 2026-12-05) |
+| U8 | Outdated is hard to decide deterministically | False "outdated" labels, or none | D6: flag only on deterministic evidence; S6 fixes the evidence | Leave unflagged when evidence is missing | Decided (D6, 2026-12-05) |
+| U9 | Golden labels need judgement | A biased evaluation | D4: a written guideline, a stratified sample, reasons on unsure labels, and a Haiku cross-check of a subset | A larger sample for a family where the cross-check disagrees | Decided (D4, 2026-12-05) |
 | U10 | Concept ids across rebuilds | Broken B4 marks and plans | Upsert on (edition, path); a test proves ids survive a rebuild | Report vanished concepts | No |
 | U11 | B2 gaps: study-material solutions running into theory (~3%), page-layer limits | Noisy lexical text | Tag on question text first and weight the answer text lower; study-material items are tagged by source anyway | — | No |
 
-## Owner decisions needed (proposed; decide before approval)
-- **D1, P6 tree.** P6 has no study material.
-  - **(a) Recommended:** tag P6 and IBS items to P1–P5 concepts (they are multidisciplinary), and give P6 a thin tree from its syllabus (Strategic Management) for its own topics.
-  - (b) Build a P6 tree from the syllabus only.
-  - (c) P6 items are not tagged in B3.
-- **D2, tagging depth.** Chapter is required. Unit/topic are added only when they pass their own acceptance rule. Recommended; the alternative is chapter only.
-- **D3, P2 edition.** Build P2 from the 2026-05 edition now. Rebuild and re-tag when the May 2027 edition appears; ids are kept where paths are unchanged. Recommended.
-- **D4, golden labels.** About 400 labels built at development time against a written guideline (Sonnet), with a Haiku cross-check on a subset and an optional owner spot-check of about 30. Recommended. The alternative is more labels, or an owner-built subset.
-- **D5, several tags per item.** Allow several tags with one primary (case scenarios and P6 span chapters). Children inherit their case's tags unless they get their own. Recommended.
-- **D6, outdated rule.** Flag an item only on deterministic evidence: it cites a provision that a statutory update or applicability notice lists as amended after the item's attempt. Otherwise leave it unflagged. Recommended, subject to S6. The alternative is to defer outdated labelling.
+## Owner decisions
+All six were decided by the owner on 2026-12-05.
+- **D1, P6 tree: decided, option (a).** P6 and IBS items are tagged to P1–P5 concepts, because they are multidisciplinary. P6 also gets a thin tree from its syllabus (Strategic Management) for its own topics. S7 sets the details.
+- **D3, P2 edition: decided.** Build P2 from the 2026-05 edition now. Rebuild and re-tag when the May 2027 edition appears; ids are kept where paths are unchanged.
+- **D4, golden labels: decided.** About 400 labels, built at development time against a written guideline (Sonnet), with a Haiku cross-check on a subset. No owner spot-check.
+- **D6, outdated rule: decided.** Flag an item only on deterministic evidence: it cites a provision that a statutory update or applicability notice lists as amended after the item's attempt. Otherwise leave it unflagged. S6 fixes the exact evidence.
+
+- **D2, tagging depth: decided.** Chapter is required. Unit/topic are added only when they pass their own acceptance rule.
+- **D5, several tags per item: decided.** Allow several tags with one primary (case scenarios and P6 span chapters). Children inherit their case's tags unless they get their own.
 
 ## Exit criteria
 1. ruff, strict mypy and pytest are green, locally and in CI. Migration `0004` passes the model/migration parity test.
