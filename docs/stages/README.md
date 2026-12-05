@@ -9,7 +9,7 @@ The design is in [../2.0-plan.md](../2.0-plan.md). The protocol every stage foll
 | B1 Acquisition | [B1-plan](B1-plan.md) | [B1-retro](B1-retro.md) | done 2026-12-02; 384 files fetched; +176 MTP files (May 2024 – Nov 2026, 14 series) on 2026-12-04 |
 | B2 Extraction and verification | [B2-plan](B2-plan.md) | [B2-retro](B2-retro.md) | done 2026-12-04; 12,085 items (12,010 published, 75 attention) from 560 documents; Haiku 10% audit resolved |
 | B3 Concept tree and tagging | [B3-plan](B3-plan.md) | [B3-retro](B3-retro.md) | done 2026-12-05; 1,502 concepts, 12,010 items: 9,589 tagged (golden precision 0.896, audited 0.871), 2,421 leftover; owner chose P6 citation-only (U5); CI green on `v2` |
-| B4 Study domain and API | — | — | not started |
+| B4 Study domain and API | [B4-plan](B4-plan.md) | — | plan drafted 2026-12-05; spikes S1–S4 done; owner decisions O1–O5 and approval next |
 | F0 Shell / F1 Library and practice / F2 Calendar and planner | — | — | after B4 |
 | D1 Cutover | — | — | last |
 
