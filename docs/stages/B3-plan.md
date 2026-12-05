@@ -1,6 +1,6 @@
 # B3 — Concept tree and tagging: detailed stage plan
 
-Status: **approved by the owner, 2026-12-05.** Written from the [B2 retro](B2-retro.md) and an offline inventory (below). The owner decided D1–D6 on 2026-12-05. Spikes S1–S8 ran the same day; their results are in [Spike results](#spike-results-2026-12-05) and override the earlier text where they differ.
+Status: **approved by the owner, 2026-12-05; built and closed 2026-12-05 (see the [B3 retro](B3-retro.md)).** Written from the [B2 retro](B2-retro.md) and an offline inventory (below). The owner decided D1–D6 on 2026-12-05. Spikes S1–S8 ran the same day; their results are in [Spike results](#spike-results-2026-12-05) and override the earlier text where they differ.
 
 Inputs:
 - [B2 retro](B2-retro.md): 12,010 published items with source pages, plus the known gaps
