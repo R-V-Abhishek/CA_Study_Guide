@@ -37,6 +37,8 @@ db_app = typer.Typer(no_args_is_help=True, help="Database schema commands")
 app.add_typer(db_app, name="db")
 golden_app = typer.Typer(no_args_is_help=True, help="Golden-set regression checks")
 app.add_typer(golden_app, name="golden")
+labels_app = typer.Typer(no_args_is_help=True, help="Golden concept labels (B3)")
+app.add_typer(labels_app, name="golden-labels")
 
 
 @app.command()
@@ -151,14 +153,18 @@ def status(
     as_json: Annotated[bool, typer.Option("--json", help="Print JSON instead.")] = False,
 ) -> None:
     """Print the completeness report (database only, no network)."""
+    from castudy.concepts.report import concepts_summary, render_concepts
+
     with _session(get_settings().database_url) as session:
         report = build_report(session)
         extraction = extraction_summary(session)
+        concepts = concepts_summary(session)
     if as_json:
-        data = report.as_json() | {"extraction": extraction.as_json()}
+        data = report.as_json() | {"extraction": extraction.as_json(), "concepts": concepts}
         typer.echo(json.dumps(data, indent=2, ensure_ascii=False))
     else:
-        typer.echo(render_text(report) + render_summary(extraction), nl=False)
+        text = render_text(report) + render_summary(extraction) + render_concepts(concepts)
+        typer.echo(text, nl=False)
 
 
 @app.command("import")
@@ -356,3 +362,98 @@ def preview(
         preview_units(units, _process_config(), jobs=jobs, detail=document is not None, out=out),
         nl=False,
     )
+
+
+@app.command()
+def concepts(
+    paper: Annotated[
+        list[int] | None, typer.Option("--paper", min=1, max=6, help="Only these papers.")
+    ] = None,
+) -> None:
+    """Build the concept trees, citation rules and weightages (offline, idempotent)."""
+    from castudy.concepts.run import PAPERS, run_concepts
+
+    papers = tuple(sorted(set(paper))) if paper else PAPERS
+    trigger = " ".join(["caf2 concepts", *(f"--paper {p}" for p in papers if paper)])
+    with _session(get_settings().database_url) as session:
+        outcome = run_concepts(
+            session,
+            trigger=trigger,
+            papers=papers,
+            progress=lambda message: typer.echo(f"  {message}", err=True),
+        )
+    typer.echo(f"Run {outcome.run_id}: {len(outcome.trees)} trees in {outcome.seconds:.1f}s")
+    for number, tree in sorted(outcome.trees.items()):
+        typer.echo(
+            f"  P{number}: {tree['nodes']}; inserted {tree['inserted']}, updated"
+            f" {tree['updated']}, unchanged {tree['unchanged']}, deleted {len(tree['deleted'])},"  # type: ignore[arg-type]
+            f" kept vanished {len(tree['kept_vanished'])}"  # type: ignore[arg-type]
+        )
+    typer.echo(f"Rules: {outcome.rules}")
+    for line in outcome.unexplained_files:
+        typer.echo(f"  unexplained file: {line}")
+    for line in outcome.weightage_problems:
+        typer.echo(f"  weightage: {line}")
+    typer.echo(f"{len(outcome.warnings)} tree warnings (see the run report)")
+
+
+@app.command()
+def tag(
+    family: Annotated[
+        list[str] | None, typer.Option("--family", help="Only items of this category.")
+    ] = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Rewrite tags even when signatures match.")
+    ] = False,
+) -> None:
+    """Tag every published item through the cascade and report the golden-label metrics."""
+    from castudy.concepts.links import after_tags
+    from castudy.concepts.metrics import render
+    from castudy.concepts.run import run_tag
+
+    families = _check_categories(family)
+    trigger = " ".join(
+        ["caf2 tag", *(f"--family {f}" for f in families or ()), *(["--force"] if force else [])]
+    )
+    with _session(get_settings().database_url) as session:
+        outcome = run_tag(
+            session,
+            trigger=trigger,
+            families=families,
+            force=force,
+            progress=lambda message: typer.echo(f"  {message}", err=True),
+            after_tags=after_tags,
+        )
+    tags = outcome.tags
+    typer.echo(
+        f"Run {outcome.run_id}: {outcome.items} items in {outcome.seconds:.0f}s;"
+        f" {tags['changed']} changed, {tags['unchanged']} unchanged; tagged {tags['tagged']},"
+        f" leftover {tags['leftover']}"
+    )
+    typer.echo(f"Primary methods: {tags['methods']}")
+    for key, value in outcome.extra.items():
+        typer.echo(f"{key}: {value if not isinstance(value, list) else len(value)}")
+    if outcome.scored is not None:
+        typer.echo(render(outcome.scored), nl=False)
+    if outcome.previous:
+        typer.echo(f"  previous run overall: {outcome.previous}")
+
+
+@labels_app.command("check")
+def golden_labels_check() -> None:
+    """Validate the committed golden labels against the stored concept tree."""
+    from sqlalchemy import select
+
+    from castudy.concepts.golden import load_labels, validate
+    from castudy.db.models import Concept
+
+    labels = load_labels()
+    with _session(get_settings().database_url) as session:
+        known = set(session.scalars(select(Concept.path)))
+    problems = validate(labels, known or None)
+    decided = sum(label.decided for label in labels)
+    typer.echo(f"{len(labels)} labels ({decided} decided), {len(problems)} problems")
+    for problem in problems[:50]:
+        typer.echo(f"  {problem}")
+    if problems:
+        raise typer.Exit(1)

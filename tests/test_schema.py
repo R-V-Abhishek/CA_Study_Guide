@@ -72,7 +72,8 @@ def test_document_hash_format(engine: Engine) -> None:
 def _concept(engine: Engine, path: str, ordinal: int, parent_id: int | None = None) -> int:
     return _insert(
         engine, "concept", edition="2027-05", parent_id=parent_id, path=path,
-        depth=path.count("."), ordinal=ordinal, paper=1, title=path,
+        depth=path.count("."), ordinal=ordinal, paper=1, title=path, kind="topic",
+        source="contents",
     )  # fmt: skip
 
 

@@ -217,10 +217,19 @@ class IngestRun(Base):
 # --------------------------------------------------------------------------- content
 
 
-class Concept(Base):
-    """A node of the study-material heading tree (paper > chapter > unit > topic).
+CONCEPT_KINDS = ("paper", "module", "chapter", "unit", "topic")
+CONCEPT_SOURCES = ("part", "contents", "heading", "syllabus", "manual")
+TAG_METHODS = ("source", "citation", "lexical", "manual")
+RULE_KINDS = ("defining", "dominant", "ambiguous")
+LINK_KINDS = ("corrigendum", "statutory_update", "judicial_update")
 
-    `path` is the materialised ancestry ("4.12.3."), so a subtree is a prefix match.
+
+class Concept(Base):
+    """A node of the study-material heading tree (paper > module > chapter > unit > topic).
+
+    `path` is built from printed numbering ("P1/M1/C3/U1/T2", B3 contract 1), so a subtree is
+    a prefix match. `edition` is the exam edition the tree serves ("2027-05"), even where a
+    paper's material is older (P2, decision D3): ids then survive a rebuild from a new edition.
     """
 
     __tablename__ = "concept"
@@ -230,6 +239,11 @@ class Concept(Base):
         CheckConstraint(f"paper {PAPERS}", name="paper_range"),
         CheckConstraint("depth >= 0", name="depth_nonnegative"),
         CheckConstraint("page_start IS NULL OR page_end >= page_start", name="page_span"),
+        CheckConstraint(f"kind {_in(CONCEPT_KINDS)}", name="kind_known"),
+        CheckConstraint(f"source {_in(CONCEPT_SOURCES)}", name="source_known"),
+        CheckConstraint(
+            "weightage_low IS NULL OR weightage_high >= weightage_low", name="weightage_range"
+        ),
         Index(
             "ix_concept_path_prefix", "edition", "path", postgresql_ops={"path": "text_pattern_ops"}
         ),
@@ -249,6 +263,13 @@ class Concept(Base):
     page_start: Mapped[int | None] = mapped_column(Integer)
     page_end: Mapped[int | None] = mapped_column(Integer)
     weightage: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    # B3 (0004_concepts)
+    kind: Mapped[str] = mapped_column(String(16))
+    source: Mapped[str] = mapped_column(String(16))
+    weightage_section: Mapped[str | None] = mapped_column(String(16))
+    weightage_low: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    weightage_high: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    updated_at: Mapped[datetime] = _created()
 
 
 class Item(Base):
@@ -271,6 +292,12 @@ class Item(Base):
             name="published_mcq_complete",
         ),
         CheckConstraint("NOT outdated OR outdated_reason IS NOT NULL", name="outdated_reason"),
+        CheckConstraint(
+            "tag_status IS NULL OR tag_status IN ('tagged', 'leftover')", name="tag_status_known"
+        ),
+        CheckConstraint(
+            "tag_status IS DISTINCT FROM 'leftover' OR tag_note IS NOT NULL", name="leftover_note"
+        ),
     )
 
     id: Mapped[int] = _id()
@@ -301,13 +328,25 @@ class Item(Base):
     outdated: Mapped[bool] = mapped_column(server_default=text("false"))
     outdated_reason: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _created()
+    # B3 (0004_concepts): tagging outcome; leftovers stay published (needs-attention queue)
+    tag_signature: Mapped[str | None] = mapped_column(String(64))
+    tag_status: Mapped[str | None] = mapped_column(String(16))
+    tag_note: Mapped[str | None] = mapped_column(Text)
 
 
 class ItemConcept(Base):
+    """A concept tag on an item. `manual` rows are never overwritten by `caf2 tag`."""
+
     __tablename__ = "item_concept"
     __table_args__ = (
         CheckConstraint(
             "method IN ('source', 'citation', 'lexical', 'manual')", name="method_known"
+        ),
+        Index(
+            "uq_item_concept_one_primary",
+            "item_id",
+            unique=True,
+            postgresql_where=text("is_primary"),
         ),
     )
 
@@ -319,23 +358,48 @@ class ItemConcept(Base):
     )
     method: Mapped[str] = mapped_column(String(16))
     score: Mapped[float | None] = mapped_column(REAL)
+    # B3 (0004_concepts)
+    is_primary: Mapped[bool] = mapped_column(server_default=text("false"))
+    evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    tagger_version: Mapped[str | None] = mapped_column(String(32))
 
 
 class CitationRule(Base):
-    """A reference such as `Section 194J` or `Ind AS 115` that resolves to a concept."""
+    """A typed citation key (`IT2025:393`, `INDAS:115`; B3 contract 3) and where it resolves.
+
+    `defining` and `dominant` rules name one concept; `ambiguous` ones only list candidate
+    paths and break ties.
+    """
 
     __tablename__ = "citation_rule"
-    __table_args__ = (UniqueConstraint("edition", "pattern"),)
+    __table_args__ = (
+        UniqueConstraint("edition", "pattern"),
+        CheckConstraint("kind IN ('defining', 'dominant', 'ambiguous')", name="kind_known"),
+        CheckConstraint("(kind = 'ambiguous') = (concept_id IS NULL)", name="ambiguous_open"),
+    )
 
     id: Mapped[int] = _id()
     edition: Mapped[str] = mapped_column(String(64))
     pattern: Mapped[str] = mapped_column(Text)
-    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"))
+    concept_id: Mapped[int | None] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"))
+    # B3 (0004_concepts)
+    kind: Mapped[str] = mapped_column(String(16))
+    paper: Mapped[int | None] = mapped_column(SmallInteger)
+    candidates: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    mentions: Mapped[int] = mapped_column(Integer, server_default=text("0"))
 
 
 class Corrigendum(Base):
+    """A document that changes or updates content, linked to a concept: corrigenda and
+    statutory/judicial updates (B3). `item_id` is set when it touches exactly one item."""
+
     __tablename__ = "corrigendum"
-    __table_args__ = (UniqueConstraint("document_id", "concept_id"),)
+    __table_args__ = (
+        UniqueConstraint("document_id", "concept_id"),
+        CheckConstraint(
+            "kind IN ('corrigendum', 'statutory_update', 'judicial_update')", name="kind_known"
+        ),
+    )
 
     id: Mapped[int] = _id()
     document_id: Mapped[int] = mapped_column(ForeignKey("document.id", ondelete="RESTRICT"))
@@ -343,6 +407,9 @@ class Corrigendum(Base):
         ForeignKey("concept.id", ondelete="RESTRICT"), index=True
     )
     note: Mapped[str | None] = mapped_column(Text)
+    # B3 (0004_concepts)
+    kind: Mapped[str] = mapped_column(String(32), server_default="corrigendum")
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("item.id", ondelete="CASCADE"))
 
 
 # --------------------------------------------------------------------------- study
