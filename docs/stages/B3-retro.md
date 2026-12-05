@@ -37,7 +37,7 @@
 ## Exit criteria — evidence
 | # | Criterion | Result |
 |---|---|---|
-| 1 | ruff, strict mypy, pytest | Clean. **346 passed**, including the model/migration parity test for `0004`. CI: see the README status line after the push. |
+| 1 | ruff, strict mypy, pytest | Clean. **346 passed**, including the model/migration parity test for `0004`. CI green on `v2` (run 47491188804, 2026-12-05). |
 | 2 | Trees | All six papers have trees: **1,502 concepts** (P1 549, P2 159, P3 173, P4 280, P5 337, P6 4, the thin D1 tree). The golden trees for P1–P5 match exactly (`test_golden_tree`: paths, order and page spans). `test_real_files_have_no_unexplained_file` and the run report show **0 unexplained files**. 32 tree warnings are in the run report: wrong printed labels kept, and headings placed by search. |
 | 3 | Tagging | All 12,010 published items have an outcome: **9,589 tagged** (source 2,723, citation 1,667, lexical 5,199) and **2,421 on the leftover queue**, each with a reason. Golden labels, overall: precision **0.896**, coverage 0.733. The per-family and per-method table is below. **The proposed ≥ 0.95 is not met.** No margin reaches it, and citation-only tagging scores 0.887. The owner chose policy F (U5, 2026-12-05), see Tagging below. |
 | 4 | Audit | Haiku audited **696 automatic tags** (10% of the 6,958 citation and lexical primaries on non-study-material items, seed 2026, stratified by family). It agreed with 574. Two blind Sonnet adjudicators resolved **all 122 disagreements**: tagger wrong 98, tie including the tagger 17, auditor wrong 7. The 98 led to the P6 case fix (tagger v4). On the 681 sampled tags still published, **audited precision is 0.871** (lexical 0.868, citation 0.878). Ledger: `data/audits/b3/resolution.json`, local. |
