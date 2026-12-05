@@ -38,6 +38,20 @@ def test_amended_needs_a_later_update_and_the_heading_key() -> None:
     assert "amended: GST:15" in flags[1]
 
 
+def test_amended_ignores_body_keys_and_wrong_part_keys() -> None:
+    no_heading_key = BLOCK.model_copy(
+        update={"title": "Amendments in the list of notified services", "keys": ("GST:22",)}
+    )
+    customs = BLOCK.model_copy(
+        update={"path": "P5/M4/C3", "title": "Reference of rule 9A added in rule 10(1)"}
+    )
+    items = [
+        _item(1, 5, "registration under section 22 of the CGST Act", "2025-05"),
+        _item(2, 5, "return under rule 10 of the CGST Rules", "2025-05"),
+    ]
+    assert outdated_flags(items, [no_heading_key, customs], {}) == {}
+
+
 def test_repealed_income_tax_act() -> None:
     items = [
         _item(1, 4, "deduction under section 80C", "2026-05"),

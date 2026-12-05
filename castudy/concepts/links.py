@@ -2,9 +2,9 @@
 
 D6 (S6): an item is flagged "may be outdated" only on deterministic evidence:
 
-- `amended`: it cites a key that the heading of a statutory-update amendment block names (the
-  block's body keys when its heading names none), and that update is for a later attempt
-  than the item's.
+- `amended`: it cites a key that the heading of a statutory-update amendment block names, and
+  that update is for a later attempt than the item's. Body keys never count: the audit found
+  half the body-key flags incidental (a section quoted inside an unrelated amendment).
 - `repealed_act`: a P4 or P6 item from an attempt before May 2027 cites an Income-tax Act,
   1961 provision (or names that Act): the May 2027 edition is written on the Income-tax
   Act, 2025, which repealed it.
@@ -53,6 +53,15 @@ def _ibs_editions(session: Session) -> dict[str, str]:
     }
 
 
+def _wrong_part(key: str, path: str | None) -> bool:
+    """A GST-family key under a P5 Customs heading (Part II, module 4) or the reverse: the
+    heading's bare "rule 10" defaulted to the wrong statute."""
+    if path is None or not path.startswith("P5/"):
+        return False
+    customs = path.startswith("P5/M4/")
+    return key.startswith(("GST", "IGST")) == customs
+
+
 def outdated_flags(
     items: Sequence[TagItem], blocks: Sequence[UpdateBlock], ibs: Mapping[str, str]
 ) -> dict[int, str]:
@@ -62,8 +71,12 @@ def outdated_flags(
         if block.kind != "statutory_update":
             continue
         act = item_act(block.attempt, None, block.title)
-        heading = citation_keys(block.title, paper=block.paper, it_act=act)
-        keys = {k for k in (heading or set(block.keys)) if not k.startswith("ACT:")}
+        # D6: only provisions named in the update's own heading; body keys are incidental.
+        keys = {
+            k
+            for k in citation_keys(block.title, paper=block.paper, it_act=act)
+            if not k.startswith("ACT:") and not _wrong_part(k, block.path)
+        }
         if keys:
             by_paper[block.paper].append((frozenset(keys), block))
     flags: dict[int, str] = {}
