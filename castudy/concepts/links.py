@@ -123,18 +123,28 @@ def save_flags(session: Session, flags: Mapping[int, str]) -> dict[str, int]:
     return {"changed": changed}
 
 
-_REFS = re.compile(r"\b(MCQ|Question|Q)\.?\s*(?:No\.?\s*)?(\d{1,3})", re.I)
+_NUM = r"\d{1,3}(?:\s*\([a-z]{1,4}\))?"
+_REFS = re.compile(
+    rf"\b(MCQ|Question|Answer|Q)s?\.?\s*(?:Nos?\.?\s*)?({_NUM}(?:\s*(?:,|&|and)\s*{_NUM})*)", re.I
+)
 
 
 def corrigendum_targets(text: str, numbers: Mapping[int, str]) -> list[int]:
-    """Items of the unit the corrigendum names: `Question No. 2(a)` -> Q2, `MCQ No.10`."""
-    wanted = {("MCQ" if kind.upper() == "MCQ" else "Q", int(n)) for kind, n in _REFS.findall(text)}
-    found = []
+    """Items of the unit the corrigendum names: `Question No. 2(a)` and `Answer 2(a)` -> Q2,
+    `MCQ No.10`, `Question No. 8,9 & 12` -> each; a question number the unit has no Qn for
+    falls back to MCQ n (Division A case-scenario MCQs are "questions" too)."""
+    index: dict[tuple[str, int], list[int]] = defaultdict(list)
     for item_id, chain in numbers.items():
-        last = chain.split("/")[-1]
-        m = re.fullmatch(r"(MCQ|Q)\s*(\d+)(?: alt\d?)?", last)
-        if m and (m.group(1), int(m.group(2))) in wanted:
-            found.append(item_id)
+        m = re.fullmatch(r"(MCQ|Q)\s*(\d+)(?: alt\d?)?", chain.split("/")[-1])
+        if m:
+            index[m.group(1), int(m.group(2))].append(item_id)
+    found: set[int] = set()
+    for kind, refs in _REFS.findall(text):
+        for n in map(int, re.findall(r"(\d{1,3})(?:\s*\([a-z]{1,4}\))?", refs)):
+            if kind.upper() == "MCQ":
+                found.update(index.get(("MCQ", n), []))
+            else:
+                found.update(index.get(("Q", n)) or index.get(("MCQ", n), []))
     return sorted(found)
 
 

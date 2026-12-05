@@ -56,3 +56,7 @@ def test_corrigendum_targets() -> None:
     assert corrigendum_targets("read the date in MCQ No.10.", numbers) == [3]
     assert corrigendum_targets("In MCQ 6, option (c)", numbers) == [4]
     assert corrigendum_targets("answer to Question 11 of the RTP", numbers) == [5]
+    assert corrigendum_targets("refer the modified descriptive Answer 2(a).", numbers) == [1]
+    mtp = {1: "Q1", 2: "CS II/MCQ 8", 3: "CS II/MCQ 9", 4: "CS III/MCQ 12", 5: "MCQ 13"}
+    text = "refer the modified Answers to Question No. 8,9 & 12 of Division-A: Case Scenario"
+    assert corrigendum_targets(text, mtp) == [2, 3, 4]
