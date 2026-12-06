@@ -119,7 +119,13 @@ None to the OpenAPI snapshot (still 1.0.0). These are behaviours the contract le
   - **Themed v1 chapters don't map:** v1 authored 7 P1 chapters of its own ("Ind AS 116: Leases", "Ind AS on Employee Benefits…" and others) and the ICAI study material has no chapter of those names. The owner's 4 used nodes all sit in them. For a fuller mapping, add an Ind AS number match (chapter → v2 unit or topic citing the same standard). P6 is unmapped for the reason found in the S1 spike.
   - The empty note sits on the P1 root under an "Imported from v1 node: Identifying a lease contract" header. The owner can delete it.
   - **To skim:** the 242 fuzzy title matches; one test fixture matched "Lessor" to "Lessee".
-- **Auth0 at D1:** the dev app's only callback is `http://localhost:8000/api/auth/callback`. For production, add `https://<domain>/api/auth/callback` and set `CASTUDY_ENV=production` with https `PUBLIC_BASE_URL` and `OIDC_REDIRECT_URI`. A callback mismatch shows as Auth0's "Callback URL mismatch" page; `GET /api/auth/login` shows the `redirect_uri` being sent.
+- **Production inputs for D1** (read-only on caf-home, 2026-12-06):
+  - **Address:** v1 is served privately at `https://caf-home.tailf901d2.ts.net` (tailnet only, no Funnel). Tailscale Serve proxies `/` to `127.0.0.1:8788`. v2 should take over the same address at cutover. Before then it can run beside v1 on another Serve port, for example `:8443` → `127.0.0.1:8800`.
+  - **Host:** Docker 29.9 and Compose v5.6, 307 GB free disk, 12 GB available memory, 12 CPUs. v1 runs under `caf.service`, in `/opt/caf` and `/srv/caf`, with backup and watch timers.
+  - **Auth0:** the v2 app (`/api/auth/callback`) is separate from v1's (`/auth/callback`), so both can stay registered. Owner step: add `https://caf-home.tailf901d2.ts.net/api/auth/callback`, plus the staging-port URL if used, to the v2 app's Allowed Callback URLs.
+  - **Production env on caf-home**, not on the laptop: `CASTUDY_ENV=production`, `CASTUDY_PUBLIC_BASE_URL=https://caf-home.tailf901d2.ts.net`, `CASTUDY_OIDC_REDIRECT_URI=<that>/api/auth/callback`, and the same issuer, client and allowed emails as dev.
+  - **Serving:** bind v2 to `127.0.0.1` behind Serve, as v1 does (`caf2 serve` defaults to `0.0.0.0` for dev).
+  - **Debugging:** a callback mismatch shows as Auth0's "Callback URL mismatch" page; `GET /api/auth/login` shows the `redirect_uri` being sent.
 - **Planner defaults:** v1's 20 h a week does not fit four passes. F2 should show the overload and unplaced report prominently. The owner sets realistic hours, daily pages or papers.
 - **Mockability:** doc 421's choices or marks, and the suggested-answer attention items, keep 18 papers out of mocks. They practise by document instead.
 - **Small fixes, not blocking:**
