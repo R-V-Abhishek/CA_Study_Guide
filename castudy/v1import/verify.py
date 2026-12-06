@@ -63,7 +63,7 @@ def verify(session: Session, export: V1Export, subject: str | None = None) -> li
         )
         if note.body != expected:
             bad.append(f"note {n.node_id}: body differs")
-        if note.body[-len(n.body) :] != n.body:
+        if not note.body.endswith(n.body):
             bad.append(f"note {n.node_id}: original text not kept verbatim")
         if note.concept_id != rec.concept_id:
             bad.append(f"note {n.node_id}: concept differs from import_record")

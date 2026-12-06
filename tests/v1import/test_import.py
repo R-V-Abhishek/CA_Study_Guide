@@ -224,6 +224,17 @@ def test_verifier_detects_injected_mismatch(
         assert (tmp_path / "again.json").read_text() == out.read_text()
 
 
+def test_verifier_accepts_empty_note(engine: Engine, make_export: Maker, report: Path) -> None:
+    # v1 production holds an empty note on an unmapped node; `body[-0:]` once flagged it
+    def empty(raw: dict[str, Any]) -> None:
+        raw["notes"][2]["body"] = ""
+
+    export = make_export(empty)
+    with Session(engine) as session:
+        import_v1(session, export, report_path=report)
+        assert verify(session, export) == []
+
+
 def test_nodes_used_by_kind_reported(engine: Engine, make_export: Maker, report: Path) -> None:
     with Session(engine) as session:
         summary = import_v1(session, make_export(), report_path=report)
