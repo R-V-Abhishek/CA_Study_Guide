@@ -53,7 +53,7 @@
 ## Exit criteria — evidence
 | # | Criterion | Result |
 |---|---|---|
-| 1 | ruff, strict mypy, pytest | Clean locally: **473 passed**, including model/migration parity for `0005`. CI: see the README status line. |
+| 1 | ruff, strict mypy, pytest | Clean: **473 passed**, including model/migration parity for `0005`. CI green on `v2` (run 47633803879, 2026-12-06). |
 | 2 | Contract | The snapshot test passes. **Route coverage 41/41** (`CASTUDY_ROUTE_COVERAGE=1 uv run pytest`). Every non-public route returns 401 `session_expired` without a session. Status and shape are covered in the API tests: 89 tests in `tests/api`. |
 | 3 | Study rules | `tests/study` covers cascade down and auto-complete up across units and topics with partial counts, unmark with preview, confirm and mismatch, pass order, revision compression and the planner. `tests/api/test_study.py` covers plan draft, overload, rollover flags, manual entries surviving a re-draft and every endpoint. On the real tree, marking a P1 chapter cascaded to 13 leaves; the chapter shows 13/13 and P1 shows 13/480. |
 | 4 | Practice | MCQ scoring and self-grades are stored and tested. **S6:** 102 of 120 blueprint papers are mockable (MTP 81/84, suggested answers 21/36). A real MTP (Sept 2025 Series I, P1) was composed over HTTP: max 100, 38 questions, 29 answerable leaves, counted marks **100**, scored 76 after finish. Weak areas rank chapters from attempts. |
