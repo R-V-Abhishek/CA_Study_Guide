@@ -488,3 +488,42 @@ def api_schema(
         typer.echo(f"wrote {target}")
     else:
         typer.echo(schema)
+
+
+@app.command("import-v1")
+def import_v1_command(
+    file: Annotated[Path, typer.Argument(help="Export from scripts/v1_export.py.")],
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Report only; write nothing.")] = False,
+    subject: Annotated[
+        str | None, typer.Option(help="v2 account auth_subject (default: the export user's).")
+    ] = None,
+    report: Annotated[Path, typer.Option(help="Where to write the import report.")] = Path(
+        "data/v1/import-report.json"
+    ),
+) -> None:
+    """Import a v1 export (progress, revisions, notes, mocks, settings) into v2."""
+    from castudy.v1import.importer import ImportCheckError, import_v1
+    from castudy.v1import.models import load_export
+    from castudy.v1import.verify import verify
+
+    export = load_export(file)
+    with _session(get_settings().database_url) as session:
+        try:
+            summary = import_v1(
+                session, export, subject=subject, dry_run=dry_run, report_path=report
+            )
+        except ImportCheckError as error:
+            typer.echo(f"FAILED: {error} (report: {report})", err=True)
+            raise typer.Exit(1) from error
+        mismatches = [] if dry_run else verify(session, export, subject)
+    for name, table in summary.report["tables"].items():
+        typer.echo(
+            f"{name}: exported {table['exported']}, imported {table['imported']}, "
+            f"skipped {sum(table['skipped'].values())}, already {table['already']}"
+        )
+    typer.echo(f"nodes used, by mapping: {summary.report['nodes_used_by_data']}")
+    typer.echo(f"{'dry run, nothing written' if dry_run else 'imported'}; report {report}")
+    for line in mismatches:
+        typer.echo(f"MISMATCH {line}", err=True)
+    if mismatches:
+        raise typer.Exit(1)
