@@ -457,3 +457,34 @@ def golden_labels_check() -> None:
         typer.echo(f"  {problem}")
     if problems:
         raise typer.Exit(1)
+
+
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option(help="Bind address (dev default: all interfaces).")] = (
+        "0.0.0.0"
+    ),
+    port: Annotated[int, typer.Option(help="Port.")] = 8000,
+    reload: Annotated[bool, typer.Option(help="Reload on code changes.")] = False,
+) -> None:
+    """Serve the API (development). Production binding is stage D1's."""
+    import uvicorn
+
+    uvicorn.run("castudy.api.app:create_app", factory=True, host=host, port=port, reload=reload)
+
+
+@app.command("api-schema")
+def api_schema(
+    write: Annotated[bool, typer.Option("--write", help="Rewrite docs/api/openapi.json.")] = False,
+) -> None:
+    """Print the OpenAPI schema, or rewrite the committed snapshot (integrator only)."""
+    from castudy.api.app import create_app
+    from castudy.settings import Settings
+
+    schema = json.dumps(create_app(Settings(env="test")).openapi(), indent=2, sort_keys=True)
+    if write:
+        target = Path(__file__).parents[2] / "docs" / "api" / "openapi.json"
+        target.write_text(schema + "\n")
+        typer.echo(f"wrote {target}")
+    else:
+        typer.echo(schema)

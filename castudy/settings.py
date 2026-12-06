@@ -2,7 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +15,16 @@ class Settings(BaseSettings):
     blob_root: Path = Path("data/blobs")
     inbox_root: Path = Path("data/inbox")
     cache_root: Path = Path("data/cache")  # OCR cache, page renders, OCR vocabulary
+
+    # B4 API and auth. `production` refuses the dev sign-in and insecure cookies.
+    env: Literal["development", "test", "production"] = "development"
+    public_base_url: str = "http://localhost:8000"
+    allowed_origins: str = ""  # extra comma-separated origins (dev/test only), e.g. Vite
+    oidc_issuer: str = ""  # e.g. https://<tenant>.auth0.com/
+    oidc_client_id: str = ""
+    oidc_client_secret: SecretStr = SecretStr("")
+    oidc_redirect_uri: str = ""  # <public_base_url>/api/auth/callback
+    auth_allowed_emails: str = ""  # comma-separated verified emails that may sign in
 
 
 @lru_cache

@@ -14,6 +14,7 @@ from sqlalchemy import (
     REAL,
     BigInteger,
     CheckConstraint,
+    Computed,
     Date,
     DateTime,
     ForeignKey,
@@ -28,7 +29,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from castudy.acquire.models import CATEGORIES, LANGUAGES, ROLES
@@ -171,6 +172,10 @@ class Document(Base):
     extracted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     extract_status: Mapped[str | None] = mapped_column(String(16))
     extract_note: Mapped[str | None] = mapped_column(Text)
+    # B4 (0005_study_api): the paper blueprint for timed mocks (declared maximum and
+    # top-level choice groups such as "any four of Q2-Q6"; B2 `ExtractionResult`).
+    max_marks: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    choices: Mapped[list[Any]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
 
 
 _FALSE = text("false")  # DocumentPage has a column named `text`
@@ -222,6 +227,10 @@ CONCEPT_SOURCES = ("part", "contents", "heading", "syllabus", "manual")
 TAG_METHODS = ("source", "citation", "lexical", "manual")
 RULE_KINDS = ("defining", "dominant", "ambiguous")
 LINK_KINDS = ("corrigendum", "statutory_update", "judicial_update")
+ITEM_SEARCH = (
+    "setweight(to_tsvector('english'::regconfig, question_text), 'A')"
+    " || setweight(to_tsvector('english'::regconfig, coalesce(answer_text, '')), 'B')"
+)
 
 
 class Concept(Base):
@@ -298,6 +307,7 @@ class Item(Base):
         CheckConstraint(
             "tag_status IS DISTINCT FROM 'leftover' OR tag_note IS NOT NULL", name="leftover_note"
         ),
+        Index("ix_item_search", "search", postgresql_using="gin"),
     )
 
     id: Mapped[int] = _id()
@@ -332,6 +342,21 @@ class Item(Base):
     tag_signature: Mapped[str | None] = mapped_column(String(64))
     tag_status: Mapped[str | None] = mapped_column(String(16))
     tag_note: Mapped[str | None] = mapped_column(Text)
+    # B4 (0005_study_api): full-text search; question words rank above answer words.
+    search: Mapped[Any] = mapped_column(
+        TSVECTOR, Computed(ITEM_SEARCH, persisted=True), deferred=True
+    )
+
+
+class ItemCitation(Base):
+    """A citation key found in an item's text (B3 `citation_keys`), filled at tag time."""
+
+    __tablename__ = "item_citation"
+
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("item.id", ondelete="CASCADE"), primary_key=True
+    )
+    key: Mapped[str] = mapped_column(Text, primary_key=True, index=True)
 
 
 class ItemConcept(Base):
@@ -425,6 +450,39 @@ class Account(Base):
     display_name: Mapped[str] = mapped_column(Text)
     exam_date: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = _created()
+    # B4 (0005_study_api): `castudy.api.schemas.StudySettings` minus the exam date.
+    email: Mapped[str | None] = mapped_column(Text)
+    settings: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+
+
+class AuthSession(Base):
+    """An opaque, revocable sign-in session (ported from v1). Only the token's hash is kept."""
+
+    __tablename__ = "auth_session"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), index=True
+    )
+    csrf_token: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LoginTransaction(Base):
+    """One OIDC authorization-code + PKCE round trip (ported from v1, no invitations)."""
+
+    __tablename__ = "login_transaction"
+
+    state_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    browser_hash: Mapped[str] = mapped_column(String(64))
+    nonce: Mapped[str] = mapped_column(Text)
+    code_verifier: Mapped[str] = mapped_column(Text)
+    return_to: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class PlanEntry(Base):
@@ -444,6 +502,9 @@ class PlanEntry(Base):
     pass_no: Mapped[int] = mapped_column(SmallInteger)
     day: Mapped[date] = mapped_column(Date)
     origin: Mapped[str] = mapped_column(String(8))
+    # B4 (0005_study_api): the day first planned; `day <> planned_day` means rolled over.
+    planned_day: Mapped[date] = mapped_column(Date)
+    rolled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class StudyLog(Base):
@@ -484,6 +545,10 @@ class MockSession(Base):
     time_limit_s: Mapped[int | None] = mapped_column(Integer)
     started_at: Mapped[datetime] = _created()
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # B4 (0005_study_api): the frozen composition (`castudy.practice` blueprint) and result.
+    composition: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    max_marks: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    score: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
 
 
 class Attempt(Base):
@@ -498,6 +563,13 @@ class Attempt(Base):
         CheckConstraint("(mcq_choice IS NULL) = (correct IS NULL)", name="mcq_scored"),
         CheckConstraint("seconds IS NULL OR seconds >= 0", name="seconds_nonnegative"),
         Index("ix_attempt_account_item", "account_id", "item_id"),
+        Index(
+            "uq_attempt_mock_item",
+            "mock_session_id",
+            "item_id",
+            unique=True,
+            postgresql_where=text("mock_session_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[int] = _id()
@@ -541,3 +613,31 @@ class Flag(Base):
     reason: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = _created()
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+IMPORT_MAPPINGS = ("path", "title", "parent", "unmapped")
+
+
+class ImportRecord(Base):
+    """One v1 row the importer handled: where it went and how its node was mapped (B4).
+
+    Re-runs skip rows already recorded, so a second import adds nothing.
+    """
+
+    __tablename__ = "import_record"
+    __table_args__ = (
+        UniqueConstraint("account_id", "v1_kind", "v1_key"),
+        CheckConstraint(f"mapping {_in(IMPORT_MAPPINGS)}", name="mapping_known"),
+    )
+
+    id: Mapped[int] = _id()
+    account_id: Mapped[int] = mapped_column(ForeignKey("account.id", ondelete="CASCADE"))
+    v1_kind: Mapped[str] = mapped_column(String(32))  # progress, note, revision_event, ...
+    v1_key: Mapped[str] = mapped_column(Text)
+    v1_node_id: Mapped[str | None] = mapped_column(Text)
+    mapping: Mapped[str] = mapped_column(String(16))
+    concept_id: Mapped[int | None] = mapped_column(ForeignKey("concept.id", ondelete="RESTRICT"))
+    target_table: Mapped[str | None] = mapped_column(String(32))
+    target_id: Mapped[int | None] = mapped_column(BigInteger)
+    note: Mapped[str | None] = mapped_column(Text)
+    imported_at: Mapped[datetime] = _created()
