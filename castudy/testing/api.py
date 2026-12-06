@@ -17,6 +17,7 @@ from castudy.db.models import Corrigendum, Document, Item, ItemConcept, SourceIt
 from castudy.testing.concepts import P1_C2, P1_U1, P1_U2, P4_C1, P4_C2, fixture_trees, sha
 
 TAGGER = "4"
+EXERCISED: set[tuple[str, str]] = set()  # (method, path) seen by tests, for route coverage
 
 
 @dataclass

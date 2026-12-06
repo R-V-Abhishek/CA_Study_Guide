@@ -19,7 +19,7 @@ from castudy.api.app import create_app
 from castudy.api.auth import CSRF_HEADER, SESSION_COOKIE, hash_token, prune_auth_tables, utcnow
 from castudy.db.models import Account, AuthSession, LoginTransaction
 from castudy.settings import Settings
-from tests.api.conftest import sign_in
+from tests.api.conftest import record_routes, sign_in
 
 ISSUER = "https://tenant.example.test/"
 CLIENT_ID = "client-1"
@@ -99,7 +99,7 @@ def oidc_settings(database_url: str, tmp_path: Path) -> Settings:
 
 @pytest.fixture
 def web(engine: Engine, oidc_settings: Settings) -> Iterator[TestClient]:
-    with TestClient(create_app(oidc_settings, engine)) as test_client:
+    with TestClient(record_routes(create_app(oidc_settings, engine))) as test_client:
         yield test_client
 
 

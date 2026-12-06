@@ -5,7 +5,6 @@ import re
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import Engine
@@ -14,6 +13,7 @@ from castudy.api.app import create_app
 from castudy.api.auth import CSRF_HEADER
 from castudy.settings import Settings
 from castudy.testing.api import Seed
+from tests.api.conftest import api_routes
 
 SNAPSHOT = Path(__file__).parents[2] / "docs" / "api" / "openapi.json"
 PUBLIC = {
@@ -32,17 +32,10 @@ def test_served_schema_matches_snapshot() -> None:
     assert SNAPSHOT.read_text() == served, "run `uv run caf2 api-schema --write` (integrator)"
 
 
-def _routes(app: FastAPI) -> list[tuple[str, str]]:
-    return sorted(
-        (method, route.path)
-        for route in app.routes
-        if isinstance(route, APIRoute)
-        for method in route.methods
-    )
-
-
 def test_every_route_requires_a_session(anon: TestClient, app: FastAPI) -> None:
-    for method, path in _routes(app):
+    routes = api_routes(app)
+    assert len(routes) >= 40
+    for method, path in routes:
         if (method, path) in PUBLIC:
             continue
         response = anon.request(method, re.sub(r"\{[^}]+\}", "1", path))

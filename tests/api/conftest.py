@@ -5,6 +5,7 @@ Set CASTUDY_ROUTE_COVERAGE=1 to list routes no test exercised (exit criterion 2)
 """
 
 import os
+import re
 from collections.abc import Callable, Iterator
 from datetime import date
 from pathlib import Path
@@ -12,7 +13,6 @@ from typing import Any
 
 import pytest
 from fastapi import FastAPI, Request, Response
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
@@ -21,9 +21,8 @@ from castudy.api.app import create_app
 from castudy.api.auth import CSRF_HEADER
 from castudy.api.deps import get_today
 from castudy.settings import Settings
-from castudy.testing.api import Seed, seed_library
+from castudy.testing.api import EXERCISED, Seed, seed_library
 
-EXERCISED: set[tuple[str, str]] = set()
 TODAY = date(2026, 12, 7)  # a Monday
 
 
@@ -48,15 +47,18 @@ def api_settings(database_url: str, tmp_path: Path) -> Settings:
 
 @pytest.fixture
 def app(engine: Engine, api_settings: Settings) -> FastAPI:
-    application = create_app(api_settings, engine)
+    application = record_routes(create_app(api_settings, engine))
     application.dependency_overrides[get_today] = lambda: TODAY
+    return application
+
+
+def record_routes(application: FastAPI) -> FastAPI:
+    """Record every request path for the route-coverage report."""
 
     @application.middleware("http")
     async def _record(request: Request, call_next: Callable[[Request], Any]) -> Response:
         response: Response = await call_next(request)
-        route = request.scope.get("route")
-        if isinstance(route, APIRoute):
-            EXERCISED.add((request.method, route.path))
+        EXERCISED.add((request.method, request.url.path))
         return response
 
     return application
@@ -83,17 +85,25 @@ def client(app: FastAPI) -> Iterator[TestClient]:
         yield test_client
 
 
+def api_routes(app: FastAPI) -> list[tuple[str, str]]:
+    """(METHOD, path template) for every operation in the served OpenAPI schema."""
+    return sorted(
+        (method.upper(), path)
+        for path, operations in app.openapi()["paths"].items()
+        for method in operations
+    )
+
+
 def pytest_terminal_summary(terminalreporter: Any) -> None:
     if not os.environ.get("CASTUDY_ROUTE_COVERAGE"):
         return
-    app = create_app(Settings(env="test"))
-    routes = {
-        (method, route.path)
-        for route in app.routes
-        if isinstance(route, APIRoute)
-        for method in route.methods
-    }
-    missing = sorted(routes - EXERCISED)
+    routes = api_routes(create_app(Settings(env="test")))
+
+    def hit(method: str, template: str) -> bool:
+        pattern = re.compile("^" + re.sub(r"\{[^}]+\}", "[^/]+", template) + "$")
+        return any(m == method and pattern.match(path) for m, path in EXERCISED)
+
+    missing = [(m, t) for m, t in routes if not hit(m, t)]
     terminalreporter.write_line(
         f"route coverage: {len(routes) - len(missing)}/{len(routes)} exercised"
     )
