@@ -1,6 +1,6 @@
 # B4 — Study domain and API: detailed stage plan
 
-Status: **approved 2026-12-06**, with every owner decision O1–O5 taking the recommended option (see Owner decisions). Written from the [B3 retro](B3-retro.md) and the offline spikes below; S1–S4 ran on 2026-12-05.
+Status: **built 2026-12-06** (see the [B4 retro](B4-retro.md)); **approved 2026-12-06**, with every owner decision O1–O5 taking the recommended option (see Owner decisions). Written from the [B3 retro](B3-retro.md) and the offline spikes below; S1–S4 ran on 2026-12-05.
 
 Inputs:
 - [B3 retro](B3-retro.md): 1,502 concepts, 9,589 tagged items, a leftover queue of 2,421 and the known gaps
