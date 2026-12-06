@@ -9,7 +9,7 @@ The design is in [../2.0-plan.md](../2.0-plan.md). The protocol every stage foll
 | B1 Acquisition | [B1-plan](B1-plan.md) | [B1-retro](B1-retro.md) | done 2026-12-02; 384 files fetched; +176 MTP files (May 2024 – Nov 2026, 14 series) on 2026-12-04 |
 | B2 Extraction and verification | [B2-plan](B2-plan.md) | [B2-retro](B2-retro.md) | done 2026-12-04; 12,085 items (12,010 published, 75 attention) from 560 documents; Haiku 10% audit resolved |
 | B3 Concept tree and tagging | [B3-plan](B3-plan.md) | [B3-retro](B3-retro.md) | done 2026-12-05; 1,502 concepts, 12,010 items: 9,589 tagged (golden precision 0.896, audited 0.871), 2,421 leftover; owner chose P6 citation-only (U5); CI green on `v2` |
-| B4 Study domain and API | [B4-plan](B4-plan.md) | [B4-retro](B4-retro.md) | done 2026-12-06; FastAPI app, 41 operations, OpenAPI 1.0.0 frozen in `docs/api/openapi.json`; study rules, planner, mocks (102/120 papers), search p95 35 ms; Auth0 tested against a mock; real v1 import done (4 rows, verifier 0 mismatches); CI green on `v2` |
+| B4 Study domain and API | [B4-plan](B4-plan.md) | [B4-retro](B4-retro.md) | done 2026-12-06; FastAPI app, 41 operations, OpenAPI 1.0.0 frozen in `docs/api/openapi.json`; study rules, planner, mocks (102/120 papers), search p95 35 ms; Auth0 sign-in tested on the real tenant (local); real v1 import done (4 rows, verifier 0 mismatches); CI green on `v2` |
 | F0 Shell / F1 Library and practice / F2 Calendar and planner | — | — | next; code against `docs/api/openapi.json` |
 | D1 Cutover | — | — | last |
 
