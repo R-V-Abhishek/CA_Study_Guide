@@ -20,6 +20,7 @@ ROUTERS = (
 
 def create_app(settings: Settings | None = None, engine: Engine | None = None) -> FastAPI:
     settings = settings or get_settings()
+    auth.validate_auth_configuration(settings)
     app = FastAPI(
         title="CA Study Guide 2.0",
         version=API_VERSION,

@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import Engine
 
 from castudy.api.app import create_app
@@ -71,7 +72,17 @@ def test_csrf_header_required_on_writes(client: TestClient) -> None:
 
 
 def test_dev_login_refused_in_production(engine: Engine, api_settings: Settings) -> None:
-    production = api_settings.model_copy(update={"env": "production"})
+    production = api_settings.model_copy(
+        update={
+            "env": "production",
+            "public_base_url": "https://study.example.test",
+            "oidc_issuer": "https://tenant.example.test/",
+            "oidc_client_id": "client",
+            "oidc_client_secret": SecretStr("secret"),
+            "oidc_redirect_uri": "https://study.example.test/api/auth/callback",
+            "auth_allowed_emails": "owner@example.test",
+        }
+    )
     with TestClient(create_app(production, engine)) as test_client:
         response = test_client.post("/api/auth/dev-login", json={})
     assert response.status_code == 403

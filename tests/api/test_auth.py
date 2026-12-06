@@ -290,7 +290,13 @@ def test_last_seen_written_at_most_every_five_minutes(client: TestClient, engine
 
 
 def test_dev_login_refused_in_production(engine: Engine, oidc_settings: Settings) -> None:
-    prod = oidc_settings.model_copy(update={"env": "production"})
+    prod = oidc_settings.model_copy(
+        update={
+            "env": "production",
+            "public_base_url": "https://study.example.test",
+            "oidc_redirect_uri": "https://study.example.test/api/auth/callback",
+        }
+    )
     with TestClient(create_app(prod, engine), client=("127.0.0.1", 1)) as test_client:
         response = test_client.post("/api/auth/dev-login", json={"subject": "dev|x"})
         assert (response.status_code, response.json()["code"]) == (403, "dev_login_refused")
