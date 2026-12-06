@@ -9,8 +9,8 @@ The design is in [../2.0-plan.md](../2.0-plan.md). The protocol every stage foll
 | B1 Acquisition | [B1-plan](B1-plan.md) | [B1-retro](B1-retro.md) | done 2026-12-02; 384 files fetched; +176 MTP files (May 2024 – Nov 2026, 14 series) on 2026-12-04 |
 | B2 Extraction and verification | [B2-plan](B2-plan.md) | [B2-retro](B2-retro.md) | done 2026-12-04; 12,085 items (12,010 published, 75 attention) from 560 documents; Haiku 10% audit resolved |
 | B3 Concept tree and tagging | [B3-plan](B3-plan.md) | [B3-retro](B3-retro.md) | done 2026-12-05; 1,502 concepts, 12,010 items: 9,589 tagged (golden precision 0.896, audited 0.871), 2,421 leftover; owner chose P6 citation-only (U5); CI green on `v2` |
-| B4 Study domain and API | [B4-plan](B4-plan.md) | — | plan drafted 2026-12-05; spikes S1–S4 done; owner decisions O1–O5 and approval next |
-| F0 Shell / F1 Library and practice / F2 Calendar and planner | — | — | after B4 |
+| B4 Study domain and API | [B4-plan](B4-plan.md) | [B4-retro](B4-retro.md) | done 2026-12-06; FastAPI app, 41 operations, OpenAPI 1.0.0 frozen in `docs/api/openapi.json`; study rules, planner, mocks (102/120 papers), search p95 35 ms; Auth0 tested against a mock; v1 import tested on a synthetic export; real v1 import waits on the owner's export (O1) |
+| F0 Shell / F1 Library and practice / F2 Calendar and planner | — | — | next; code against `docs/api/openapi.json` |
 | D1 Cutover | — | — | last |
 
 Update this table at the end of every stage.
@@ -43,4 +43,5 @@ Update this table at the end of every stage.
 - **Subagent models:** pick the cheapest model that fits (global agent rules). Haiku for audits, data collection and checks against fixed criteria; Sonnet for lanes that code or label against a frozen plan; Opus only for genuinely new design work. B2's general-purpose subagents exhausted the owner's usage budget.
 - **Credentials:** agents never take passwords, session cookies or tokens, even with the owner's permission. For login-gated files (MTPs), follow [docs/owner/mtp-access.md](../owner/mtp-access.md).
 - **Spike evidence:** stored locally in `data/spikes/<stage>/` (ignored by git).
+- **API:** `uv run caf2 serve` serves the API on `0.0.0.0:8000`, with docs at `/api/docs` and a dev sign-in at `POST /api/auth/dev-login` (loopback only, never in production). The contract is `docs/api/openapi.json`; after an approved contract change, regenerate it with `uv run caf2 api-schema --write`. `CASTUDY_ROUTE_COVERAGE=1 uv run pytest tests/api` lists routes no test exercises.
 - **Acquisition:** `uv run caf2 fetch` (owner-triggered; ~6 min when nothing is new, network) then `uv run caf2 status`. Add `--recheck` to also re-check every held file with conditional GETs (~25 min). Dev DB must be up (`docker compose up -d db`). Blobs live in `data/blobs/`.

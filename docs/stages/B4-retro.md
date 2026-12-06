@@ -1,0 +1,129 @@
+# B4 — Study domain and API: retro (2026-12-06)
+
+## Delivered
+- **FastAPI app** (`castudy/api`), all JSON under `/api`:
+  - 41 operations across session, library, search, practice and mocks, notes, attention, study, ingest status and auth.
+  - **Frozen contract:** the request and response models in `castudy/api/schemas.py` and the snapshot [docs/api/openapi.json](../api/openapi.json) (1.0.0). A test fails if the served schema drifts.
+  - **Errors:** one `application/problem+json` shape with a machine `code`.
+  - **Pagination:** opaque keyset cursors.
+- **Auth** (`auth.py`), ported from v1 and trimmed:
+  - Auth0 OIDC: authorization code plus PKCE, nonce, a single-use `login_transaction`, and RS256 ID-token validation through JWKS.
+  - Sessions: opaque `castudy_session` cookies with an `X-CSRF-Token` header, an Origin check, a 24-hour idle expiry and pruning.
+  - A verified email on the `CASTUDY_AUTH_ALLOWED_EMAILS` allowlist is required.
+  - `validate_auth_configuration` refuses an incomplete or non-https production configuration at startup.
+  - The dev sign-in works only outside production and only from loopback clients.
+- **Library** (`castudy/library`):
+  - The tree comes with weightage, item counts and per-pass leaf progress.
+  - Documents and the item reader: text, tags with evidence, links, outdated reason, and the lazily rendered source page.
+  - Search: `item.search`, a generated tsvector with a GIN index, plus `item_citation`, which `caf2 tag` fills using B3's `citation_keys`. Keys filter, words rank.
+  - The attention queue serves extract problems, leftovers with their reason and best guess, and open flags. Manual tags go through B3's store rules.
+- **Practice** (`castudy/practice`):
+  - Next item by concept or document, with the modes `unattempted`, `weak` and `any`. Outdated items are hidden by default (O5).
+  - MCQ auto-scoring and self-grades.
+  - Timed mocks come from each paper's blueprint, `document.max_marks` and `document.choices`. Their composition is frozen per mock, and only the best `pick` of each choice group counts.
+- **Study** (`castudy/study`):
+  - Pure rules: cascade down, auto-complete up, pass order, and unmark with preview and confirmation.
+  - The revision schedule compresses before the exam.
+  - The planner orders by weightage share per page, works within capacity, and reports overload and unplaced passes.
+  - Rollover keeps a flag on missed entries.
+  - Weak areas: "partly" counts as 0.5 (O5).
+  - Progress and vanished concepts.
+- **v1 import** (`castudy/v1import`):
+  - `scripts/v1_export.py`: standalone, one `READ ONLY` transaction, output mode 0600.
+  - The S1 mapper, then the importer with an `import_record` ledger, the import report, an item-by-item verifier and a seeded 10% audit sample.
+  - Command: `caf2 import-v1 FILE [--dry-run]`.
+- **Migration `0005`:**
+  - `item.search` and `item_citation`;
+  - `account.email` and `account.settings`;
+  - `auth_session` and `login_transaction`;
+  - `plan_entry.planned_day` and `rolled_at`;
+  - `mock_session.composition`, `max_marks` and `score`, plus one answer per item per mock;
+  - `document.max_marks` and `choices`;
+  - `import_record`.
+- **CLI:**
+  - `caf2 serve`: dev, `0.0.0.0:8000`.
+  - `caf2 api-schema [--write]`.
+  - `caf2 backfill --citations --blueprints`: fills B4 columns without re-extracting or re-tagging.
+  - `caf2 import-v1`.
+- **Build:**
+  - L0 contracts came first, serially (`27f6827`).
+  - Lanes D (auth), A (library and practice), B (study) and C (v1 import) then ran in parallel worktrees on Sonnet.
+  - They were merged D → A → B → C, with ruff, mypy and pytest after every merge.
+
+## Exit criteria — evidence
+| # | Criterion | Result |
+|---|---|---|
+| 1 | ruff, strict mypy, pytest | Clean locally: **473 passed**, including model/migration parity for `0005`. CI: see the README status line. |
+| 2 | Contract | The snapshot test passes. **Route coverage 41/41** (`CASTUDY_ROUTE_COVERAGE=1 uv run pytest`). Every non-public route returns 401 `session_expired` without a session. Status and shape are covered in the API tests: 89 tests in `tests/api`. |
+| 3 | Study rules | `tests/study` covers cascade down and auto-complete up across units and topics with partial counts, unmark with preview, confirm and mismatch, pass order, revision compression and the planner. `tests/api/test_study.py` covers plan draft, overload, rollover flags, manual entries surviving a re-draft and every endpoint. On the real tree, marking a P1 chapter cascaded to 13 leaves; the chapter shows 13/13 and P1 shows 13/480. |
+| 4 | Practice | MCQ scoring and self-grades are stored and tested. **S6:** 102 of 120 blueprint papers are mockable (MTP 81/84, suggested answers 21/36). A real MTP (Sept 2025 Series I, P1) was composed over HTTP: max 100, 38 questions, 29 answerable leaves, counted marks **100**, scored 76 after finish. Weak areas rank chapters from attempts. |
+| 5 | Search | 20 fixed queries return their expected items on the seed (test). On the dev DB over HTTP, 20 real queries (sections, Ind AS, SA, SQC, CARO, words) had **p95 34.6 ms**, max 66 ms (target p95 < 50). |
+| 6 | Attention | The queue serves 2,421 leftovers (with reason and best guess), 75 extract problems and 0 flags. On the real DB: manual tag via `PUT /items/{id}/tags`, then a forced `run_tag` of that family (`ibs_case_digest`, 31 s). The primary stays `manual`, `tag_status` is `tagged`, and the leftover count drops to 2,420. Rolled back afterwards. |
+| 7 | v1 import | **On a synthetic export only.** Counts balance per table. The verifier finds 0 mismatches and catches injected ones. A re-run imports 0. A dry run writes nothing. The exporter is tested read-only (`transaction_read_only = on`, and a write raises). **Not done yet:** the real import, S5 and the Haiku 10% audit. They wait on the owner's export (O1); see Known gaps. |
+| 8 | Auth | 401 without a session, plus expired, revoked and idle cases. The dev sign-in is refused in production and from non-loopback clients. CSRF and Origin are rejected. The full Auth0 flow runs against a mocked OIDC provider: discovery, JWKS, token, and negative cases for state, replay, nonce, audience, unverified email, an email not allowed, and provider error. Logout revokes. **The real tenant is not yet tested (O4, owner setup).** |
+| 9 | Speed | Dev DB, over HTTP: **tree** P1 (549 nodes) median 30 ms, max 73 ms (target 200). **Calendar month** median 13 ms, max 15 ms (target 100). **Plan draft** preview 26 ms, apply 296 ms (target 5 s). |
+| 10 | Retro | This file and the README. |
+
+Evidence: `data/spikes/B4/evidence.json` (local, ignored). Every write in it ran inside one transaction that was rolled back. The dev DB is unchanged, apart from the B4 backfill below.
+
+## Measured numbers
+- **Backfill on the dev DB:** `item_citation` has 11,274 rows. Blueprints were filled for 120 documents (84 MTPs, 36 suggested answers; 115 at 100 marks and 5 at 70). A re-run changes nothing.
+- **S6 failures:**
+  - MTP doc 421 (P5, 2026-01): attemptable 114 against 100 declared, so the extractor's choices or marks are wrong.
+  - Suggested answers: 15 strict failures are papers with 1–5 attention items. Three also miss on marks: doc 146 (94), doc 137 (95) and doc 167 (70, with 15 attention items).
+  - On marks alone, 116 of 120 reconcile.
+- **Planner on the real tree:** exam 2027-05-02, all papers, v1 default settings. Capacity is 28 pages a day over 146 study days, which does **not fit**: 13 overload weeks and 1,160 concepts unplaced. Four passes over 9,784 pages is about 39k pages, or about 270 pages a day.
+
+  | `daily_pages` | Unplaced concepts |
+  |---|---|
+  | 150 | 609 |
+  | 250 | 211 |
+  | 300 | 61 |
+  | 400 | 0 |
+
+  The planner reports the shortfall; it never crams.
+- **v1 mapper on the real tree** (v1 manifest, 6,382 nodes):
+
+  | Mapping | Nodes |
+  |---|---|
+  | path | 935 |
+  | title | 238 |
+  | parent | 3,670 |
+  | unmapped | 1,539 (all P6, against v2's 3-chapter thin P6 tree) |
+
+## Surprises
+- **B2 never saved paper blueprints.** Document-level choice groups ("any four of Q2–Q6") and paper maximums lived only in `ExtractionResult`. `0005` added the columns. `persist.save_blueprint` now writes them, and `caf2 backfill --blueprints` filled them without a re-extract.
+- **FastAPI 0.165 wraps included routers** (`_IncludedRouter`), so `app.routes` lists no API routes. The L0 "every route needs a session" test was silently looping over nothing until integration. Both it and the route-coverage report now read the OpenAPI paths.
+- **Literal int query parameters:** `Literal[1,2,3,4]` does not coerce `"1"` from a query string. `DELETE /study/marks` uses `BeforeValidator(int)`; the schema is unchanged.
+- **The test-module copy of conftest** made a second recorder set. The recorder state moved to `castudy.testing.api.EXERCISED`.
+- **The dev sign-in opens its own DB session** rather than the request session. A rolled-back evidence run therefore still committed its test account, which I deleted.
+
+## Contract changes during the stage
+None to the OpenAPI snapshot (still 1.0.0). These are behaviours the contract left open, now fixed:
+- **Mocks:**
+  - Mock answers go on leaf items; answering a parent gives 422.
+  - Item-level and either/or groups are listed as `ChoiceGroupOut` with `parent/child` numbers.
+  - The default time limit is 108 s per mark (3 h for 100 marks).
+  - `mockable` requires the marks to reconcile and every item in the paper to be published.
+- **Unmark:** removes the concept's pass-p row, every descendant's pass-p row and the ancestors' rows (`reopened`). It is refused if pass p+1 exists on anything it touches. `confirm` equals `removed`.
+- **Auto-completion rows** are stored as `cascade` rooted at the marked concept and shown as `auto`.
+- **Revision compression:** if the remaining chain T = Σintervals[p-2:3] exceeds the days left before the exam, each interval is scaled by available/T, at least 1 day, and the due date never passes the day before the exam.
+- **Capacity:** `daily_pages`, else hours per study day × 60 / minutes per topic × average leaf pages.
+- **Rollover** writes during `GET /plan` and `GET /calendar`.
+- **Search:** a bare "section N" is read under every paper's default Act (keys for CA2013, GST, IT1961 and IT2025). Items rank by keys held, then words.
+- **v1 import aggregation:** completeness is leaf-based. A v2 concept is logged only if a path or title mapping exists and every mapped node is complete. Logging also writes cascade rows for v2 descendants.
+
+## Known gaps and inputs for the next stages
+- **v1 import on real data (O1):** the owner runs the export on caf-home. Then: `caf2 import-v1 --dry-run`, S5 (mapping stats on the nodes actually used), the real import, the verifier and a Haiku audit of the 10% sample. If this hasn't happened before D1, it moves there.
+  - **Risk:** if v1 stores "done" on parents without leaf rows, many rows will show as partial.
+  - **To skim:** the 238 fuzzy title matches; one test fixture matched "Lessor" to "Lessee".
+- **Auth0 real tenant (O4):** the owner adds a Regular Web Application, or a callback, in the v1 tenant and fills the `CASTUDY_OIDC_*`, `CASTUDY_PUBLIC_BASE_URL` and `CASTUDY_AUTH_ALLOWED_EMAILS` settings in `.env`. Callback: `<public_base_url>/api/auth/callback`.
+- **Planner defaults:** v1's 20 h a week does not fit four passes. F2 should show the overload and unplaced report prominently. The owner sets realistic hours, daily pages or papers.
+- **Mockability:** doc 421's choices or marks, and the suggested-answer attention items, keep 18 papers out of mocks. They practise by document instead.
+- **Small fixes, not blocking:**
+  - make the dev sign-in use the request DB session;
+  - move from `authlib.jose` (deprecated) to `joserfc` (new dependency);
+  - give `PlanDraft.unplaced` a per-pass entry;
+  - give v1 mock tests a mapping value other than `path` with note "no node".
+- **Unchanged from B3:** the leftover queue (2,421, now served with one-click tagging), the 317 minority case primaries (O3: kept), GST/Customs key ambiguity, 8 unresolved update blocks, corrigendum doc 393, and P2 on the 2026-05 edition.
+- **Housekeeping:** the B2, B3 and B4 lane worktrees under `/Users/rva/Projects/ca-study-2-wt/` are merged and await the owner's OK to delete.

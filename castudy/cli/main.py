@@ -457,3 +457,100 @@ def golden_labels_check() -> None:
         typer.echo(f"  {problem}")
     if problems:
         raise typer.Exit(1)
+
+
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option(help="Bind address (dev default: all interfaces).")] = (
+        "0.0.0.0"
+    ),
+    port: Annotated[int, typer.Option(help="Port.")] = 8000,
+    reload: Annotated[bool, typer.Option(help="Reload on code changes.")] = False,
+) -> None:
+    """Serve the API (development). Production binding is stage D1's."""
+    import uvicorn
+
+    uvicorn.run("castudy.api.app:create_app", factory=True, host=host, port=port, reload=reload)
+
+
+@app.command("api-schema")
+def api_schema(
+    write: Annotated[bool, typer.Option("--write", help="Rewrite docs/api/openapi.json.")] = False,
+) -> None:
+    """Print the OpenAPI schema, or rewrite the committed snapshot (integrator only)."""
+    from castudy.api.app import create_app
+    from castudy.settings import Settings
+
+    schema = json.dumps(create_app(Settings(env="test")).openapi(), indent=2, sort_keys=True)
+    if write:
+        target = Path(__file__).parents[2] / "docs" / "api" / "openapi.json"
+        target.write_text(schema + "\n")
+        typer.echo(f"wrote {target}")
+    else:
+        typer.echo(schema)
+
+
+@app.command()
+def backfill(
+    citations: Annotated[
+        bool, typer.Option("--citations", help="Fill item_citation for search.")
+    ] = False,
+    blueprints: Annotated[
+        bool, typer.Option("--blueprints", help="Fill document max_marks/choices for mocks.")
+    ] = False,
+) -> None:
+    """Fill B4 columns on data extracted and tagged earlier (no re-extract, no re-tag)."""
+    if not (citations or blueprints):
+        raise typer.BadParameter("give --citations and/or --blueprints")
+    with _session(get_settings().database_url) as session:
+        if citations:
+            from castudy.concepts.run import run_citations
+
+            added, removed = run_citations(session)
+            typer.echo(f"item_citation: {added} added, {removed} removed")
+        if blueprints:
+            from castudy.practice.backfill import backfill_blueprints
+
+            counts = backfill_blueprints(
+                session, _process_config(), progress=lambda m: typer.echo(f"  {m}", err=True)
+            )
+            typer.echo(f"blueprints: {dict(counts)}")
+
+
+@app.command("import-v1")
+def import_v1_command(
+    file: Annotated[Path, typer.Argument(help="Export from scripts/v1_export.py.")],
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Report only; write nothing.")] = False,
+    subject: Annotated[
+        str | None, typer.Option(help="v2 account auth_subject (default: the export user's).")
+    ] = None,
+    report: Annotated[Path, typer.Option(help="Where to write the import report.")] = Path(
+        "data/v1/import-report.json"
+    ),
+) -> None:
+    """Import a v1 export (progress, revisions, notes, mocks, settings) into v2."""
+    from castudy.v1import.importer import ImportCheckError, import_v1
+    from castudy.v1import.models import load_export
+    from castudy.v1import.verify import verify
+
+    export = load_export(file)
+    with _session(get_settings().database_url) as session:
+        try:
+            summary = import_v1(
+                session, export, subject=subject, dry_run=dry_run, report_path=report
+            )
+        except ImportCheckError as error:
+            typer.echo(f"FAILED: {error} (report: {report})", err=True)
+            raise typer.Exit(1) from error
+        mismatches = [] if dry_run else verify(session, export, subject)
+    for name, table in summary.report["tables"].items():
+        typer.echo(
+            f"{name}: exported {table['exported']}, imported {table['imported']}, "
+            f"skipped {sum(table['skipped'].values())}, already {table['already']}"
+        )
+    typer.echo(f"nodes used, by mapping: {summary.report['nodes_used_by_data']}")
+    typer.echo(f"{'dry run, nothing written' if dry_run else 'imported'}; report {report}")
+    for line in mismatches:
+        typer.echo(f"MISMATCH {line}", err=True)
+    if mismatches:
+        raise typer.Exit(1)

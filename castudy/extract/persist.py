@@ -90,6 +90,14 @@ def _same(row: Item, values: dict[str, Any]) -> bool:
     return True
 
 
+def save_blueprint(session: Session, processed: ProcessedUnit) -> None:
+    """Store the paper blueprint (declared maximum, top-level choice groups) for mocks."""
+    result = processed.result
+    record = session.get_one(Document, processed.unit.primary.document_id)
+    record.max_marks = result.max_marks
+    record.choices = [g.model_dump(mode="json") for g in result.choices]
+
+
 def save_unit(session: Session, processed: ProcessedUnit, now: datetime) -> SaveStats:
     unit, result = processed.unit, processed.result
     stats = SaveStats()
@@ -142,6 +150,7 @@ def save_unit(session: Session, processed: ProcessedUnit, now: datetime) -> Save
         stats.deleted.append(f"{document_id}:{row.number}#{row.id}")
         session.execute(delete(Item).where(Item.id == row.id))
 
+    save_blueprint(session, processed)
     for doc in unit.documents:
         rows: list[PageRow] = processed.page_rows.get(doc.document_id, [])
         session.execute(delete(DocumentPage).where(DocumentPage.document_id == doc.document_id))

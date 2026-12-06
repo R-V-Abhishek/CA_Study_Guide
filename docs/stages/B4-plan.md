@@ -1,6 +1,6 @@
 # B4 — Study domain and API: detailed stage plan
 
-Status: **draft, 2026-12-05.** Awaiting the owner's decisions O1–O5 and approval. Written from the [B3 retro](B3-retro.md) and the offline spikes below; S1–S4 ran on 2026-12-05.
+Status: **built 2026-12-06** (see the [B4 retro](B4-retro.md)); **approved 2026-12-06**, with every owner decision O1–O5 taking the recommended option (see Owner decisions). Written from the [B3 retro](B3-retro.md) and the offline spikes below; S1–S4 ran on 2026-12-05.
 
 Inputs:
 - [B3 retro](B3-retro.md): 1,502 concepts, 9,589 tagged items, a leftover queue of 2,421 and the known gaps
@@ -96,6 +96,20 @@ The study tables (`account`, `plan_entry`, `study_log`, `mock_session`, `attempt
    - **Producer:** a read-only script the owner runs on caf-home (`scripts/v1_export.py`, plain SQL inside one `READ ONLY` transaction).
    - **Privacy:** the file holds personal data and stays under `data/` (ignored).
 
+## L0 contract decisions (2026-12-06)
+- **Contract files:**
+  - The API contract is [castudy/api/schemas.py](../../castudy/api/schemas.py), with frozen router signatures in `castudy/api/*.py`.
+  - The snapshot is [docs/api/openapi.json](../api/openapi.json), version 1.0.0.
+  - Errors are `application/problem+json` with a machine `code`.
+- **Auth:**
+  - Cookie `castudy_session`. Every non-GET request sends `X-CSRF-Token` with `Me.csrf_token`.
+  - `account.auth_subject` is the OIDC `sub`.
+  - The dev sign-in is `POST /api/auth/dev-login`.
+- **Migration `0005`:** adds `document.max_marks` and `document.choices`, the paper blueprint for mocks. B2 never saved its document-level choice groups ("any four of Q2–Q6") or paper maximums; lane A fills them (S6).
+- **Mock answers:** `attempt` rows with `mock_session_id`, at most one per item per mock (partial unique index). `mock_session` gains `composition`, `max_marks` and `score`, so `attempt.answers` was not needed.
+- **Shared tree index:** `castudy/study/tree.py` serves both lanes A and B. Progress counts leaves.
+- **Study day:** the owner's calendar day (Asia/Kolkata). Tests pin it through the `get_today` dependency.
+
 ## Spikes still to run after approval (in L0, cheap)
 - **S5, real v1 data:** once the owner's export exists, run the S1 mapper over the nodes the data actually uses. Report mapped by path, title, parent and unmapped. Fix the aggregation rule against it.
 - **S6, mock composition:** for every MTP and question paper, compose the mock from B2's `ChoiceGroup`s and check that it reaches the paper's marks (B2: 83 of 84 papers reconcile to 100).
@@ -125,6 +139,13 @@ Merge order: D → A → B → C, with all checks after each merge. Lanes never 
 | U9 | API response size for the 1,502-node tree with progress | Slow tree view | Measure; target < 200 ms on the dev DB | Per-paper loading | No |
 
 ## Owner decisions
+**Decided 2026-12-06: the recommended option for each.**
+- **O1:** the owner runs the export.
+- **O2:** defaults come from the v1 settings, editable.
+- **O3:** keep the minority case primaries.
+- **O4:** reuse the v1 Auth0 tenant with a new application or callback.
+- **O5:** hide outdated items; "partly" counts as half.
+
 - **O1, v1 export:** the owner runs `scripts/v1_export.py` on caf-home (read-only, one transaction) and puts the JSON under `data/v1/`. Recommended: agents never connect to v1 production. Alternative: authorise an agent to run the same script over SSH, read-only.
 - **O2, planner inputs:**
   - the exam date (May 2027 start date);
