@@ -1,0 +1,399 @@
+{
+ "385": {
+  "max_marks": "100.00",
+  "choices": [
+   {
+    "pick": 4,
+    "numbers": [
+     "Q2",
+     "Q3",
+     "Q4",
+     "Q5",
+     "Q6"
+    ]
+   }
+  ],
+  "items": [
+   {
+    "id": 8181,
+    "parent": null,
+    "number": "CS I",
+    "kind": "case_scenario",
+    "marks": null,
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8186,
+    "parent": null,
+    "number": "CS II",
+    "kind": "case_scenario",
+    "marks": null,
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8191,
+    "parent": null,
+    "number": "CS III",
+    "kind": "case_scenario",
+    "marks": null,
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8197,
+    "parent": null,
+    "number": "MCQ 14",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8198,
+    "parent": null,
+    "number": "MCQ 15",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8199,
+    "parent": null,
+    "number": "Q1",
+    "kind": "question",
+    "marks": "14.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8200,
+    "parent": null,
+    "number": "Q2",
+    "kind": "question",
+    "marks": null,
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8205,
+    "parent": null,
+    "number": "Q3",
+    "kind": "question",
+    "marks": null,
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8208,
+    "parent": null,
+    "number": "Q4",
+    "kind": "question",
+    "marks": null,
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8211,
+    "parent": null,
+    "number": "Q5",
+    "kind": "question",
+    "marks": null,
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8214,
+    "parent": null,
+    "number": "Q6",
+    "kind": "question",
+    "marks": null,
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8182,
+    "parent": 8181,
+    "number": "MCQ 1",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8183,
+    "parent": 8181,
+    "number": "MCQ 2",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8184,
+    "parent": 8181,
+    "number": "MCQ 3",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8185,
+    "parent": 8181,
+    "number": "MCQ 4",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8187,
+    "parent": 8186,
+    "number": "MCQ 5",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8188,
+    "parent": 8186,
+    "number": "MCQ 6",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8189,
+    "parent": 8186,
+    "number": "MCQ 7",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8190,
+    "parent": 8186,
+    "number": "MCQ 8",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8192,
+    "parent": 8191,
+    "number": "MCQ 9",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8193,
+    "parent": 8191,
+    "number": "MCQ 10",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8194,
+    "parent": 8191,
+    "number": "MCQ 11",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8195,
+    "parent": 8191,
+    "number": "MCQ 12",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8196,
+    "parent": 8191,
+    "number": "MCQ 13",
+    "kind": "mcq",
+    "marks": "2.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8201,
+    "parent": 8200,
+    "number": "(a)",
+    "kind": "question",
+    "marks": null,
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8204,
+    "parent": 8200,
+    "number": "(b)",
+    "kind": "question",
+    "marks": "4.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8202,
+    "parent": 8201,
+    "number": "(i)",
+    "kind": "question",
+    "marks": "5.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8203,
+    "parent": 8201,
+    "number": "(ii)",
+    "kind": "question",
+    "marks": "5.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8206,
+    "parent": 8205,
+    "number": "(a)",
+    "kind": "question",
+    "marks": "8.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8207,
+    "parent": 8205,
+    "number": "(b)",
+    "kind": "question",
+    "marks": "6.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8209,
+    "parent": 8208,
+    "number": "(a)",
+    "kind": "question",
+    "marks": "6.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8210,
+    "parent": 8208,
+    "number": "(b)",
+    "kind": "question",
+    "marks": "8.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8212,
+    "parent": 8211,
+    "number": "(a)",
+    "kind": "question",
+    "marks": "8.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8213,
+    "parent": 8211,
+    "number": "(b)",
+    "kind": "question",
+    "marks": "6.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8215,
+    "parent": 8214,
+    "number": "(a)",
+    "kind": "question",
+    "marks": "5.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   },
+   {
+    "id": 8216,
+    "parent": 8214,
+    "number": "(b)",
+    "kind": "question",
+    "marks": "4.00",
+    "status": "published",
+    "or_group": "Q6/(b)",
+    "choices": null
+   },
+   {
+    "id": 8217,
+    "parent": 8214,
+    "number": "(b) alt",
+    "kind": "question",
+    "marks": "4.00",
+    "status": "published",
+    "or_group": "Q6/(b)",
+    "choices": null
+   },
+   {
+    "id": 8218,
+    "parent": 8214,
+    "number": "(c)",
+    "kind": "question",
+    "marks": "5.00",
+    "status": "published",
+    "or_group": null,
+    "choices": null
+   }
+  ]
+ }
+}

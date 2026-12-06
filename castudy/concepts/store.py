@@ -12,9 +12,10 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import delete, func, insert, select, text, tuple_, update
 from sqlalchemy.orm import Session
 
+from castudy.concepts.citations import citation_keys, item_act
 from castudy.concepts.models import (
     CitationRule,
     ConceptNode,
@@ -32,6 +33,7 @@ from castudy.db.models import (
     Document,
     DocumentPage,
     Item,
+    ItemCitation,
     ItemConcept,
     SourceItem,
 )
@@ -409,6 +411,48 @@ def save_tags(
         )
     session.flush()
     return stats
+
+
+def item_keys(item: TagItem) -> set[str]:
+    """The citation keys of an item's text, as the tagger reads them."""
+    text = f"{item.question_text}\n{item.answer_text}"
+    act = item_act(item.attempt, item.edition, text)
+    return citation_keys(text, paper=item.paper, it_act=act)
+
+
+def save_citations(session: Session, items: Sequence[TagItem]) -> tuple[int, int]:
+    """Make `item_citation` match the keys of `items` (search filters on it); idempotent.
+
+    Returns (rows added, rows removed). Items not in `items` are left alone.
+    """
+    wanted = {(item.item_id, key) for item in items for key in item_keys(item)}
+    ids = [item.item_id for item in items]
+    stored: set[tuple[int, int | str]] = set()
+    for start in range(0, len(ids), 5000):
+        chunk = ids[start : start + 5000]
+        stored.update(
+            (row[0], row[1])
+            for row in session.execute(
+                select(ItemCitation.item_id, ItemCitation.key).where(
+                    ItemCitation.item_id.in_(chunk)
+                )
+            )
+        )
+    add = sorted(wanted - stored)
+    remove = sorted(stored - wanted)
+    for start in range(0, len(add), 5000):
+        session.execute(
+            insert(ItemCitation),
+            [{"item_id": i, "key": k} for i, k in add[start : start + 5000]],
+        )
+    for start in range(0, len(remove), 2000):
+        session.execute(
+            delete(ItemCitation).where(
+                tuple_(ItemCitation.item_id, ItemCitation.key).in_(remove[start : start + 2000])
+            )
+        )
+    session.flush()
+    return len(add), len(remove)
 
 
 def load_tags(session: Session, items: Sequence[TagItem]) -> dict[tuple[str, str], tuple[Tag, ...]]:

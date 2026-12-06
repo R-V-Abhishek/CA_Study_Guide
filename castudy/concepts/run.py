@@ -282,6 +282,8 @@ def run_tag(
         )
         outcome.items = len(items)
         outcome.tags = stats.as_json()
+        added, removed = store.save_citations(session, items)
+        outcome.tags["citations"] = {"added": added, "removed": removed}
         if after_tags:
             outcome.extra = after_tags(session, trees, all_items)
         session.flush()
@@ -301,3 +303,10 @@ def run_tag(
         outcome.seconds = time.perf_counter() - started
         _finish(session, run, outcome.as_json(), ok)
     return outcome
+
+
+def run_citations(session: Session) -> tuple[int, int]:
+    """Fill `item_citation` for every published item without re-tagging (no version bump)."""
+    added, removed = store.save_citations(session, store.load_items(session))
+    session.commit()
+    return added, removed

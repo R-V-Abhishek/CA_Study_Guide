@@ -488,3 +488,30 @@ def api_schema(
         typer.echo(f"wrote {target}")
     else:
         typer.echo(schema)
+
+
+@app.command()
+def backfill(
+    citations: Annotated[
+        bool, typer.Option("--citations", help="Fill item_citation for search.")
+    ] = False,
+    blueprints: Annotated[
+        bool, typer.Option("--blueprints", help="Fill document max_marks/choices for mocks.")
+    ] = False,
+) -> None:
+    """Fill B4 columns on data extracted and tagged earlier (no re-extract, no re-tag)."""
+    if not (citations or blueprints):
+        raise typer.BadParameter("give --citations and/or --blueprints")
+    with _session(get_settings().database_url) as session:
+        if citations:
+            from castudy.concepts.run import run_citations
+
+            added, removed = run_citations(session)
+            typer.echo(f"item_citation: {added} added, {removed} removed")
+        if blueprints:
+            from castudy.practice.backfill import backfill_blueprints
+
+            counts = backfill_blueprints(
+                session, _process_config(), progress=lambda m: typer.echo(f"  {m}", err=True)
+            )
+            typer.echo(f"blueprints: {dict(counts)}")
