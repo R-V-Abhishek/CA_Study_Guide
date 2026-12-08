@@ -1,0 +1,321 @@
+# F0 — Shell and design system: detailed stage plan
+
+Status: **draft, 2026-12-06; updated 2026-12-08 for revision sheets (F0-5). Not approved.** The spikes below have not run yet; at the owner's instruction, this session wrote only the plan.
+
+Inputs:
+- [B4 retro](B4-retro.md): the frozen API (OpenAPI 1.0.0, 41 operations), the auth model, the production inputs for D1, and the known gaps
+- the B0–B3 retros, for process lessons (see "Lessons carried in")
+- [docs/2.0-plan.md](../2.0-plan.md):
+  - F0 is the shell and design system: app layout, navigation, theme, generated API client and sign-in
+  - stack: one React/Vite/Tailwind/TanStack Query app
+  - laptop-first
+  - reuse v1's OpenAPI client generation and theme package
+- v1's web workspace (read only): `web/packages/api-client` (openapi-typescript + openapi-fetch), `web/packages/workspace` (the "ledger" tokens, `AuthGate`, `Dialog`, theme), `playwright.config.ts`
+
+## Where the project stands
+| Stage | Delivered | Evidence |
+|---|---|---|
+| B1–B3 | 12,010 published items with source pages; 1,502 concepts; 9,589 tagged, 2,421 leftover | B1–B3 retros |
+| B4 | FastAPI app under `/api`, contract frozen in `docs/api/openapi.json`; real Auth0 sign-in tested locally; v1 data imported (1 note, 3 mocks) | B4 retro, CI run 47633803879 |
+
+There is no frontend. After Auth0 sign-in, the app redirects to `/`, which returns a 404 problem, because nothing serves a page there. The owner saw this on 2026-12-06.
+
+## Goal
+1. A web app in `web/` that the owner can sign into for real (Auth0, Google), served by the same FastAPI process at the same origin. That origin is `http://localhost:8000` in dev and `https://caf-home.tailf901d2.ts.net` at D1.
+2. **An app shell that F1 and F2 fill in without touching each other.** It has:
+   - the layout and navigation
+   - routing, with one stub page per F1/F2 area
+   - session handling: sign in, sign out, an expired session, CSRF
+   - error and empty states
+   - a working Settings page, the first real screen
+3. **A design system that F1 and F2 build from:**
+   - tokens, base styles and components with frozen props
+   - a gallery route showing every component in every state, in light and dark
+4. **A typed API client generated from `docs/api/openapi.json`, with no hand-written API shapes.** CI fails if the client drifts from the snapshot.
+5. **Frontend checks in CI next to the backend ones:** lint, type-check, build, unit tests, and browser tests.
+
+## Scope
+**In:**
+- `web/`: one pnpm package, not a turborepo. 2.0 has one app, unlike v1's student and curator apps.
+- **Backend changes, all small:**
+  - FastAPI serves the built app with a fallback to the app's page for unknown paths, never under `/api`
+  - an additive `Me.today` field (contract 1.1.0, see C5)
+  - the dev sign-in uses the request's DB session (a B4 small fix, needed by the browser harness)
+- **Generated client and wrapper:**
+  - `web/src/api/generated.ts` from the snapshot
+  - `web/src/api/client.ts`: `openapi-fetch` with problem+json errors, the CSRF header, 401 handling and TanStack Query defaults
+- **Shell:**
+  - rail navigation: Today, Plan, Library, Practice, Mocks, Revise, Attention, plus Settings and Sign out
+  - page header and margin column (see Design direction)
+  - error boundary, 404 page, loading skeletons
+- **Session:**
+  - sign-in screen (Auth0 redirect, with `return_to` kept)
+  - sign out
+  - an expired session returns to sign-in and then back to the same page
+  - a CSRF refusal refreshes `/api/me` once and retries
+- **Settings page** (`GET`/`PUT /api/settings`):
+  - fields: exam date, papers, study weekdays, hours a week, minutes per topic, daily pages, revision intervals, show outdated
+  - field errors come from `Problem.errors`
+  - it states the planner capacity finding: v1's 20 h a week leaves 1,160 concepts unplaced, as measured in B4
+- **Design system** in `web/src/ui/`:
+  - tokens
+  - Button, IconButton, Field (text, number, date, select, checkbox group), Dialog (including the confirm-with-preview pattern F2's unmark needs), Toast
+  - Badge (outdated, pass 1–4, auto), ProgressFraction (`7/12`, double-ruled when complete)
+  - TreeRow, Table, Tabs, SplitPane (text beside source page, for F1's reader)
+  - EmptyState, ProblemMessage, Skeleton, KeyboardShortcut hint
+  - **for R1's revision sheets (F0-5), presentational only, with no data fetching:**
+    - SheetSection (a numbered panel with a title and its citation line)
+    - TermGrid (term and definition)
+    - ComparisonTable (rows compared across 2–4 columns)
+    - Flow (boxes and arrows in a row or a tree, drawn in HTML and CSS; no Mermaid)
+    - Formula (display and inline, lazy-loaded; see U12)
+    - WorkedExample (given, steps, answer; AFM is mostly computation)
+    - WeightBar (a chapter's share of the paper)
+    - ExamHook (a callout)
+    - SourceCite (a link to a document page that opens the source)
+    - long-form reading styles for these blocks
+  - a `/design` gallery route, available in dev and test builds only. It shows the sheet components with a sample AFM panel from S5.
+- **Formats:**
+  - dates as `6 Dec 2026` in Asia/Kolkata
+  - figures with Indian grouping (`1,00,000`) through `Intl.NumberFormat('en-IN')`
+  - tabular figures everywhere
+- **Tooling:**
+  - ESLint, Prettier, `tsc --noEmit`, Vitest (+ Testing Library), Playwright (Chromium and WebKit), axe-core
+  - a browser-test server that starts a disposable Postgres, seeds `castudy.testing.api.seed_library`, and serves the built app
+- **CI:** a `frontend` job. It installs from the lockfile, checks that the generated client is fresh, lints, type-checks, builds, and runs the unit tests and Playwright.
+
+**Out (later stages):**
+- **F1:** library tree, reader, search, practice, mocks, attention, ingest view
+- **F2:** calendar, marking, plan, revisions, drag and drop
+- **D1:** production deployment, caf-home and Tailscale Serve
+- **R1 (after F1 and F2):** the following stay out of F0
+  - the sheet format and storage
+  - the API
+  - drafting, verification and the Revise page itself
+  F0 adds only the components above and a Revise stub route.
+- **Later:** mobile optimisation (the shell must not break at 375 px, but nothing is tuned for phones), offline support, invitees, internationalisation
+
+## Contracts (frozen in L0, after approval)
+1. **Repo layout:**
+   - `web/package.json` (pnpm 12, `packageManager` pinned), `web/src/{api,ui,shell,pages,lib}`, `web/tests/{unit,browser}`
+   - the build goes to `web/dist`, which is ignored
+   - F1 owns `web/src/pages/{library,practice,mocks,attention}`; F2 owns `web/src/pages/{today,plan}`; R1 owns `web/src/pages/revise`; shared code stays in `ui/`, `api/` and `lib/`
+2. **Generated client:**
+   - `pnpm gen:api` runs `openapi-typescript ../docs/api/openapi.json -o src/api/generated.ts`
+   - the file is committed
+   - `pnpm check:api` regenerates it and fails on any diff (CI)
+   - **Rule:** a backend contract change bumps `API_VERSION`, rewrites the snapshot and regenerates the client in the same commit
+3. **API wrapper behaviour (`web/src/api/client.ts`):**
+   - same-origin, relative `/api` URLs; cookies are sent automatically
+   - **Errors:** any non-2xx becomes an `ApiProblem` with `status`, `code`, `title`, `detail` and `errors`. A proxy or HTML error page still becomes an `ApiProblem` (code `unexpected_response`).
+   - **CSRF:** every non-GET request sends `X-CSRF-Token`, the token from the cached `/api/me`.
+     - On 403 `csrf_rejected`: refetch `/api/me` once, then retry once.
+   - **Expired session:** 401 `session_expired` clears the query cache and routes to `/sign-in?return_to=<current path>`.
+   - **TanStack Query defaults:**
+     - no retry on 4xx, 2 retries on network errors and 5xx
+     - `staleTime` 30 s
+     - query keys are built in one module, `api/keys.ts`
+4. **Navigation manifest:**
+   - `web/src/shell/routes.ts` exports the list of rail entries (`path`, `label`, `icon`, `owner: "F0" | "F1" | "F2" | "R1"`, lazy page)
+   - Revise is an R1 entry whose stub says the sheets come after F1 and F2
+   - the router and the rail are built from it
+   - browser tests visit every entry (C7)
+5. **`Me.today` (additive, API 1.1.0):**
+   - the owner's calendar day, from the existing `get_today` (Asia/Kolkata)
+   - the frontend never works out "today" from the browser clock
+   - this is the only contract change; the snapshot test and the client freshness check enforce it
+6. **Serving the app:**
+   - when `web/dist/index.html` exists, `create_app` mounts `/assets` with immutable caching
+   - other `GET` requests outside `/api` that accept `text/html` get `index.html` (`no-cache`)
+   - unknown `/api/*` paths still return the 404 problem
+   - `/api/docs` stays dev-only
+   - the dist path is a setting (`CASTUDY_WEB_DIST`, default `web/dist`)
+7. **Design-system API:**
+   - `web/src/ui/index.ts` exports every component with its props type
+   - L0 writes the props types and plain implementations
+   - lane A owns how they look and behave but not their props; changing a prop needs the integrator
+   - pages never use raw colours or fonts, only tokens (lint rule)
+8. **Test hooks:**
+   - components take accessible names; tests select by role and name, not CSS
+   - no `data-testid` unless no role fits
+
+## Design direction (owner decision F0-1)
+**Brief, as understood:** a private study ledger for one CA Final candidate, used daily on a laptop for months until May 2027. It is not a SaaS dashboard or a marketing site. Its main jobs are to read an ICAI question beside its source page, to log what was studied today, and to see what's left. The subject's own vernacular is the accountant's ledger and the ICAI study material: ruled paper, ink, a red margin line, figures in columns, totals double-ruled.
+
+**Proposal: keep v1's "ledger" identity, refined.** The owner has used it since September, and the 2.0 plan already lists v1's theme package for reuse. It's specific to the subject, not a generic look.
+
+| Token | Hex | Role |
+|---|---|---|
+| Paper | `#F1F3F7` | canvas: cool, not cream |
+| Ink | `#121A2E` | text and the 2 px top rule on panels |
+| Ledger blue | `#2438A8` | the one action colour: links, primary buttons, focus |
+| Margin red | `#C23A2C` | only the margin rule and "overdue / outdated" |
+| Rail | `#101A36` | navigation rail |
+| Rule | `#DCE2EE` | table and row rules |
+| Hook amber | `#9A5B0E` | only ExamHook callouts on revision sheets (F0-5), the amber of the owner's college sheets; dark value tuned in S5 |
+
+Dark mode uses v1's existing dark set, which is already tuned for contrast.
+
+**Type:**
+- **IBM Plex Sans** (variable, width 85–100%, OFL, self-hosted from v1's files) for the interface; the condensed width is for page titles.
+- **IBM Plex Serif** for extracted ICAI text in the reader and in practice. It echoes the printed study material beside it, and it's the same family as the interface but clearly distinct.
+- Tabular figures throughout.
+- Scale: 14 / 16 / 20 / 28 / 36 px, line height 1.5 for sans and 1.6 for serif. Reading text is held to about 70 characters.
+
+**Layout (laptop, 1280×800 primary):**
+```
+┌──────┬──┬─────────────────────────────────────────────┐
+│ rail │▌ │ Page title (Plex Sans condensed, 36)         │
+│      │▌ │ one line of context                          │
+│Today │▌ ├─────────────────────────────────────────────┤
+│Plan  │▌ │ content, left-aligned                         │
+│Libr. │▌ │                                               │
+│Pract.│▌ │  Library: tree rows with 7/12, weightage      │
+│Mocks │▌ │  Reader: [ extracted text | source page ]     │
+│Attn. │▌ │                                               │
+│      │▌ │                                               │
+│Sett. │  │                                               │
+└──────┴──┴─────────────────────────────────────────────┘
+          ▲ margin column with the red rule. It holds what an
+            accountant writes in the margin: the date on Today,
+            the pass number on a concept, the marks on a question.
+```
+
+**Principles:**
+- **The one bold element is the margin.** A single red vertical rule runs down every page, with the margin column beside it carrying the row's date, pass or marks. Everything else stays quiet: ink on paper, no gradients, no shadows, 4 px radius, and panels marked by a 2 px ink top rule rather than shadowed cards.
+- **Totals are double-ruled.** A completed fraction (`13/13`) and a paper's total get the accountant's double underline. Nothing else is underlined that way.
+- **Red means attention.** It's for overdue revisions, outdated law and the margin rule, nothing decorative.
+- **Amber means exam hook,** and appears only on revision sheets. It is never used for warnings, which stay red.
+- **Drafted text is labelled.** A revision sheet always shows "Drafted summary, check against source" and a SourceCite on every section. ICAI's own text stays in Plex Serif, and drafted sheets use Plex Sans, so the two are never confused.
+- **Plain words** for labels: "Today", "Mark as studied", "Unmark 3 topics", "Start mock". No all-caps eyebrows, no middle-dot meta strings, no arrows appended to buttons, no monospace labels.
+- **Motion only answers actions:** expanding a tree row, confirming a mark, a toast appearing. No entrance animations. `prefers-reduced-motion` turns all of it off.
+- **Floor:** WCAG AA contrast in both themes, visible focus (3 px ledger blue), and full keyboard use of the rail, dialogs and forms.
+
+**Checked against generic defaults:**
+- The palette is cool paper with ink blue, not warm cream with a clay accent.
+- The red is confined to one structural meaning.
+- v1's display face, Bricolage Grotesque, is dropped. It's a fashionable grotesque that doesn't belong to the subject; Plex Sans condensed plus Plex Serif keeps one family with two clear roles.
+- Rejected:
+  - a dashboard of identical cards on the Today page (F2 gets a ledger-style day list instead)
+  - numbered section markers, since nothing in the shell is a sequence
+
+**Alternatives for the owner:**
+- (b) a new identity, which needs a design spike before L0
+- (c) v1's look unchanged, including Bricolage
+
+## Lanes (after L0, in parallel worktrees)
+2.0-plan says F0 is a single lane. The B1–B4 retros show that freezing interfaces first lets parallel lanes merge cleanly, so this plan proposes L0 plus two lanes (owner decision F0-2).
+
+| Lane | Owns | Model |
+|---|---|---|
+| **L0** (integrator, serial) | Contracts 1–8: scaffold, pinned toolchain, generated client and wrapper, token CSS, `ui/index.ts` props, route manifest, `Me.today`, app serving, dev sign-in fix, CI job, browser-test server | integrator |
+| **A — design system** | `web/src/ui/**`, `web/src/styles/**`, fonts, `/design` gallery, Vitest and axe tests for components | Sonnet |
+| **B — shell and session** | `web/src/shell/**`, `web/src/pages/{sign-in,settings,not-found}`, stub pages for F1/F2 areas, `web/tests/browser/**` for shell, session and settings | Sonnet |
+
+Merge order: A, then B, with every check after each merge, frontend and backend.
+
+## Spikes to run before approval (cheap, local, no ICAI or production traffic)
+- **S1 Toolchain:**
+  - scaffold React 19 + Vite + Tailwind 4 + TanStack Query 5 + React Router 7 on the local Node 26 / pnpm 12.6
+  - record the versions that build and type-check, and pin them
+  - fallback: v1's known-good set (Vite 6, Tailwind 3.4, React Router 6)
+- **S2 Client generation on our schema:**
+  - generate from `docs/api/openapi.json` and type-check four calls: `GET /me`, `PUT /settings`, `GET /concepts/tree`, and a 422 problem
+  - watch for the `StudySettings-Input/-Output` split, problem+json responses and cursor pages
+  - fallback: a small `api/overrides.ts` of type aliases, never hand-written response shapes
+- **S3 Dev sign-in loop:**
+  - confirm a real Auth0 sign-in lands in the built app served by `caf2 serve` on `:8000`, now that `/` serves the app
+  - confirm that Vite on `:5173` with an `/api` proxy works through the dev sign-in when `CASTUDY_ALLOWED_ORIGINS=http://localhost:5173` (Origin check, cookie, CSRF)
+  - fallback: develop against the built app only
+- **S4 Browser harness:**
+  - measure Playwright Chromium and WebKit start-up on macOS and on ubuntu-24.04 in CI, with the disposable Postgres and seed
+  - target under 60 s to the first test
+  - fallback: WebKit runs locally only
+- **S5 Design proof:**
+  - one static page with the tokens, the margin rule, a tree row, a reader split and a settings form, in light and dark
+  - **plus one revision-sheet panel from a P2 AFM chapter,** drafted under the R1 rules (cited, then checked against its pages). It uses every sheet component, including a formula and a worked example. It's the owner's first look at a CA sheet and the gallery's sample content.
+  - try formula rendering here: Temml (LaTeX to native MathML, small) against KaTeX. Record the size and the result in Chromium and WebKit.
+  - screenshot it for the owner before F0-1 is decided
+
+## Uncertainty register
+| # | Unknown | Risk | Resolution | Fallback | Owner? |
+|---|---|---|---|---|---|
+| U1 | Toolchain on Node 26 / pnpm 12 | Build or type errors from very new majors | S1, then pin exact versions | v1's versions | no |
+| U2 | openapi-typescript on our schema | Awkward or wrong types (Input/Output split, problem+json) | S2 | Thin alias file | no |
+| U3 | Dev auth with Vite | The Auth0 callback is fixed to `:8000`, so Vite never receives it | Serve the built app on `:8000` (C6); Vite uses the dev sign-in through its proxy (S3) | Built app only | no |
+| U4 | The app fallback swallowing API 404s or docs | The frontend shows HTML where a problem was expected | C6 rules plus a test: unknown `/api/x` gives 404 problem+json; `/library/123` gives `index.html` | — | no |
+| U5 | Owner day vs browser clock | Wrong "today" when travelling or near midnight | `Me.today` (C5) | Format in `Asia/Kolkata` with `Intl` on the client | no |
+| U6 | WebKit and disposable Postgres in CI | Slow or flaky browser job | S4; one worker; traces kept on failure | Chromium in CI, WebKit locally | no |
+| U7 | Font licence and variable widths | Missing condensed width or a licence problem | v1 ships Plex Sans variable with OFL text; add Plex Serif (OFL) | System stack | no |
+| U8 | Design direction | Rework in F1/F2 if the look changes later | S5 screenshot, then F0-1 | Option (c) | **yes** |
+| U9 | Contract drift during F1/F2 | Generated types silently stale | `check:api` in CI (C2) | — | no |
+| U10 | Bundle size on the tailnet | Slow first load | Route-level lazy loading; budget in exit criteria | Split the gallery and charts later | no |
+| U11 | A test that checks nothing | A suite that's green but empty, like B4's route test | Route and component tests assert their counts against the manifest and `ui/index.ts` exports | — | no |
+| U12 | Formula rendering for AFM (CAPM, Black–Scholes, interest rate parity) | Heavy bundle or poor WebKit output | S5: Temml vs KaTeX, loaded lazily by Formula only | KaTeX, lazy | no |
+| U13 | Diagrams on sheets | Mermaid is large and hard to theme; the owner's sheets use it | Flow component drawn in HTML and CSS; R1 drafts flows as structured steps | Inline SVG per block, decided in R1 | no |
+| U14 | Sheet components frozen before R1 exists | Props don't fit the format R1 settles on | Props stay presentational and are built from the S5 AFM panel; R1 may add props through the integrator | R1 extends `ui/` | no |
+
+## Owner decisions
+- **F0-1 Design direction:**
+  - (a) keep the ledger identity, refined as above (recommended)
+  - (b) a new identity
+  - (c) v1 unchanged
+- **F0-2 Lanes:**
+  - (a) L0 plus lanes A and B (recommended)
+  - (b) a single lane, as 2.0-plan says
+- **F0-3 Serving:**
+  - (a) FastAPI serves the built app at the same origin (recommended): it is one process and one origin for cookies and CSRF, and D1 deploys one image
+  - (b) a separate static server, which would need CORS and a second Tailscale route
+- **F0-5 Revision sheets: decided by the owner on 2026-12-08.**
+  - LLM-drafted, cited and verified sheets are allowed as the one labelled exception to "no LLM content" (option a).
+  - They are built in stage R1, after F1 and F2, starting with P2 AFM.
+  - F0 prepares for them only: the sheet components, the amber token, a Revise stub route and the S5 AFM panel.
+- **F0-4 Dark mode in F0:**
+  - (a) yes, v1's dark tokens exist and the gallery tests both themes (recommended)
+  - (b) light only for now
+
+## Exit criteria
+| # | Criterion | Evidence |
+|---|---|---|
+| 1 | All checks green locally and in CI | ruff, strict mypy, pytest (with the new serving and `Me.today` tests); `pnpm lint`, `type-check`, `build`, `test` (Vitest), Playwright on Chromium and WebKit. Exit codes captured before any pipe (B1 lesson). |
+| 2 | Contract | API 1.1.0 snapshot test passes. `pnpm check:api` shows no diff. No hand-written type describes an API response (lint or grep check). |
+| 3 | Real sign-in | **Owner does this**, since agents never take credentials: in a browser, Google sign-in through Auth0 on `caf2 serve` lands on Today. The page shows the owner's name, and the session row is on account 5. A deep link (`/settings`) survives the round trip. Sign out revokes the session. |
+| 4 | Session edges | Playwright on the disposable DB: an expired session goes to sign-in with `return_to` and back; a CSRF refusal triggers one `/me` refresh and a successful retry; a 5xx shows `ProblemMessage` with a retry. |
+| 5 | Settings | Round trip in the browser. Field errors from a 422 appear on the right field. The planner capacity note shows. Reload keeps the values. |
+| 6 | Shell and routes | Every manifest route renders its page or stub; the test asserts that the number visited equals the manifest length and is more than 0 (U11). Unknown paths show the 404 page; unknown `/api/*` gives problem+json. |
+| 7 | Design system | The gallery shows every `ui/index.ts` export in every state, light and dark. The test compares the export count to the gallery count. axe finds 0 serious or critical violations on the gallery, the shell and Settings. The rail, dialogs and Settings work by keyboard alone. Reduced motion disables transitions. At 375 px there is no horizontal scroll. |
+| 8 | Look | Screenshots of the shell, Settings and gallery in both themes are in `data/spikes/F0/` (ignored), and the owner reviews them. Checked against the principles: no all-caps labels, red only for its one meaning. |
+| 9 | Speed | Production build: initial JS ≤ 250 KB gzip, with F1/F2 pages lazy. On `caf2 serve` locally, the shell is interactive within 1 s, and its first load makes at most 2 API calls (`/me`, plus the page's own). |
+| 10 | No side effects | Browser tests use only disposable databases. The dev DB counts are unchanged before and after (B4 lesson: the dev sign-in once committed a test account). |
+| 11 | Retro | `docs/stages/F0-retro.md` and the README row. |
+
+## Lessons carried in (B0–B4 retros)
+- **Contracts first, then lanes:** B1–B4 lanes merged with almost no conflicts when interfaces were frozen in L0 (C1–C8).
+- **Tests can pass by checking nothing.** B4's "every route needs a session" test looped over zero routes, so every count-based test asserts its denominator (U11).
+- **Evidence runs can leak writes.** B4's dev sign-in committed outside the request session, so it gets fixed in L0 and browser tests never touch the dev DB.
+- **Pipes hide failures.** A `tail` once masked a pytest failure (B1). CI is the authority, and local scripts capture exit codes.
+- **Shell aliases hang commands** (`cp -i`, eza): use `command cp` and globs (B2).
+- **Real data finds what fixtures miss:** B2's audit and B4's empty v1 note. Exit 3 and 5 run against the owner's real account and settings, not only the seed.
+- **The owner's day is Asia/Kolkata** (B4), so `Me.today` is served by the API, not computed in the browser.
+- **The planner doesn't fit with v1 defaults** (B4: 1,160 concepts unplaced at 20 h a week). Settings is the first real page, so the owner can fix the inputs before F2's plan view exists.
+- **Cheapest model that fits:** the lanes are Sonnet. No Haiku audit is planned, since F0 makes no content; the owner reviews screenshots instead.
+
+## Carry-ins from B4 (not F0 work unless listed above)
+- F1:
+  - mockability gaps (doc 421 and suggested-answer attention items)
+  - the leftover queue (2,421) with one-click tagging
+  - O5's default of hiding outdated items
+- F2:
+  - the overload and unplaced report shown prominently
+  - `PlanDraft.unplaced` per pass
+- Later:
+  - `authlib.jose` → `joserfc`
+  - the v1 themed-chapter mapping
+  - P2's May 2027 edition
+- **Done since the B4 retro:** the lane worktrees were deleted on 2026-12-06 with the owner's OK, and the Auth0 production callback has been added.
+
+## Rough size
+- L0: about half a day, mostly toolchain and client generation.
+- Lanes A and B: about a day each, in parallel.
+- Integration and evidence: about half a day.
+- Stage branch: `f0-shell`, merged into `v2`.

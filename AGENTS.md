@@ -17,7 +17,7 @@ CA Study Guide 2.0 is a deterministic ICAI content pipeline and study tracker fo
 6. Verify the exit criteria, then make a checkpoint commit or PR.
 
 ## Principles
-- **No LLM produces content.** Extraction and tagging are deterministic. LLMs may only audit samples at development or ingest time.
+- **No LLM produces content,** with one exception. Extraction and tagging are deterministic, and LLMs may only audit samples at development or ingest time. The exception is **revision sheets** (stage R1, owner decision 2026-12-08): agents draft them at development time, never in the running app. Every block cites its source pages, every sheet is checked against those pages, and the app labels sheets as drafted.
 - **Every published item passes the automated checks;** failures go to the "needs attention" list. Golden-set fixtures are regression tests: never weaken or delete one to make a change pass.
 - **Source files are immutable** and addressed by SHA-256 (`castudy/store`). Always keep the link from an item to its source page.
 - **Never take passwords, session cookies or tokens, even with permission.** For login-gated files (MTPs), follow [docs/owner/mtp-access.md](docs/owner/mtp-access.md).
