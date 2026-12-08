@@ -88,7 +88,7 @@ There is no frontend. After Auth0 sign-in, the app redirects to `/`, which retur
 - **F1:** library tree, reader, search, practice, mocks, attention, ingest view
 - **F2:** calendar, marking, plan, revisions, drag and drop
 - **D1:** production deployment, caf-home and Tailscale Serve
-- **R1 (after F1 and F2):** the following stay out of F0
+- **R1 (after F1, F2 and D1):** the following stay out of F0
   - the sheet format and storage
   - the API
   - drafting, verification and the Revise page itself
@@ -117,7 +117,7 @@ There is no frontend. After Auth0 sign-in, the app redirects to `/`, which retur
      - query keys are built in one module, `api/keys.ts`
 4. **Navigation manifest:**
    - `web/src/shell/routes.ts` exports the list of rail entries (`path`, `label`, `icon`, `owner: "F0" | "F1" | "F2" | "R1"`, lazy page)
-   - Revise is an R1 entry whose stub says the sheets come after F1 and F2
+   - Revise is an R1 entry whose stub says the sheets come after cutover
    - the router and the rail are built from it
    - browser tests visit every entry (C7)
 5. **`Me.today` (additive, API 1.1.0):**
@@ -268,7 +268,7 @@ Merge order: A, then B, with every check after each merge, frontend and backend.
   - (b) a separate static server, which would need CORS and a second Tailscale route
 - **F0-5 Revision sheets: decided by the owner on 2026-12-08.**
   - LLM-drafted, cited and verified sheets are allowed as the one labelled exception to "no LLM content" (option a).
-  - They are built in stage R1, after F1 and F2, starting with P2 AFM.
+  - They are built in stage R1, after F1, F2 and the D1 cutover (owner, 2026-12-08), starting with P2 AFM.
   - F0 prepares for them only: the sheet components, the amber token, a Revise stub route and the S5 AFM panel.
 - **F0-4 Dark mode in F0:**
   - (a) yes, v1's dark tokens exist and the gallery tests both themes (recommended)
@@ -311,7 +311,10 @@ Merge order: A, then B, with every check after each merge, frontend and backend.
 - Later:
   - `authlib.jose` → `joserfc`
   - the v1 themed-chapter mapping
-  - P2's May 2027 edition
+  - ~~P2's May 2027 edition~~ **resolved on 2026-12-08:**
+    - The May 2027 applicability notice (source item 117) names AFM's **November 2024 edition, reprinted August 2025**. The stored files (docs 268–284) carry exactly that imprint.
+    - `2026-05` is only the ICAI listing page's attempt label (`sm-final-p2-may2026`).
+    - The P2 tree is current for May 2027 and needs no rebuild. D3's rebuild applies only if ICAI issues a new AFM edition for a later attempt.
 - **Done since the B4 retro:** the lane worktrees were deleted on 2026-12-06 with the owner's OK, and the Auth0 production callback has been added.
 
 ## Rough size

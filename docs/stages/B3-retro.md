@@ -128,6 +128,6 @@
 - **P1–P5 minority-winner case primaries** (317 published, about 0.67 in the audit): decide in B4 review.
 - **Item-side key ambiguity:** in P5 items that mention both GST and Customs, a bare "rule 10" is keyed as GST (one remaining unsupported `amended` flag).
 - **Unresolved links:** 8 update blocks (no chapter headings) and corrigendum doc 393 (its target is on the leftover queue).
-- **P2:** built from the 2026-05 edition (D3). Rebuild and retag when the May 2027 edition appears.
+- **P2:** built from the 2026-05 edition (D3). Rebuild and retag when the May 2027 edition appears. *Update 2026-12-08: not needed for May 2027. The applicability notice requires AFM's November 2024 edition (reprinted August 2025), which is what the stored files are. `2026-05` was the listing page's label.*
 - **Carry-ins from B2, unchanged:** the ~3% study-material solution overrun, 3 MCQ option leaks and page-layer limits. The B2 contract requests (MTP compilation paper level, TYU/TYK labels) were not B3 work.
 - **Housekeeping:** the B2 and B3 lane worktrees under `/Users/rva/Projects/ca-study-2-wt/` are merged and await the owner's OK to delete.
