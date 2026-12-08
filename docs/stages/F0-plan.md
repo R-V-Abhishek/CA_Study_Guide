@@ -1,6 +1,6 @@
 # F0 — Shell and design system: detailed stage plan
 
-Status: **draft, 2026-12-06; updated 2026-12-08. Owner decisions F0-1 to F0-5 are taken. Not yet approved:** the spikes S1–S5 run next, the plan is updated with their results, and then the owner approves it (F0-1 is confirmed from the S5 screenshots).
+Status: **draft, 2026-12-06; updated 2026-12-08. Owner decisions F0-1 to F0-5 are taken, and spikes S1–S5 have run (see Spike results). Not yet approved:** the owner reviews the S5 screenshots (this confirms F0-1) and approves the plan.
 
 Inputs:
 - [B4 retro](B4-retro.md): the frozen API (OpenAPI 1.0.0, 41 operations), the auth model, the production inputs for D1, and the known gaps
@@ -98,6 +98,7 @@ There is no frontend. After Auth0 sign-in, the app redirects to `/`, which retur
 ## Contracts (frozen in L0, after approval)
 1. **Repo layout:**
    - `web/package.json` (pnpm 12, `packageManager` pinned), `web/src/{api,ui,shell,pages,lib}`, `web/tests/{unit,browser}`
+   - `web/pnpm-workspace.yaml` sets `minimumReleaseAge: 20160` (14 days), and exact versions are pinned from S1. TypeScript stays on **5.9.3**: TypeScript 7 has no JS compiler API, which openapi-typescript and typescript-eslint need (S1).
    - the build goes to `web/dist`, which is ignored
    - F1 owns `web/src/pages/{library,practice,mocks,attention}`; F2 owns `web/src/pages/{today,plan}`; R1 owns `web/src/pages/revise`; shared code stays in `ui/`, `api/` and `lib/`
 2. **Generated client:**
@@ -120,21 +121,25 @@ There is no frontend. After Auth0 sign-in, the app redirects to `/`, which retur
    - Revise is an R1 entry whose stub says the sheets come after cutover
    - the router and the rail are built from it
    - browser tests visit every entry (C7)
-5. **`Me.today` (additive, API 1.1.0):**
-   - the owner's calendar day, from the existing `get_today` (Asia/Kolkata)
-   - the frontend never works out "today" from the browser clock
-   - this is the only contract change; the snapshot test and the client freshness check enforce it
+5. **API 1.1.0 (additive only):**
+   - `Me.today`: the owner's calendar day, from the existing `get_today` (Asia/Kolkata). The frontend never works out "today" from the browser clock.
+   - `Problem.errors` items are typed as `FieldError {loc: (string|int)[], msg, type}`, the shape the server already sends (S2). Field errors then map to form fields without a hand-written type.
+   - Error responses are declared as `application/problem+json`, which is what the server already sends. The snapshot says `application/json` (S2).
+   - These are the only contract changes; the snapshot test and the client freshness check enforce them.
 6. **Serving the app:**
-   - when `web/dist/index.html` exists, `create_app` mounts `/assets` with immutable caching
+   - when `web/dist/index.html` exists, `create_app` mounts `/assets` and sets `Cache-Control: public, max-age=31536000, immutable` itself, because `StaticFiles` sends none (S3)
    - other `GET` requests outside `/api` that accept `text/html` get `index.html` (`no-cache`)
    - unknown `/api/*` paths still return the 404 problem
    - `/api/docs` stays dev-only
    - the dist path is a setting (`CASTUDY_WEB_DIST`, default `web/dist`)
+   - **Dev servers bind to `127.0.0.1`.** The dev sign-in trusts loopback clients, and the Vite proxy turns every request into a loopback request, so Vite on `0.0.0.0` would open the dev sign-in to the LAN (S3). The dev sign-in also gets the same Origin check as other writes.
 7. **Design-system API:**
    - `web/src/ui/index.ts` exports every component with its props type
    - L0 writes the props types and plain implementations
    - lane A owns how they look and behave but not their props; changing a prop needs the integrator
    - pages never use raw colours or fonts, only tokens (lint rule)
+   - the shell's margin is a grid column that rows place cells into, not absolutely positioned notes (S5)
+   - `lib/format`: rupees as `₹` plus a non-breaking space plus `en-IN` grouping, so `₹ 1,000` never wraps (S5)
 8. **Test hooks:**
    - components take accessible names; tests select by role and name, not CSS
    - no `data-testid` unless no role fits
@@ -157,7 +162,7 @@ There is no frontend. After Auth0 sign-in, the app redirects to `/`, which retur
 Dark mode uses v1's existing dark set, which is already tuned for contrast.
 
 **Type:**
-- **IBM Plex Sans** (variable, width 85–100%, OFL, self-hosted from v1's files) for the interface; the condensed width is for page titles.
+- **IBM Plex Sans** (variable: width 75–100%, weight 100–700, OFL, self-hosted from v1's files; L0 subsets the 537 KB TTF to Latin plus ₹ as woff2) for the interface; the condensed width is for page titles.
 - **IBM Plex Serif** for extracted ICAI text in the reader and in practice. It echoes the printed study material beside it, and it's the same family as the interface but clearly distinct.
 - Tabular figures throughout.
 - Scale: 14 / 16 / 20 / 28 / 36 px, line height 1.5 for sans and 1.6 for serif. Reading text is held to about 70 characters.
@@ -216,7 +221,7 @@ Merge order: A, then B, with every check after each merge, frontend and backend.
 
 ## Spikes to run before approval (cheap, local, no ICAI or production traffic)
 - **S1 Toolchain:**
-  - scaffold React 19 + Vite + Tailwind 4 + TanStack Query 5 + React Router 7 on the local Node 26 / pnpm 12.6
+  - scaffold React 19 + Vite + Tailwind 4 + TanStack Query 5 + React Router (7 planned, 8 found) on the local Node 26 / pnpm 12.6
   - record the versions that build and type-check, and pin them
   - fallback: v1's known-good set (Vite 6, Tailwind 3.4, React Router 6)
 - **S2 Client generation on our schema:**
@@ -237,6 +242,23 @@ Merge order: A, then B, with every check after each merge, frontend and backend.
   - try formula rendering here: Temml (LaTeX to native MathML, small) against KaTeX. Record the size and the result in Chromium and WebKit.
   - screenshot it for the owner before F0-1 is decided
 
+## Spike results (2026-12-08)
+All spikes ran locally on disposable data. The dev database was read for AFM facts only and never written. The spike files are in `data/spikes/F0/` (ignored): `s1-app/`, `s3_server.py` and `s5/` with `shots/`.
+
+| Spike | Result | Plan change |
+|---|---|---|
+| S1 Toolchain | Builds, type-checks, lints and tests on Node 26.4 / pnpm 12.6 with a 14-day release-age guard. Pins: react 19.3.1, react-router **8.5.2** (8 is current; the plan said 7), @tanstack/react-query 5.108.4, vite 8.3.8, @vitejs/plugin-react 6.3.0, tailwindcss and @tailwindcss/vite 4.3.5, typescript **5.9.3**, typescript-eslint 8.74.0, eslint 10.15.0, prettier 3.10.1, vitest 5.1.1, @testing-library/react 16.3.3, jsdom 31.0.1, @playwright/test 1.65.1, @axe-core/playwright 4.14.1, openapi-typescript 7.13.0, openapi-fetch 0.17.0, temml 0.14.0. A minimal shell with a lazy route: **112 KB gzip initial JS** (budget 250). | C1: TS 5.9.3 and the age guard. TypeScript 7 broke openapi-typescript (`ts.factory` is undefined). |
+| S2 Client | 41 operations generate in 0.06 s. `GET /me`, `PUT /settings` (the Output type is accepted as the Input body), `GET /concepts/tree` (the required `paper` was caught by the type check) and cursor pages all type-check. There is **no alias file**. Gaps: field errors are untyped `Record<string, unknown>`, and errors are declared as `application/json`. | C5: `FieldError` and problem+json in 1.1.0. ESLint's `only-throw-error` rule confirms the wrapper must throw an `ApiProblem` class. |
+| S3 Dev loop | On a disposable seeded Postgres (ready in 2.5 s), directly on `:8000` and through Vite's `/api` proxy on `:5173`: the dev sign-in, `/me`, settings GET and PUT, and CSRF all worked. A PUT without the token gets 403 problem+json, an unknown Origin gets 403 `csrf_rejected`, and a bad body gets 422 with `loc` like `["body","hours_per_week"]`. The C6 prototype serves `index.html` for `/library/123`, a 404 problem for `/api/x`, and still serves `/api/docs`. `/api/auth/login?return_to=/library` redirects to Auth0 with the `:8000` callback. **The owner's real sign-in through the built app is still to do** (exit 3). | C6: bind Vite to loopback, set the immutable cache header and add the dev sign-in Origin check. |
+| S4 Browser | macOS: a cold server start of 2.5 s, then Chromium and WebKit tests (sign-in, shell, lazy route) in 7.1 s, so about 10 s in all (target 60 s). The ubuntu-24.04 CI half needs a pushed workflow, so it moves to L0's first CI run. The U6 fallback stands. | none |
+| S5 Design | Ledger tokens, the margin, the rail, a tree with double-ruled totals, the reader split, Settings with a 422 field error, and a cited AFM sheet section (10.8 Exchange rate theories, pp. 10.17–10.21). Shot in Chromium and WebKit, light and dark (`s5/shots/`). **axe: 0 violations** in both themes once heading order was fixed; **no horizontal scroll at 375 px** once the Table scrolls inside its own box. | C7: margin grid column, `₹` non-breaking space, Table owns its overflow. U12 resolved. |
+
+**Carried to R1 (from S5, AFM chapter 10):**
+- **Page text garbles formulas** (fraction layout is lost). Sheets are drafted from rendered pages, and a formula is verified against the render, not by matching text. The "ground formulas in the cited page text" check in 2.0-plan applies to figures and section numbers only.
+- **The source has its own errors:** p. 10.18 prints uncovered IRP with "r + r_D", and p. 10.20's first IFE form mixes P_D with ΔP_F. The sheet shows the standard form and states what is printed (the `printed` note in S5). R1 decides this policy formally.
+- **Topic-level tagging is skewed in AFM:** the last topic, "Conclusion" (pp. 54–108), holds the chapter's illustrations, so 99 of chapter 10's items land on it. "How often examined" is shown per chapter (250 for chapter 10) until the tree splits the illustrations out (F1 or R1).
+- The weight bar needs a stated scale. S5 scales to the largest chapter (13.92%) and says so.
+
 ## Uncertainty register
 | # | Unknown | Risk | Resolution | Fallback | Owner? |
 |---|---|---|---|---|---|
@@ -251,7 +273,7 @@ Merge order: A, then B, with every check after each merge, frontend and backend.
 | U9 | Contract drift during F1/F2 | Generated types silently stale | `check:api` in CI (C2) | — | no |
 | U10 | Bundle size on the tailnet | Slow first load | Route-level lazy loading; budget in exit criteria | Split the gallery and charts later | no |
 | U11 | A test that checks nothing | A suite that's green but empty, like B4's route test | Route and component tests assert their counts against the manifest and `ui/index.ts` exports | — | no |
-| U12 | Formula rendering for AFM (CAPM, Black–Scholes, interest rate parity) | Heavy bundle or poor WebKit output | S5: Temml vs KaTeX, loaded lazily by Formula only | KaTeX, lazy | no |
+| U12 | Formula rendering for AFM (CAPM, Black–Scholes, interest rate parity) | Heavy bundle or poor WebKit output | **Resolved (S5):** Temml pre-rendered to native MathML when the sheet is stored. There is no runtime JS, the markup is 9× smaller than KaTeX's, and it renders well in Chromium and WebKit. `Formula` takes MathML. | KaTeX, pre-rendered | no |
 | U13 | Diagrams on sheets | Mermaid is large and hard to theme; the owner's sheets use it | Flow component drawn in HTML and CSS; R1 drafts flows as structured steps | Inline SVG per block, decided in R1 | no |
 | U14 | Sheet components frozen before R1 exists | Props don't fit the format R1 settles on | Props stay presentational and are built from the S5 AFM panel; R1 may add props through the integrator | R1 extends `ui/` | no |
 
