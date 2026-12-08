@@ -1,6 +1,6 @@
 # F0 — Shell and design system: detailed stage plan
 
-Status: **draft, 2026-12-06; updated 2026-12-08 for revision sheets (F0-5). Not approved.** The spikes below have not run yet; at the owner's instruction, this session wrote only the plan.
+Status: **draft, 2026-12-06; updated 2026-12-08. Owner decisions F0-1 to F0-5 are taken. Not yet approved:** the spikes S1–S5 run next, the plan is updated with their results, and then the owner approves it (F0-1 is confirmed from the S5 screenshots).
 
 Inputs:
 - [B4 retro](B4-retro.md): the frozen API (OpenAPI 1.0.0, 41 operations), the auth model, the production inputs for D1, and the known gaps
@@ -255,24 +255,15 @@ Merge order: A, then B, with every check after each merge, frontend and backend.
 | U13 | Diagrams on sheets | Mermaid is large and hard to theme; the owner's sheets use it | Flow component drawn in HTML and CSS; R1 drafts flows as structured steps | Inline SVG per block, decided in R1 | no |
 | U14 | Sheet components frozen before R1 exists | Props don't fit the format R1 settles on | Props stay presentational and are built from the S5 AFM panel; R1 may add props through the integrator | R1 extends `ui/` | no |
 
-## Owner decisions
-- **F0-1 Design direction:**
-  - (a) keep the ledger identity, refined as above (recommended)
-  - (b) a new identity
-  - (c) v1 unchanged
-- **F0-2 Lanes:**
-  - (a) L0 plus lanes A and B (recommended)
-  - (b) a single lane, as 2.0-plan says
-- **F0-3 Serving:**
-  - (a) FastAPI serves the built app at the same origin (recommended): it is one process and one origin for cookies and CSRF, and D1 deploys one image
-  - (b) a separate static server, which would need CORS and a second Tailscale route
-- **F0-5 Revision sheets: decided by the owner on 2026-12-08.**
+## Owner decisions (all taken by the owner on 2026-12-08)
+- **F0-1 Design direction: (a)** keep the ledger identity, refined as above, with the amber exam-hook token added. This is provisional until the owner sees the S5 screenshots. The alternatives were (b) a new identity and (c) v1 unchanged.
+- **F0-2 Lanes: (a)** L0, then lanes A and B in parallel worktrees. The alternative was (b) a single lane.
+- **F0-3 Serving: (a)** FastAPI serves the built app at the same origin: one process, one origin for cookies and CSRF, and one image for D1. The alternative was (b) a separate static server.
+- **F0-4 Dark mode: (a)** both themes ship in F0, and the gallery, the axe checks and the screenshots cover each. The alternative was (b) light only.
+- **F0-5 Revision sheets:**
   - LLM-drafted, cited and verified sheets are allowed as the one labelled exception to "no LLM content" (option a).
-  - They are built in stage R1, after F1, F2 and the D1 cutover (owner, 2026-12-08), starting with P2 AFM.
+  - They are built in stage R1, after F1, F2 and the D1 cutover, starting with P2 AFM.
   - F0 prepares for them only: the sheet components, the amber token, a Revise stub route and the S5 AFM panel.
-- **F0-4 Dark mode in F0:**
-  - (a) yes, v1's dark tokens exist and the gallery tests both themes (recommended)
-  - (b) light only for now
 
 ## Exit criteria
 | # | Criterion | Evidence |
