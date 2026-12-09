@@ -1,6 +1,6 @@
 # F0 — Shell and design system: detailed stage plan
 
-Status: **approved by the owner on 2026-12-09.** Decisions F0-1 to F0-5 were taken on 2026-12-08. Spikes S1–S5 have run (see Spike results). The owner reviewed the S5 screenshots ("keep it that way"), which confirms F0-1, and completed the S3 real sign-in. **Next: build, starting with L0. See "Build session handoff" below.**
+Status: **built 2026-12-09; see [F0-retro](F0-retro.md) (exit 3 pending the owner).** Approved by the owner on 2026-12-09. Decisions F0-1 to F0-5 were taken on 2026-12-08. Spikes S1–S5 have run (see Spike results). The owner reviewed the S5 screenshots ("keep it that way"), which confirms F0-1, and completed the S3 real sign-in. **Next: build, starting with L0. See "Build session handoff" below.**
 
 Inputs:
 - [B4 retro](B4-retro.md): the frozen API (OpenAPI 1.0.0, 41 operations), the auth model, the production inputs for D1, and the known gaps
