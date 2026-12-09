@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     oidc_redirect_uri: str = ""  # <public_base_url>/api/auth/callback
     auth_allowed_emails: str = ""  # comma-separated verified emails that may sign in
 
+    # F0: the built web app, served at `/` when `<web_dist>/index.html` exists.
+    web_dist: Path = Path("web/dist")
+
 
 @lru_cache
 def get_settings() -> Settings:

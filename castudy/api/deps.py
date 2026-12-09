@@ -3,23 +3,17 @@
 Handlers commit their own writes (`db.commit()`); the session is closed after the request.
 """
 
-from collections.abc import Iterator
-from datetime import date, datetime
+from datetime import date
 from typing import Annotated
-from zoneinfo import ZoneInfo
 
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
 from castudy.api.auth import Principal, authenticate
+from castudy.api.context import OWNER_TIMEZONE as OWNER_TIMEZONE
+from castudy.api.context import get_db as get_db
+from castudy.api.context import get_today as get_today
 from castudy.settings import Settings
-
-OWNER_TIMEZONE = ZoneInfo("Asia/Kolkata")  # study days are the owner's calendar days
-
-
-def get_db(request: Request) -> Iterator[Session]:
-    with Session(request.app.state.engine) as session:
-        yield session
 
 
 def get_settings_dep(request: Request) -> Settings:
@@ -36,11 +30,6 @@ def current_account(request: Request, db: Db, settings: AppSettings) -> Principa
 
 
 CurrentAccount = Annotated[Principal, Depends(current_account)]
-
-
-def get_today() -> date:
-    """The owner's calendar day. Tests override this dependency to pin the date."""
-    return datetime.now(OWNER_TIMEZONE).date()
 
 
 Today = Annotated[date, Depends(get_today)]

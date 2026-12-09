@@ -1,0 +1,38 @@
+import { describe, expect, test } from "vitest";
+import {
+  formatDateTime,
+  formatDay,
+  formatNumber,
+  formatPercent,
+  formatRupees,
+  formatWeekday,
+} from "../../src/lib/format";
+
+describe("format", () => {
+  test("days read like 6 Dec 2026, with fixed month names", () => {
+    expect(formatDay("2026-12-06")).toBe("6 Dec 2026");
+    expect(formatDay("2026-09-16")).toBe("16 Sep 2026");
+    expect(formatDay("2027-05-02", { year: false })).toBe("2 May");
+    expect(() => formatDay("6/12/2026")).toThrow(RangeError);
+  });
+
+  test("weekday ignores the browser zone", () => {
+    expect(formatWeekday("2026-12-07")).toBe("Mon");
+  });
+
+  test("timestamps are shown in Asia/Kolkata", () => {
+    // 20:00 UTC on 6 Dec is 01:30 on 7 Dec in India
+    expect(formatDateTime("2026-12-06T20:00:00Z")).toBe("7 Dec 2026, 01:30");
+  });
+
+  test("figures use Indian grouping", () => {
+    expect(formatNumber(100000)).toBe("1,00,000");
+    expect(formatNumber("1234567.5")).toBe("12,34,567.5");
+    expect(formatNumber(20, 1)).toBe("20.0");
+    expect(formatPercent(13.5)).toBe("13.50%");
+  });
+
+  test("rupees never wrap", () => {
+    expect(formatRupees(1000)).toBe("₹ 1,000");
+  });
+});

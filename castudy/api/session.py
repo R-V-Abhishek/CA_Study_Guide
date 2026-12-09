@@ -3,7 +3,7 @@
 from fastapi import APIRouter
 
 from castudy.api.auth import me_for
-from castudy.api.deps import CurrentAccount, Db
+from castudy.api.deps import CurrentAccount, Db, Today
 from castudy.api.problems import not_found
 from castudy.api.schemas import Me, StudySettings
 from castudy.db.models import Account
@@ -23,8 +23,8 @@ def _account(db: Db, principal: CurrentAccount) -> Account:
 
 
 @router.get("/me", response_model=Me)
-def get_me(db: Db, principal: CurrentAccount) -> Me:
-    return me_for(_account(db, principal), principal.csrf_token)
+def get_me(db: Db, principal: CurrentAccount, today: Today) -> Me:
+    return me_for(_account(db, principal), principal.csrf_token, today)
 
 
 @router.get("/settings", response_model=StudySettings)

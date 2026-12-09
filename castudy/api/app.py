@@ -1,12 +1,14 @@
 """The FastAPI application. Every resource is JSON under `/api` (B4 contract 1)."""
 
+from typing import Any
+
 from fastapi import FastAPI
 from sqlalchemy import Engine, create_engine
 
-from castudy.api import attention, auth, library, notes, practice, problems, session, study
+from castudy.api import attention, auth, library, notes, practice, problems, session, study, web
 from castudy.settings import Settings, get_settings
 
-API_VERSION = "1.0.0"  # bump with every contract change; the snapshot test enforces it
+API_VERSION = "1.1.0"  # bump with every contract change; the snapshot test enforces it
 ROUTERS = (
     auth.router,
     session.router,
@@ -33,4 +35,15 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     problems.install(app)
     for router in ROUTERS:
         app.include_router(router, prefix="/api", responses=problems.PROBLEM_RESPONSES)
+    _document_problems(app)
+    web.install(app, settings.web_dist)  # last: its fallback must not shadow API routes
     return app
+
+
+def _document_problems(app: FastAPI) -> None:
+    generate = app.openapi  # FastAPI's cached generator; the rewrite is idempotent
+
+    def openapi() -> dict[str, Any]:
+        return problems.declare_problem_media_type(generate())
+
+    app.openapi = openapi  # type: ignore[method-assign]

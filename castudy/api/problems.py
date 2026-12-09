@@ -1,6 +1,7 @@
 """One error shape for every response (`schemas.Problem`)."""
 
 from http import HTTPStatus
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -8,8 +9,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from castudy.api.schemas import Problem
+from castudy.api.schemas import FieldError, Problem
 
+PROBLEM_MEDIA_TYPE = "application/problem+json"
 PROBLEM_RESPONSES: dict[int | str, dict[str, object]] = {
     "4XX": {"model": Problem, "description": "Client error"},
     422: {"model": Problem, "description": "Validation error"},
@@ -35,7 +37,7 @@ def not_implemented() -> ApiError:
 
 
 def _problem(
-    status: int, code: str, detail: str | None, errors: list[dict[str, object]] | None = None
+    status: int, code: str, detail: str | None, errors: list[FieldError] | None = None
 ) -> JSONResponse:
     body = Problem(
         title=HTTPStatus(status).phrase, status=status, code=code, detail=detail, errors=errors
@@ -43,7 +45,7 @@ def _problem(
     return JSONResponse(
         jsonable_encoder(body, exclude_none=True),
         status_code=status,
-        media_type="application/problem+json",
+        media_type=PROBLEM_MEDIA_TYPE,
     )
 
 
@@ -60,7 +62,27 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def _validation(_request: Request, exc: RequestValidationError) -> JSONResponse:
         errors = [
-            {"loc": list(e.get("loc", ())), "msg": str(e.get("msg", "")), "type": e.get("type")}
+            FieldError(
+                loc=list(e.get("loc", ())), msg=str(e.get("msg", "")), type=str(e.get("type", ""))
+            )
             for e in exc.errors()
         ]
         return _problem(422, "validation_error", "the request is not valid", errors)
+
+
+def declare_problem_media_type(schema: dict[str, Any]) -> dict[str, Any]:
+    """Document error responses as `application/problem+json`, the type they are sent with.
+
+    FastAPI files additional responses under the route's media type (`application/json`);
+    this moves every 4XX/5XX/422 entry that references `Problem` to the problem media type.
+    """
+    for operations in schema.get("paths", {}).values():
+        for operation in operations.values():
+            for status, response in operation.get("responses", {}).items():
+                if not (status.startswith(("4", "5"))):
+                    continue
+                content = response.get("content", {})
+                body = content.pop("application/json", None)
+                if body is not None:
+                    content[PROBLEM_MEDIA_TYPE] = body
+    return schema

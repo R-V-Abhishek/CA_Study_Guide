@@ -13,7 +13,7 @@ from castudy.api.app import create_app
 from castudy.api.auth import CSRF_HEADER
 from castudy.settings import Settings
 from castudy.testing.api import Seed
-from tests.api.conftest import api_routes
+from tests.api.conftest import TODAY, api_routes
 
 SNAPSHOT = Path(__file__).parents[2] / "docs" / "api" / "openapi.json"
 PUBLIC = {
@@ -49,10 +49,21 @@ def test_every_route_answers_with_documented_problems(app: FastAPI) -> None:
     schema = app.openapi()
     for path, operations in schema["paths"].items():
         for method, operation in operations.items():
-            assert "4XX" in operation["responses"], (method, path)
-            if "422" in operation["responses"]:
-                ref = operation["responses"]["422"]["content"]["application/json"]["schema"]
-                assert ref["$ref"].endswith("/Problem"), (method, path)
+            responses = operation["responses"]
+            assert "4XX" in responses, (method, path)
+            for status in [s for s in responses if s.startswith("4")]:
+                content = responses[status]["content"]
+                assert list(content) == ["application/problem+json"], (method, path, status)
+                ref = content["application/problem+json"]["schema"]["$ref"]
+                assert ref.endswith("/Problem"), (method, path, status)
+
+
+def test_problem_field_errors_are_typed(app: FastAPI) -> None:
+    schemas = app.openapi()["components"]["schemas"]
+    errors = schemas["Problem"]["properties"]["errors"]
+    item = errors["anyOf"][0]["items"]
+    assert item["$ref"].endswith("/FieldError")
+    assert set(schemas["FieldError"]["required"]) == {"loc", "msg", "type"}
 
 
 def test_csrf_header_required_on_writes(client: TestClient) -> None:
@@ -93,6 +104,7 @@ def test_dev_login_refused_for_non_loopback_in_development(
 def test_me_and_settings_round_trip(client: TestClient, seed: Seed) -> None:
     me = client.get("/api/me").json()
     assert me["display_name"] == "Owner" and me["exam_date"] is None
+    assert me["today"] == TODAY.isoformat()  # the owner's day, from get_today
     defaults = client.get("/api/settings").json()
     assert defaults["revision_intervals"] == [3, 7, 21, 60]
     assert defaults["show_outdated"] is False
@@ -105,8 +117,19 @@ def test_me_and_settings_round_trip(client: TestClient, seed: Seed) -> None:
 def test_validation_errors_are_problems(client: TestClient) -> None:
     response = client.put("/api/settings", json={"papers": [7]})
     assert response.status_code == 422
+    assert response.headers["content-type"].startswith("application/problem+json")
     body = response.json()
     assert body["code"] == "validation_error" and body["errors"]
+    for error in body["errors"]:
+        assert set(error) == {"loc", "msg", "type"}
+        assert error["loc"][0] == "body" and isinstance(error["msg"], str)
+
+
+def test_field_error_points_at_the_field(client: TestClient) -> None:
+    defaults = client.get("/api/settings").json()
+    response = client.put("/api/settings", json={**defaults, "hours_per_week": 0})
+    assert response.status_code == 422
+    assert [e["loc"] for e in response.json()["errors"]] == [["body", "hours_per_week"]]
 
 
 def test_seed_loads(seed: Seed) -> None:

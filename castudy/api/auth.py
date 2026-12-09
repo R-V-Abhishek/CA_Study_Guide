@@ -16,17 +16,18 @@ import base64
 import hashlib
 import secrets
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
-from typing import Any
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Any
 from urllib.parse import unquote, urlencode, urlsplit
 
 import httpx
 from authlib.jose import JsonWebKey, JsonWebToken
 from authlib.jose.errors import JoseError
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from castudy.api.context import get_db, get_today
 from castudy.api.problems import ApiError
 from castudy.api.schemas import DevLoginIn, Me
 from castudy.db.models import Account, AuthSession, LoginTransaction
@@ -206,12 +207,13 @@ def prune_auth_tables(db: Session, now: datetime | None = None) -> dict[str, int
     return {"login_transactions": transactions, "sessions": sessions}
 
 
-def me_for(account: Account, csrf_token: str) -> Me:
+def me_for(account: Account, csrf_token: str, today: date) -> Me:
     return Me(
         account_id=account.id,
         display_name=account.display_name,
         email=account.email,
         exam_date=account.exam_date,
+        today=today,
         csrf_token=csrf_token,
     )
 
@@ -224,19 +226,32 @@ def _dev_login_allowed(request: Request, settings: Settings) -> bool:
 
 
 @router.post("/dev-login", response_model=Me, summary="Dev-only sign-in (never in production)")
-def dev_login(body: DevLoginIn, request: Request, response: Response) -> Me:
+def dev_login(
+    body: DevLoginIn,
+    request: Request,
+    response: Response,
+    db: Annotated[Session, Depends(get_db)],
+    today: Annotated[date, Depends(get_today)],
+) -> Me:
+    """Sign in without Auth0, in the request's DB session (so a test transaction covers it).
+
+    Loopback only, never in production, and the same Origin check as every other write: the
+    Vite proxy makes browser requests look local, so the Origin is what tells them apart.
+    """
     settings: Settings = request.app.state.settings
     if not _dev_login_allowed(request, settings):
         raise ApiError(403, "dev_login_refused", "the dev sign-in is disabled here")
-    with Session(request.app.state.engine) as db:
-        account = db.scalar(select(Account).where(Account.auth_subject == body.subject))
-        if account is None:
-            account = Account(auth_subject=body.subject, display_name=body.display_name)
-            db.add(account)
-            db.flush()
-        token, row = create_session(db, account.id)
-        me = me_for(account, row.csrf_token)
-        db.commit()
+    origin = request.headers.get("origin")
+    if origin is not None and origin not in allowed_origins(settings):
+        raise ApiError(403, "csrf_rejected", "origin not allowed")
+    account = db.scalar(select(Account).where(Account.auth_subject == body.subject))
+    if account is None:
+        account = Account(auth_subject=body.subject, display_name=body.display_name)
+        db.add(account)
+        db.flush()
+    token, row = create_session(db, account.id)
+    me = me_for(account, row.csrf_token, today)
+    db.commit()
     set_session_cookie(response, token, settings)
     return me
 

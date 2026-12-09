@@ -36,7 +36,8 @@ def seed(engine: Engine) -> Seed:
 
 @pytest.fixture
 def api_settings(database_url: str, tmp_path: Path) -> Settings:
-    return Settings(
+    return Settings(  # type: ignore[call-arg]
+        _env_file=None,  # tests never read the developer's .env (it may hold real OIDC values)
         env="test",
         database_url=database_url,
         blob_root=tmp_path / "blobs",

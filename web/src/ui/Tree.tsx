@@ -1,0 +1,79 @@
+import type { ReactNode } from "react";
+import { Icon } from "./Icon";
+
+export type TreeProps = {
+  /** Accessible name of the list, e.g. "Paper 2 chapters". */
+  label: string;
+  children: ReactNode;
+};
+
+export function Tree({ label, children }: TreeProps) {
+  return (
+    <ul className="tree" aria-label={label}>
+      {children}
+    </ul>
+  );
+}
+
+export type TreeRowProps = {
+  /** Plain-text name; used in the toggle's label ("Expand 10 Foreign exchange ..."). */
+  name: string;
+  /** Rich title; defaults to `name`. */
+  title?: ReactNode;
+  /** Depth, 0 for top-level rows. */
+  level?: number;
+  /** Omit for a leaf row (no toggle). */
+  expanded?: boolean;
+  onToggle?: () => void;
+  /** The row's margin cell: pass, date or marks, set in the margin column. */
+  margin?: ReactNode;
+  /** Usually a <ProgressFraction>. */
+  progress?: ReactNode;
+  /** Right-hand figure, e.g. a weightage share. */
+  aside?: ReactNode;
+  badges?: ReactNode;
+  /** Child rows, rendered when expanded. */
+  children?: ReactNode;
+};
+
+export function TreeRow({
+  name,
+  title,
+  level = 0,
+  expanded,
+  onToggle,
+  margin,
+  progress,
+  aside,
+  badges,
+  children,
+}: TreeRowProps) {
+  const expandable = expanded !== undefined;
+  return (
+    <li className="tree-row" data-level={level}>
+      <div className="tree-row-line">
+        <span className="tree-margin">{margin}</span>
+        {expandable ? (
+          <button
+            type="button"
+            className="tree-toggle"
+            aria-expanded={expanded}
+            aria-label={`${expanded ? "Collapse" : "Expand"} ${name}`}
+            onClick={onToggle}
+          >
+            <Icon name={expanded ? "collapse" : "expand"} />
+          </button>
+        ) : (
+          <span className="tree-toggle" />
+        )}
+        <span className="tree-title">
+          {title ?? name}
+          {badges}
+        </span>
+        <span className="tree-progress">{progress}</span>
+        <span className="tree-aside">{aside}</span>
+      </div>
+      {expandable && expanded && children !== undefined && <ul className="tree">{children}</ul>}
+    </li>
+  );
+}

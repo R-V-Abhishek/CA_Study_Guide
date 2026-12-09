@@ -34,15 +34,24 @@ class Schema(BaseModel):
 # --------------------------------------------------------------------------- errors
 
 
+class FieldError(Schema):
+    """One request validation error; `loc` is the path to the field, e.g. ["body", "papers"]."""
+
+    loc: list[str | int]
+    msg: str
+    type: str
+
+
 class Problem(Schema):
-    """Every error response (RFC 9457 shape plus a machine-readable `code`)."""
+    """Every error response (RFC 9457 shape plus a machine-readable `code`), served as
+    `application/problem+json`."""
 
     type: str = "about:blank"
     title: str
     status: int
     code: str  # e.g. not_found, session_expired, csrf_rejected, confirm_mismatch
     detail: str | None = None
-    errors: list[dict[str, Any]] | None = None  # request validation errors (422)
+    errors: list[FieldError] | None = None  # request validation errors (422)
 
 
 # --------------------------------------------------------------------------- session
@@ -53,6 +62,7 @@ class Me(Schema):
     display_name: str
     email: str | None
     exam_date: date | None
+    today: date  # the owner's calendar day (Asia/Kolkata); clients never use their own clock
     csrf_token: str  # send as X-CSRF-Token on every non-GET request
 
 
