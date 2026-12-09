@@ -341,6 +341,24 @@ class Mock(Schema):
     answers: list[AttemptOut]
 
 
+class MockSummary(Schema):
+    """A mock in the history list; `document` is None for mocks imported from v1."""
+
+    id: int
+    document: DocumentRef | None
+    time_limit_s: int | None
+    started_at: datetime
+    deadline: datetime | None
+    finished_at: datetime | None
+    max_marks: Decimal | None
+    score: Decimal | None
+
+
+class MockList(Schema):
+    items: list[MockSummary]  # newest first
+    next_cursor: str | None
+
+
 class MockAnswerIn(AttemptIn):
     pass
 
@@ -489,6 +507,11 @@ class PlanDraftIn(Schema):
     start: date | None = None  # default: today
 
 
+class UnplacedPass(Schema):
+    pass_no: PassNo
+    count: int
+
+
 class PlanDraft(Schema):
     applied: bool
     fits: bool  # every pass fits before the exam within capacity
@@ -498,6 +521,7 @@ class PlanDraft(Schema):
     entries: list[PlanEntryOut]
     overload: list[OverloadWeek]
     unplaced: list[ConceptRef]  # passes that could not be placed before the exam
+    unplaced_by_pass: list[UnplacedPass]  # API 1.2.0: unplaced (concept, pass) rows per pass
 
 
 class CalendarDay(Schema):
@@ -569,9 +593,26 @@ class RunOut(Schema):
     finished_at: datetime | None
 
 
+CompletenessState = Literal["ok", "partial", "missing", "not_published"]
+
+
+class CompletenessCell(Schema):
+    """One cell of the completeness matrix: a category's row (paper, group or "—") and column
+    (attempt, else edition, else "—"). `have`/`discovered` are None for expected-but-absent cells.
+    """
+
+    category: str
+    row: str
+    column: str
+    have: int | None
+    discovered: int | None
+    state: CompletenessState
+
+
 class IngestStatus(Schema):
     documents: dict[str, int]  # per category
     items: dict[str, int]  # published, attention, tagged, leftover, outdated
     concepts: dict[str, int]  # per paper ("P1")
     attention: dict[str, int]  # per attention kind
     runs: list[RunOut]  # latest first
+    completeness: list[CompletenessCell]  # API 1.2.0: the `caf2 status` have/missing matrix

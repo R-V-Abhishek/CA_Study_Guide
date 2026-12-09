@@ -145,6 +145,27 @@ def build_report(session: Session) -> StatusReport:
     return report
 
 
+def completeness_cells(report: StatusReport) -> list[dict[str, Any]]:
+    """The matrix as flat cells for the API: `have/discovered`, or an expectation state."""
+    states = {MISSING: "missing", NOT_PUBLISHED: "not_published"}
+    cells: list[dict[str, Any]] = []
+    for table in report.tables:
+        for row, columns in table.rows.items():
+            for column in table.columns:
+                value = columns.get(column)
+                if value is None:
+                    continue
+                cell: dict[str, Any] = {"category": table.category, "row": row, "column": column}
+                if value in states:
+                    cell.update(have=None, discovered=None, state=states[value])
+                else:
+                    have, found = (int(n) for n in value.split("/"))
+                    cell.update(have=have, discovered=found,
+                                state="ok" if have == found else "partial")  # fmt: skip
+                cells.append(cell)
+    return cells
+
+
 def expectations(active: Sequence[SourceItem]) -> dict[str, dict[tuple[str, str], str]]:
     """Expected-but-absent cells for RTP / QP / SA (rule in the module docstring)."""
     attempts = {TARGET_ATTEMPT} | {

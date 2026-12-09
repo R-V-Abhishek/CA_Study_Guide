@@ -338,7 +338,11 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /**
+     * List Mocks
+     * @description The account's mocks, newest first; `finished=false` lists the ones still open.
+     */
+    get: operations["list_mocks_api_mocks_get"];
     put?: never;
     /** Create Mock */
     post: operations["create_mock_api_mocks_post"];
@@ -761,6 +765,28 @@ export interface components {
       /** Pick */
       pick: number;
     };
+    /**
+     * CompletenessCell
+     * @description One cell of the completeness matrix: a category's row (paper, group or "—") and column
+     *     (attempt, else edition, else "—"). `have`/`discovered` are None for expected-but-absent cells.
+     */
+    CompletenessCell: {
+      /** Category */
+      category: string;
+      /** Column */
+      column: string;
+      /** Discovered */
+      discovered: number | null;
+      /** Have */
+      have: number | null;
+      /** Row */
+      row: string;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "ok" | "partial" | "missing" | "not_published";
+    };
     /** ConceptDetail */
     ConceptDetail: {
       /** Ancestors */
@@ -997,6 +1023,8 @@ export interface components {
       attention: {
         [key: string]: number;
       };
+      /** Completeness */
+      completeness: components["schemas"]["CompletenessCell"][];
       /** Concepts */
       concepts: {
         [key: string]: number;
@@ -1238,6 +1266,13 @@ export interface components {
       /** Time Limit S */
       time_limit_s?: number | null;
     };
+    /** MockList */
+    MockList: {
+      /** Items */
+      items: components["schemas"]["MockSummary"][];
+      /** Next Cursor */
+      next_cursor: string | null;
+    };
     /** MockQuestion */
     MockQuestion: {
       /** Item Id */
@@ -1274,6 +1309,30 @@ export interface components {
       mock: components["schemas"]["Mock"];
       /** Results */
       results: components["schemas"]["MockQuestionResult"][];
+    };
+    /**
+     * MockSummary
+     * @description A mock in the history list; `document` is None for mocks imported from v1.
+     */
+    MockSummary: {
+      /** Deadline */
+      deadline: string | null;
+      document: components["schemas"]["DocumentRef"] | null;
+      /** Finished At */
+      finished_at: string | null;
+      /** Id */
+      id: number;
+      /** Max Marks */
+      max_marks: string | null;
+      /** Score */
+      score: string | null;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /** Time Limit S */
+      time_limit_s: number | null;
     };
     /** NextItem */
     NextItem: {
@@ -1402,6 +1461,8 @@ export interface components {
       study_days: number;
       /** Unplaced */
       unplaced: components["schemas"]["ConceptRef"][];
+      /** Unplaced By Pass */
+      unplaced_by_pass: components["schemas"]["UnplacedPass"][];
     };
     /** PlanDraftIn */
     PlanDraftIn: {
@@ -1718,6 +1779,16 @@ export interface components {
       removed: number;
       /** Reopened */
       reopened: components["schemas"]["ConceptRef"][];
+    };
+    /** UnplacedPass */
+    UnplacedPass: {
+      /** Count */
+      count: number;
+      /**
+       * Pass No
+       * @enum {integer}
+       */
+      pass_no: 1 | 2 | 3 | 4;
     };
     /** VanishedProgress */
     VanishedProgress: {
@@ -2510,6 +2581,50 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Me"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  list_mocks_api_mocks_get: {
+    parameters: {
+      query?: {
+        finished?: boolean | null;
+        /** @description next_cursor from the previous page */
+        cursor?: string | null;
+        /** @description Page size */
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MockList"];
         };
       };
       /** @description Validation error */

@@ -156,6 +156,9 @@ def test_draft_reports_unplaced_when_it_cannot_fit(client: TestClient, seed: See
     client.put("/api/settings", json=body)
     result = client.post("/api/plan/draft", json={}).json()
     assert result["fits"] is False and result["unplaced"]
+    by_pass = result["unplaced_by_pass"]
+    assert by_pass and [p["pass_no"] for p in by_pass] == sorted(p["pass_no"] for p in by_pass)
+    assert sum(p["count"] for p in by_pass) >= len(result["unplaced"]) > 0
 
 
 def test_missed_entries_roll_over_and_are_flagged(

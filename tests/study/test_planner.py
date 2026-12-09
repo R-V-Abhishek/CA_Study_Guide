@@ -91,6 +91,16 @@ def test_draft_reports_unplaced_and_overload_instead_of_cramming() -> None:
 def test_draft_with_exam_before_start_places_nothing() -> None:
     result = draft(_units(), {}, [], START, START, 6, ALL_DAYS, INTERVALS)
     assert not result.entries and len(result.unplaced) == 4
+    assert result.unplaced_by_pass == {1: 4, 2: 4, 3: 4, 4: 4}
+
+
+def test_unplaced_by_pass_excludes_done_and_held_passes() -> None:
+    done: Done = {1: {4: date(2026, 12, 1)}}
+    held = [Held(5, 1, date(2026, 12, 7), 3)]
+    result = draft(_units(), done, held, START, START, 6, ALL_DAYS, INTERVALS)
+    assert result.unplaced_by_pass == {1: 2, 2: 4, 3: 4, 4: 4}  # 4 is done, 5 is held at pass 1
+    short = draft(_units(), {}, [], START, date(2026, 12, 10), 6, ALL_DAYS, INTERVALS)
+    assert sum(short.unplaced_by_pass.values()) + len(short.entries) == 16 > len(short.entries)
 
 
 def test_revisions_compress_near_the_exam() -> None:

@@ -65,6 +65,7 @@ class Draft:
     entries: list[DraftEntry] = field(default_factory=list)
     overload: list[tuple[date, int, int]] = field(default_factory=list)  # week, planned, capacity
     unplaced: list[int] = field(default_factory=list)  # concept ids, first seen order
+    unplaced_by_pass: dict[int, int] = field(default_factory=dict)  # pass -> unplaced passes
     study_days: int = 0
     capacity: int = 0
 
@@ -196,12 +197,24 @@ def draft(
             waiting = next(queue, None)
 
     seen: dict[int, None] = {}
+    by_pass: defaultdict[int, int] = defaultdict(int)
+
+    def left_from(concept_id: int, first: int) -> None:
+        """Passes `first`..4 of a concept are unplaced, except those held or logged."""
+        seen.setdefault(concept_id)
+        for pass_no in PASSES:
+            if pass_no < first or (concept_id, pass_no) in held_day:
+                continue
+            if done.get(pass_no, {}).get(concept_id) is None:
+                by_pass[pass_no] += 1
+
     while waiting is not None:
-        seen.setdefault(waiting.concept_id)
+        left_from(waiting.concept_id, 1)
         waiting = next(queue, None)
     for item in sorted(pending):
-        seen.setdefault(item[3])
+        left_from(item[3], item[1])
     result.unplaced = list(seen)
+    result.unplaced_by_pass = {p: by_pass[p] for p in PASSES if by_pass[p]}
     result.entries.sort(key=lambda e: (e.day, e.pass_no, orders.get(e.concept_id, 0)))
     result.overload = overload_weeks(used, days, start, capacity)
     return result

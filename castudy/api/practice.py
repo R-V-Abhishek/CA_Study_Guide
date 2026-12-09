@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from castudy.api.deps import CurrentAccount, Db
 from castudy.api.library import build_item_detail
+from castudy.api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, encode_cursor
 from castudy.api.problems import ApiError, not_found
 from castudy.api.schemas import (
     AttemptIn,
@@ -18,8 +19,10 @@ from castudy.api.schemas import (
     Mock,
     MockAnswerIn,
     MockIn,
+    MockList,
     MockQuestionResult,
     MockResult,
+    MockSummary,
     NextItem,
     PracticeMode,
 )
@@ -146,6 +149,52 @@ def create_mock(body: MockIn, db: Db, account: CurrentAccount) -> Mock:
     db.add(mock)
     db.commit()
     return _mock_out(db, mock)
+
+
+@router.get("/mocks", response_model=MockList)
+def list_mocks(
+    db: Db,
+    account: CurrentAccount,
+    finished: bool | None = None,
+    cursor: Cursor = None,
+    limit: Limit = DEFAULT_LIMIT,
+) -> MockList:
+    """The account's mocks, newest first; `finished=false` lists the ones still open."""
+    stmt = select(MockSession).where(MockSession.account_id == account.id)
+    if finished is not None:
+        done = MockSession.finished_at.is_not(None)
+        stmt = stmt.where(done if finished else ~done)
+    position = decode_cursor(cursor)
+    if position:
+        stmt = stmt.where(MockSession.id < int(position[0]))
+    found = list(db.scalars(stmt.order_by(MockSession.id.desc()).limit(limit + 1)))
+    more = len(found) > limit
+    found = found[:limit]
+    refs = {}
+    doc_ids = {m.document_id for m in found if m.document_id is not None}
+    if doc_ids:
+        rows = db.execute(
+            select(Document, SourceItem)
+            .join(SourceItem, SourceItem.id == Document.source_item_id)
+            .where(Document.id.in_(doc_ids))
+        ).all()
+        refs = {d.id: document_ref(d, s) for d, s in rows}
+    return MockList(
+        items=[
+            MockSummary(
+                id=m.id,
+                document=refs.get(m.document_id) if m.document_id is not None else None,
+                time_limit_s=m.time_limit_s,
+                started_at=m.started_at,
+                deadline=_deadline(m),
+                finished_at=m.finished_at,
+                max_marks=m.max_marks,
+                score=m.score,
+            )
+            for m in found
+        ],
+        next_cursor=encode_cursor([found[-1].id]) if more else None,
+    )
 
 
 @router.get("/mocks/{mock_id}", response_model=Mock)

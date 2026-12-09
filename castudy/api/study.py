@@ -35,6 +35,7 @@ from castudy.api.schemas import (
     StudyMark,
     StudySettings,
     UnmarkResult,
+    UnplacedPass,
     VanishedProgress,
     WeakArea,
     WeakAreas,
@@ -337,6 +338,10 @@ def draft_plan(body: PlanDraftIn, db: Db, account: CurrentAccount, today: Today)
             for w, p, c in result.overload
         ],
         unplaced=[_ref(ctx, i) for i in result.unplaced],
+        unplaced_by_pass=[
+            UnplacedPass(pass_no=p, count=n)  # type: ignore[arg-type]
+            for p, n in sorted(result.unplaced_by_pass.items())
+        ],
     )
 
 

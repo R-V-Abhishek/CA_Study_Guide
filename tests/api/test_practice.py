@@ -154,6 +154,28 @@ def test_mock_is_composed_from_the_blueprint(client: TestClient, seed: Seed) -> 
     assert custom["time_limit_s"] == 600
 
 
+def test_mocks_are_listed_newest_first_per_account(
+    app: FastAPI, client: TestClient, seed: Seed
+) -> None:
+    assert client.get(f"{API}/mocks").json() == {"items": [], "next_cursor": None}
+    first, second = _mock(client, seed), _mock(client, seed, time_limit_s=600)
+    client.post(f"{API}/mocks/{first['id']}/finish")
+    listed = client.get(f"{API}/mocks").json()["items"]
+    assert [m["id"] for m in listed] == [second["id"], first["id"]]
+    assert listed[0]["deadline"] == second["deadline"] and listed[0]["finished_at"] is None
+    assert listed[1]["finished_at"] and listed[1]["score"] is not None
+    assert listed[0]["document"]["id"] == seed.documents["mtp-p1"]
+    open_ = client.get(f"{API}/mocks", params={"finished": "false"}).json()["items"]
+    assert [m["id"] for m in open_] == [second["id"]]
+    page = client.get(f"{API}/mocks", params={"limit": 1}).json()
+    assert len(page["items"]) == 1 and page["next_cursor"]
+    rest = client.get(f"{API}/mocks", params={"limit": 1, "cursor": page["next_cursor"]}).json()
+    assert [m["id"] for m in rest["items"]] == [first["id"]] and rest["next_cursor"] is None
+    with TestClient(app) as other:
+        sign_in(other, "dev|other")
+        assert other.get(f"{API}/mocks").json()["items"] == []
+
+
 def test_mock_scores_the_best_of_a_choice_group(client: TestClient, seed: Seed) -> None:
     mock = _mock(client, seed)
     mock_id = mock["id"]

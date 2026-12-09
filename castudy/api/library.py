@@ -7,11 +7,13 @@ from fastapi import APIRouter, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import aliased
 
+from castudy.acquire.report import build_report, completeness_cells
 from castudy.api.deps import AppSettings, CurrentAccount, Db
 from castudy.api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, encode_cursor
 from castudy.api.problems import ApiError, not_found
 from castudy.api.schemas import (
     BlockOut,
+    CompletenessCell,
     ConceptDetail,
     ConceptTree,
     DocumentDetail,
@@ -421,4 +423,5 @@ def ingest_status(db: Db, account: CurrentAccount) -> IngestStatus:
         concepts={f"P{paper}": n for paper, n in concepts.items()},
         attention=attention_counts(db, account.id),
         runs=[RunOut.model_validate(r, from_attributes=True) for r in runs],
+        completeness=[CompletenessCell(**cell) for cell in completeness_cells(build_report(db))],
     )

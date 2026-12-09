@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
-from castudy.api.app import create_app
+from castudy.api.app import API_VERSION, create_app
 from castudy.api.context import get_db
 from castudy.api.deps import get_today
 from castudy.db.models import Account
@@ -84,7 +84,7 @@ def test_paths_outside_dist_are_not_served(web: TestClient) -> None:
 def test_api_routes_and_docs_still_win(web: TestClient) -> None:
     assert web.get("/api/me").json()["code"] == "session_expired"
     assert web.get("/api/docs", headers=HTML).status_code == 200
-    assert web.get("/api/openapi.json").json()["info"]["version"] == "1.1.0"
+    assert web.get("/api/openapi.json").json()["info"]["version"] == API_VERSION
 
 
 def test_no_dist_means_no_fallback(engine: Engine, api_settings: Settings, tmp_path: Path) -> None:

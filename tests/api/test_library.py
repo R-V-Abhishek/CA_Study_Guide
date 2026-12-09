@@ -310,6 +310,18 @@ def test_status(client: TestClient, seed: Seed) -> None:
     assert body["concepts"]["P1"] > 5 and "P4" in body["concepts"]
     assert body["attention"] == {"extract": 1, "leftover": 1, "flag": 0}
     assert isinstance(body["runs"], list)
+    cells = {(c["category"], c["row"], c["column"]): c for c in body["completeness"]}
+    assert cells[("rtp", "P1", "2026-11")] == {
+        "category": "rtp", "row": "P1", "column": "2026-11",
+        "have": 1, "discovered": 1, "state": "ok",
+    }  # fmt: skip
+    assert cells[("rtp", "P2", "2026-11")]["state"] == "missing"
+    assert {c["state"] for c in body["completeness"]} <= {
+        "ok",
+        "partial",
+        "missing",
+        "not_published",
+    }
 
 
 def test_manual_tag_and_items_are_visible_to_every_account(
