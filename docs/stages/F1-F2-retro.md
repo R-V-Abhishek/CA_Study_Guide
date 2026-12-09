@@ -96,7 +96,7 @@
   - `lib/links` helpers for `/plan/draft` and `/plan/calendar`
   - a shared text-link style in `ui/`
   - an untimed mock option (the server always sets a limit)
-- **Housekeeping:** the lane worktrees `/Users/rva/Projects/ca-study-2-wt/f12-lane-{a,b,c}` and branches `f12-lane-a`, `f12-lane-b` and `f12-lane-c` are merged and await the owner's OK to delete.
+- **Housekeeping:** the lane worktrees and branches were deleted on 2026-12-09 with the owner's OK.
 - **Unchanged carry-ins:** `authlib.jose` → `joserfc`; the v1 themed-chapter mapping.
 
 ## Lessons
