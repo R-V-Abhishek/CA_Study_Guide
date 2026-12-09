@@ -1,6 +1,6 @@
 # F0 — Shell and design system: detailed stage plan
 
-Status: **draft, 2026-12-06; updated 2026-12-08. Owner decisions F0-1 to F0-5 are taken, and spikes S1–S5 have run (see Spike results). Not yet approved:** the owner reviews the S5 screenshots (this confirms F0-1) and approves the plan.
+Status: **approved by the owner on 2026-12-09.** Decisions F0-1 to F0-5 were taken on 2026-12-08. Spikes S1–S5 have run (see Spike results). The owner reviewed the S5 screenshots ("keep it that way"), which confirms F0-1, and completed the S3 real sign-in. **Next: build, starting with L0. See "Build session handoff" below.**
 
 Inputs:
 - [B4 retro](B4-retro.md): the frozen API (OpenAPI 1.0.0, 41 operations), the auth model, the production inputs for D1, and the known gaps
@@ -11,6 +11,34 @@ Inputs:
   - laptop-first
   - reuse v1's OpenAPI client generation and theme package
 - v1's web workspace (read only): `web/packages/api-client` (openapi-typescript + openapi-fetch), `web/packages/workspace` (the "ledger" tokens, `AuthGate`, `Dialog`, theme), `playwright.config.ts`
+
+## Build session handoff (read first when starting the build)
+**Where things stand (2026-12-09):** plan approved, nothing in `web/` yet, branch `v2`. The docs commits from the planning session are local; push them with the first build commit.
+
+**Reuse from the spikes (all in `data/spikes/F0/`, ignored, on this machine only):**
+- **`s1-app/`:** a working scaffold: `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` (age guard), `tsconfig.json`, `vite.config.ts` (`/api` proxy), `eslint.config.js` (typescript-eslint type-checked plus react-hooks), `playwright.config.ts`, a Vitest example and the axe screenshot script (`s5-shots.mjs`). Copy the configs into `web/` and keep the S1 pins. Don't copy `node_modules`, `dist` or `formulas.mjs` paths.
+- **`s3_server.py`:** a prototype of both the browser-test server (`PostgresSandbox`, then `upgrade`, then `seed_library`, then `create_app`; ready in 2.5 s) and the C6 app fallback. L0 turns the first into `web/tests/browser` global setup and the second into `create_app` code with tests.
+- **`s5/template.html`:** the approved look. Lift its CSS (light and dark tokens, rail, margin, panel, tree, double-ruled fractions, reader split, form fields, sheet blocks) into `web/src/styles/` and the `ui/` components. **Don't copy its AFM text, page image or page references into the repo.**
+- `s5/shots/`: the reference screenshots the owner approved.
+
+**Gotchas met during planning:**
+- TypeScript **5.9.3**, not 7: TypeScript 7 has no JS compiler API, so openapi-typescript and typescript-eslint break.
+- pnpm's `minimumReleaseAge: 20160` holds versions back to ones at least 14 days old. Don't bypass it to get a newer release.
+- **Vite binds `127.0.0.1`,** an exception to the general "dev servers on 0.0.0.0" preference, because the dev sign-in trusts loopback (C6). `caf2 serve` stays as it is.
+- Colima is usually stopped. Start it with `colima start` (no resize or reset), and stop it at the end if it was stopped. v1's dev DB container starts with it; leave it alone.
+- Browser tests and spikes use `PostgresSandbox` only. The dev DB is read-only evidence (exit 10).
+- The real sign-in (exit 3) is the owner's step. Agents never handle credentials.
+- The S4 CI timing (ubuntu, WebKit) is still unmeasured. Record it from L0's first CI run, and use the U6 fallback if it's slow.
+- Shell aliases: `cp`, `mv` and `rm` prompt, so use `command cp`. `cat` is bat and `ls` is eza.
+
+**Build order:**
+1. **L0 (integrator, serial):**
+   - API 1.1.0 (C5: `Me.today`, `FieldError`, problem+json), with the snapshot and client regenerated in one commit
+   - the C6 serving code and its tests, including the immutable cache header
+   - the dev sign-in fixes: request session and Origin check
+   - the `web/` scaffold, `api/client.ts` and `keys.ts`, tokens, the `ui/index.ts` props, `routes.ts`, the browser-test server and the CI `frontend` job
+2. **Lanes A and B** (Sonnet, separate worktrees), merged A then B with every check after each merge.
+3. **Exit criteria 1–11:** the owner does exit 3 and reviews exit 8.
 
 ## Where the project stands
 | Stage | Delivered | Evidence |
@@ -74,7 +102,7 @@ There is no frontend. After Auth0 sign-in, the app redirects to `/`, which retur
     - ExamHook (a callout)
     - SourceCite (a link to a document page that opens the source)
     - long-form reading styles for these blocks
-  - a `/design` gallery route, available in dev and test builds only. It shows the sheet components with a sample AFM panel from S5.
+  - a `/design` gallery route, available in dev and test builds only. It shows the sheet components filled with **neutral sample content**: generic finance formulas, invented page references and no ICAI text or page images. The repo is public, and ICAI-derived text, including drafted summaries, stays in `data/` (ignored).
 - **Formats:**
   - dates as `6 Dec 2026` in Asia/Kolkata
   - figures with Indian grouping (`1,00,000`) through `Intl.NumberFormat('en-IN')`
@@ -249,7 +277,7 @@ All spikes ran locally on disposable data. The dev database was read for AFM fac
 |---|---|---|
 | S1 Toolchain | Builds, type-checks, lints and tests on Node 26.4 / pnpm 12.6 with a 14-day release-age guard. Pins: react 19.3.1, react-router **8.5.2** (8 is current; the plan said 7), @tanstack/react-query 5.108.4, vite 8.3.8, @vitejs/plugin-react 6.3.0, tailwindcss and @tailwindcss/vite 4.3.5, typescript **5.9.3**, typescript-eslint 8.74.0, eslint 10.15.0, prettier 3.10.1, vitest 5.1.1, @testing-library/react 16.3.3, jsdom 31.0.1, @playwright/test 1.65.1, @axe-core/playwright 4.14.1, openapi-typescript 7.13.0, openapi-fetch 0.17.0, temml 0.14.0. A minimal shell with a lazy route: **112 KB gzip initial JS** (budget 250). | C1: TS 5.9.3 and the age guard. TypeScript 7 broke openapi-typescript (`ts.factory` is undefined). |
 | S2 Client | 41 operations generate in 0.06 s. `GET /me`, `PUT /settings` (the Output type is accepted as the Input body), `GET /concepts/tree` (the required `paper` was caught by the type check) and cursor pages all type-check. There is **no alias file**. Gaps: field errors are untyped `Record<string, unknown>`, and errors are declared as `application/json`. | C5: `FieldError` and problem+json in 1.1.0. ESLint's `only-throw-error` rule confirms the wrapper must throw an `ApiProblem` class. |
-| S3 Dev loop | On a disposable seeded Postgres (ready in 2.5 s), directly on `:8000` and through Vite's `/api` proxy on `:5173`: the dev sign-in, `/me`, settings GET and PUT, and CSRF all worked. A PUT without the token gets 403 problem+json, an unknown Origin gets 403 `csrf_rejected`, and a bad body gets 422 with `loc` like `["body","hours_per_week"]`. The C6 prototype serves `index.html` for `/library/123`, a 404 problem for `/api/x`, and still serves `/api/docs`. `/api/auth/login?return_to=/library` redirects to Auth0 with the `:8000` callback. **The owner's real sign-in through the built app is still to do** (exit 3). | C6: bind Vite to loopback, set the immutable cache header and add the dev sign-in Origin check. |
+| S3 Dev loop | On a disposable seeded Postgres (ready in 2.5 s), directly on `:8000` and through Vite's `/api` proxy on `:5173`: the dev sign-in, `/me`, settings GET and PUT, and CSRF all worked. A PUT without the token gets 403 problem+json, an unknown Origin gets 403 `csrf_rejected`, and a bad body gets 422 with `loc` like `["body","hours_per_week"]`. The C6 prototype serves `index.html` for `/library/123`, a 404 problem for `/api/x`, and still serves `/api/docs`. `/api/auth/login?return_to=/library` redirects to Auth0 with the `:8000` callback. **On 2026-12-09 the owner signed in with Google through Auth0 on this spike server and landed on `/library` showing "Signed in as …".** Exit 3 is repeated on the real L0 build against the dev DB, which adds the account-5 and sign-out checks. | C6: bind Vite to loopback, set the immutable cache header and add the dev sign-in Origin check. |
 | S4 Browser | macOS: a cold server start of 2.5 s, then Chromium and WebKit tests (sign-in, shell, lazy route) in 7.1 s, so about 10 s in all (target 60 s). The ubuntu-24.04 CI half needs a pushed workflow, so it moves to L0's first CI run. The U6 fallback stands. | none |
 | S5 Design | Ledger tokens, the margin, the rail, a tree with double-ruled totals, the reader split, Settings with a 422 field error, and a cited AFM sheet section (10.8 Exchange rate theories, pp. 10.17–10.21). Shot in Chromium and WebKit, light and dark (`s5/shots/`). **axe: 0 violations** in both themes once heading order was fixed; **no horizontal scroll at 375 px** once the Table scrolls inside its own box. | C7: margin grid column, `₹` non-breaking space, Table owns its overflow. U12 resolved. |
 
@@ -278,7 +306,7 @@ All spikes ran locally on disposable data. The dev database was read for AFM fac
 | U14 | Sheet components frozen before R1 exists | Props don't fit the format R1 settles on | Props stay presentational and are built from the S5 AFM panel; R1 may add props through the integrator | R1 extends `ui/` | no |
 
 ## Owner decisions (all taken by the owner on 2026-12-08)
-- **F0-1 Design direction: (a)** keep the ledger identity, refined as above, with the amber exam-hook token added. This is provisional until the owner sees the S5 screenshots. The alternatives were (b) a new identity and (c) v1 unchanged.
+- **F0-1 Design direction: (a)** keep the ledger identity, refined as above, with the amber exam-hook token added. **Confirmed on 2026-12-09** after the owner saw the S5 screenshots. The alternatives were (b) a new identity and (c) v1 unchanged.
 - **F0-2 Lanes: (a)** L0, then lanes A and B in parallel worktrees. The alternative was (b) a single lane.
 - **F0-3 Serving: (a)** FastAPI serves the built app at the same origin: one process, one origin for cookies and CSRF, and one image for D1. The alternative was (b) a separate static server.
 - **F0-4 Dark mode: (a)** both themes ship in F0, and the gallery, the axe checks and the screenshots cover each. The alternative was (b) light only.
