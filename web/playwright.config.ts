@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 8765;
+const PORT = Number(process.env.CASTUDY_BROWSER_PORT ?? 8765);
 const ci = Boolean(process.env.CI);
 
 // The server is a disposable seeded Postgres plus the test build (`pnpm build:test`);

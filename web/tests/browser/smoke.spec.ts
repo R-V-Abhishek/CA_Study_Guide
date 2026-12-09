@@ -1,4 +1,5 @@
 // L0 smoke: the served test build, the dev sign-in and the API fallback rules.
+import { MANIFEST } from "../../src/shell/manifest";
 import { expect, signIn, test } from "./fixtures";
 
 test("signed in, the shell renders Today from the manifest", async ({ page }) => {
@@ -6,6 +7,9 @@ test("signed in, the shell renders Today from the manifest", async ({ page }) =>
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+  const rail = page.getByRole("navigation", { name: "Main" }).getByRole("link");
+  expect(MANIFEST.length).toBeGreaterThan(0);
+  await expect(rail).toHaveCount(MANIFEST.length);
 });
 
 test("a deep link is served the app; unknown /api paths stay problems", async ({ page }) => {
