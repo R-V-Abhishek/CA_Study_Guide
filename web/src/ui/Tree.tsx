@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Icon } from "./Icon";
 
 export type TreeProps = {
@@ -9,7 +9,7 @@ export type TreeProps = {
 
 export function Tree({ label, children }: TreeProps) {
   return (
-    <ul className="tree" aria-label={label}>
+    <ul className="tree margin-grid" aria-label={label}>
       {children}
     </ul>
   );
@@ -50,9 +50,9 @@ export function TreeRow({
 }: TreeRowProps) {
   const expandable = expanded !== undefined;
   return (
-    <li className="tree-row" data-level={level}>
-      <div className="tree-row-line">
-        <span className="tree-margin">{margin}</span>
+    <li className="tree-row margin-grid" data-level={level}>
+      <span className="tree-margin">{margin}</span>
+      <div className="tree-row-line" style={{ "--level": level } as CSSProperties}>
         {expandable ? (
           <button
             type="button"
@@ -73,7 +73,9 @@ export function TreeRow({
         <span className="tree-progress">{progress}</span>
         <span className="tree-aside">{aside}</span>
       </div>
-      {expandable && expanded && children !== undefined && <ul className="tree">{children}</ul>}
+      {expandable && expanded && children !== undefined && (
+        <ul className="tree margin-grid">{children}</ul>
+      )}
     </li>
   );
 }

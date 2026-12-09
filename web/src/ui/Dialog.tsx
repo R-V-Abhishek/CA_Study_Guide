@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { Button } from "./Button";
+import { Button, IconButton } from "./Button";
 import { ProblemMessage } from "./States";
 
 export type DialogProps = {
@@ -36,6 +36,9 @@ export function Dialog({ open, title, onClose, description, children, actions }:
         event.preventDefault();
         onClose();
       }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
       {open && (
         <>
@@ -43,6 +46,9 @@ export function Dialog({ open, title, onClose, description, children, actions }:
           {description !== undefined && <div id={descriptionId}>{description}</div>}
           {children}
           {actions !== undefined && <div className="dialog-actions">{actions}</div>}
+          <span className="dialog-close">
+            <IconButton label="Close" icon="close" onClick={onClose} />
+          </span>
         </>
       )}
     </dialog>

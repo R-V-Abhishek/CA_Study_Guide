@@ -13,7 +13,7 @@ export type SheetSectionProps = {
 export function SheetSection({ number, title, citation, children }: SheetSectionProps) {
   const id = useId();
   return (
-    <section className="panel sheet-section" aria-labelledby={id}>
+    <section className="sheet-section" aria-labelledby={id}>
       <div className="panel-head">
         <h2 id={id}>
           {number} {title}
