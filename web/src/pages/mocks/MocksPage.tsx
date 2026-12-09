@@ -1,10 +1,10 @@
 import { EmptyState, Page } from "../../ui";
 
-/** Stub (F0 L0). */
+/** Stub until F1 replaces it. */
 export default function MocksPage() {
   return (
     <Page title="Mocks">
-      <EmptyState title="Not built yet">F1 builds timed mock papers here.</EmptyState>
+      <EmptyState title="Not built yet">Mock tests arrive in stage F1.</EmptyState>
     </Page>
   );
 }

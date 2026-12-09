@@ -1,11 +1,12 @@
 import { EmptyState, Page } from "../../ui";
 
-/** Stub (F0 L0). */
+/** Stub until F2 replaces it. */
 export default function PlanPage() {
   return (
     <Page title="Plan">
       <EmptyState title="Not built yet">
-        F2 builds the auto-drafted plan and its calendar here.
+        The calendar and study plan arrive in stage F2: what to study on which day, and what has
+        fallen behind.
       </EmptyState>
     </Page>
   );

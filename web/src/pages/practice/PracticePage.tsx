@@ -1,12 +1,10 @@
 import { EmptyState, Page } from "../../ui";
 
-/** Stub (F0 L0). */
+/** Stub until F1 replaces it. */
 export default function PracticePage() {
   return (
     <Page title="Practice">
-      <EmptyState title="Not built yet">
-        F1 builds practice by concept and by document here.
-      </EmptyState>
+      <EmptyState title="Not built yet">Practice questions arrive in stage F1.</EmptyState>
     </Page>
   );
 }
