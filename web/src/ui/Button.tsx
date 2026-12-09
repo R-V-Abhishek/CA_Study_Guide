@@ -29,6 +29,7 @@ export function Button({
       disabled={disabled || busy}
       aria-busy={busy || undefined}
     >
+      {busy && <span className="btn-spinner" aria-hidden="true" />}
       {children}
     </button>
   );

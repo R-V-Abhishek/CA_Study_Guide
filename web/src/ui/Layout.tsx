@@ -14,7 +14,8 @@ export type PageProps = {
 
 /**
  * Every page's frame: header plus content, laid on the margin grid. The margin is a grid
- * column (left of the red rule) that rows place cells into (F0 contract 7, S5).
+ * column (left of the red rule) that rows place cells into (F0 contract 7, S5). Rows must be
+ * direct children of the Page, a Panel or a Tree (see styles/components.css).
  */
 export function Page({ title, context, margin, actions, children }: PageProps) {
   return (
@@ -44,19 +45,22 @@ export type PanelProps = {
   children?: ReactNode;
 };
 
-/** A section marked by a 2 px ink top rule (no shadowed cards). */
+/**
+ * A section marked by a 2 px ink top rule (no shadowed cards). Margin rows and trees placed
+ * directly inside keep their margin cells in the page's margin column.
+ */
 export function Panel({ title, aside, margin, children }: PanelProps) {
   const id = useId();
   return (
-    <section className="panel margin-row" aria-labelledby={id}>
+    <section className="panel margin-row margin-grid" aria-labelledby={id}>
       <div className="margin-cell">{margin}</div>
-      <div className="margin-content panel-body">
+      <div className="margin-content">
         <div className="panel-head">
           <h2 id={id}>{title}</h2>
           {aside !== undefined && <div className="panel-aside">{aside}</div>}
         </div>
-        {children}
       </div>
+      {children}
     </section>
   );
 }

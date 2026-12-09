@@ -1,0 +1,68 @@
+/* Frame styles for the /design gallery (dev and test builds only). */
+.gallery-section {
+  margin-bottom: 44px;
+}
+.gallery-section > h2 {
+  margin-bottom: 12px;
+}
+.gallery-section > .gallery-note {
+  color: var(--secondary);
+  max-width: 70ch;
+  margin: -4px 0 16px;
+}
+.demo {
+  margin-bottom: 20px;
+}
+.demo-label {
+  font-size: 14px;
+  color: var(--secondary);
+  margin-bottom: 6px;
+}
+.demo-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.demo-stack {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+.demo-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px 24px;
+  align-items: start;
+}
+.demo-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+  font-size: 22px;
+}
+.demo-icons span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.demo-icons small {
+  font-size: 14px;
+  color: var(--secondary);
+}
+.gallery-toasts {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+}
+.gallery-toasts .toast {
+  animation: none;
+}
+.gallery-theme {
+  min-width: 140px;
+}
+@media (max-width: 900px) {
+  .gallery-section {
+    margin-bottom: 32px;
+  }
+}

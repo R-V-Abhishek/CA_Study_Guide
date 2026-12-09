@@ -10,6 +10,7 @@ export function ProgressFraction({ done, total, unit }: ProgressFractionProps) {
   const complete = total > 0 && done >= total;
   return (
     <span
+      role="img"
       className={complete ? "fraction fraction-complete" : "fraction"}
       aria-label={`${done} of ${total} ${unit ?? "done"}`}
     >

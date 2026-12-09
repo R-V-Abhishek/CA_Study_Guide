@@ -116,6 +116,7 @@ export function Formula({ mathml, display = true, label }: FormulaProps) {
       className={display ? "formula" : "formula formula-inline"}
       role={label ? "group" : undefined}
       aria-label={label}
+      tabIndex={display ? 0 : undefined}
       dangerouslySetInnerHTML={{ __html: mathml }}
     />
   );

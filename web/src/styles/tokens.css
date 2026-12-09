@@ -27,6 +27,9 @@
   --font-serif-stack: "Plex Serif", Georgia, serif;
   --rail-width: 184px;
   --margin-width: 64px;
+  --margin-gap: 40px; /* between the margin column (and its red rule) and the content */
+  --main-pad: 40px;
+  --input-border: #7a869f; /* 3:1 against paper and surface (WCAG 1.4.11) */
   --radius: 4px;
   --focus-ring: 3px solid var(--ledger);
   --motion: 120ms ease-out;
@@ -51,6 +54,7 @@
     --rail-active: #17203a;
     --hook: #e3ae5c;
     --hook-surface: #3a2c17;
+    --input-border: #6c7aa0;
     color-scheme: dark;
   }
 }
@@ -72,6 +76,7 @@
   --rail-active: #17203a;
   --hook: #e3ae5c;
   --hook-surface: #3a2c17;
+  --input-border: #6c7aa0;
   color-scheme: dark;
 }
 
