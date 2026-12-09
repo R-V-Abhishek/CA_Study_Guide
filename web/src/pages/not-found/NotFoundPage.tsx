@@ -1,10 +1,15 @@
+import { Link } from "react-router";
 import { EmptyState, Page } from "../../ui";
 
-/** Stub (F0 L0). */
 export default function NotFoundPage() {
   return (
     <Page title="Page not found">
-      <EmptyState title="Not built yet">Lane B builds the not-found page here.</EmptyState>
+      <EmptyState
+        title="There is nothing at this address"
+        action={<Link to="/">Back to Today</Link>}
+      >
+        Check the address, or go back to Today.
+      </EmptyState>
     </Page>
   );
 }

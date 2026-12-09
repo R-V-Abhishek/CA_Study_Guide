@@ -1,11 +1,15 @@
+import { useQuery } from "@tanstack/react-query";
+import { meQuery } from "../../api/client";
+import { formatDay } from "../../lib/format";
 import { EmptyState, Page } from "../../ui";
 
-/** Stub (F0 L0). */
+/** Stub until F2 replaces it. */
 export default function TodayPage() {
+  const me = useQuery(meQuery);
   return (
-    <Page title="Today">
+    <Page title="Today" margin={me.data ? formatDay(me.data.today) : undefined}>
       <EmptyState title="Not built yet">
-        F2 builds the day ledger here: what was planned, what was studied.
+        The day ledger arrives in stage F2: what was planned and what you studied.
       </EmptyState>
     </Page>
   );

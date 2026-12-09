@@ -1,10 +1,13 @@
 import { EmptyState, Page } from "../../ui";
 
-/** Stub (F0 L0). */
+/** Stub until F1 replaces it. */
 export default function LibraryPage() {
   return (
     <Page title="Library">
-      <EmptyState title="Not built yet">F1 builds the concept tree and the reader here.</EmptyState>
+      <EmptyState title="Not built yet">
+        The library tree and the reader, with each question beside its source page, arrive in stage
+        F1.
+      </EmptyState>
     </Page>
   );
 }

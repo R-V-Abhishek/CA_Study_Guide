@@ -31,3 +31,34 @@ export function watchErrors(page: Page): string[] {
 
 export const test = base;
 export { expect };
+
+const DEFAULT_SETTINGS = {
+  exam_date: null,
+  papers: [1, 2, 3, 4, 5, 6],
+  study_weekdays: [0, 1, 2, 3, 4, 5, 6],
+  hours_per_week: "20",
+  minutes_per_topic: 45,
+  daily_pages: null,
+  revision_intervals: [3, 7, 21, 60],
+  show_outdated: false,
+};
+
+/** Put a subject's settings back to the defaults (the database lives for the whole run). */
+export async function resetSettings(request: APIRequestContext, csrfToken: string): Promise<void> {
+  const response = await request.put("/api/settings", {
+    data: DEFAULT_SETTINGS,
+    headers: { "X-CSRF-Token": csrfToken },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+}
+
+/** Record the `/api/` requests the page makes (method and path), from now on. */
+export function watchApi(page: Page): { method: string; path: string }[] {
+  const seen: { method: string; path: string }[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/api/"))
+      seen.push({ method: request.method(), path: url.pathname });
+  });
+  return seen;
+}
