@@ -1,6 +1,6 @@
 # F1 + F2 — Library, practice, calendar and planner: detailed stage plan
 
-Status: **approved by the owner on 2026-12-09** with every recommended option (F12-1 a, F12-2 c from S2, F12-3 a, F12-4 a). Spikes S1–S3 have run. Building from L0.
+Status: **built 2026-12-09; see [F1-F2-retro](F1-F2-retro.md)** (exit 12, the owner's real-data session, and the owner's look review pending). Approved by the owner on 2026-12-09 with every recommended option (F12-1 a, F12-2 c from S2, F12-3 a, F12-4 a).
 
 Inputs:
 - [F0 retro](F0-retro.md): API 1.1.0, the `web/` app, 36 frozen `ui/` components, the route manifest, the browser-test server, and the lesson that layout rules need a test in L0
