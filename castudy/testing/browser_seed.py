@@ -5,7 +5,10 @@ Kept apart from `seed_library` because the API tests assert its exact counts. Ad
   render on the disposable server (documents are re-pointed at the generated blob's digest);
 - block references on the reader's items, so the source-page highlight has a bbox to draw;
 - an item with no answer text, and one whose answer is a space-aligned computation table
-  (the S2 answer-layout cases).
+  (the S2 answer-layout cases);
+- a second leftover with a best guess, so each browser of a run can tag one (the database is
+  shared by Chromium and WebKit);
+- `item_citation` rows, as `caf2 tag` leaves them, so section-key search finds items.
 
 No ICAI text: every page and answer is invented.
 """
@@ -17,6 +20,7 @@ import pymupdf
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from castudy.concepts.store import load_items, save_citations
 from castudy.db.models import Document, Item, SourceItem
 from castudy.store.blob_store import BlobStore
 from castudy.testing.api import Seed, _item, seed_library
@@ -69,5 +73,12 @@ def seed_browser(session: Session, blob_root: Path) -> Seed:
     _item(session, seed, "table_answer", "p1-u1", "Illustration 2", kind="illustration",
           ordinal=2, question="Prepare a statement of cost of goods sold.",
           answer=TABLE_ANSWER, tag=("P1/M1/C1/U1/T1", "source"))  # fmt: skip
+    _item(session, seed, "leftover2", "rtp-p1", "5", ordinal=5, marks=Decimal("5"),
+          question="Discuss the accounting for a lease modification.",
+          answer="Remeasure the lease liability at the effective date of the modification.",
+          tag_status="leftover",
+          tag_note="lexical margin 0.04 < 0.10: P1/M1/C2 vs P1/M1/C1")  # fmt: skip
+    session.flush()
+    save_citations(session, load_items(session))
     session.flush()
     return seed

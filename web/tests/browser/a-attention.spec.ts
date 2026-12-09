@@ -21,11 +21,8 @@ async function counts(request: APIRequestContext) {
 
 test("one click tags a leftover: the count drops by one and the item shows a manual tag", async ({
   page,
-  browserName,
 }) => {
-  // The neutral seed has one leftover and the database is shared by both browsers: chromium
-  // (which runs first) uses it. A second leftover in the seed would lift this.
-  test.skip(browserName !== "chromium", "the seed's only leftover is used by the chromium run");
+  // The seed has two leftovers; the database is shared, so each browser tags one.
   const errors = watchErrors(page);
   const before = (await counts(page.request)).leftover!;
   expect(before).toBeGreaterThan(0);
