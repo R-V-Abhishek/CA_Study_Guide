@@ -103,7 +103,7 @@ function SettingsEditor({ saved }: { saved: SettingsOut }) {
   return (
     <form
       noValidate
-      className="grid max-w-2xl gap-6"
+      className="margin-grid gap-y-6"
       onSubmit={(event) => {
         event.preventDefault();
         save.mutate();
@@ -111,7 +111,7 @@ function SettingsEditor({ saved }: { saved: SettingsOut }) {
     >
       {failure !== null && <ProblemMessage error={failure} />}
       <Panel title="Study plan">
-        <div className="grid gap-4">
+        <div className="grid max-w-2xl gap-4">
           <TextField
             label="Exam date"
             name="exam_date"
@@ -186,7 +186,7 @@ function SettingsEditor({ saved }: { saved: SettingsOut }) {
           />
         </div>
       </Panel>
-      <div className="flex gap-3">
+      <div className="mb-7 flex gap-3">
         <Button type="submit" variant="primary" busy={save.isPending}>
           Save settings
         </Button>
@@ -210,11 +210,9 @@ export default function SettingsPage() {
         <ProblemMessage error={settings.error} onRetry={() => void settings.refetch()} />
       )}
       {settings.isSuccess && <SettingsEditor saved={settings.data} />}
-      <div className="max-w-2xl">
-        <Panel title="Appearance">
-          <ThemeControl />
-        </Panel>
-      </div>
+      <Panel title="Appearance">
+        <ThemeControl />
+      </Panel>
     </Page>
   );
 }

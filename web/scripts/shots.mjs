@@ -1,5 +1,6 @@
 // Screenshots for the owner's review (F0 exit 8): sign-in, Today and Settings (plus one with a
-// field error) in light and dark at 1280x800, and Settings at 375 px.
+// field error) and the /design gallery (full page) in light and dark at 1280x800, and Settings
+// and the gallery at 375 px.
 //
 //   node scripts/shots.mjs <base-url> <out-dir>
 //
@@ -58,6 +59,17 @@ try {
     await page.getByRole("button", { name: "Discard changes" }).click();
     await page.setViewportSize({ width: 375, height: 800 });
     await shoot("settings-375");
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/design");
+    await page.getByRole("heading", { level: 1, name: "Design system" }).waitFor();
+    await setTheme();
+    await page.evaluate("document.fonts.ready");
+    await page.screenshot({ path: join(outDir, `design-${theme}-full.png`), fullPage: true });
+    if (theme === "light") {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.screenshot({ path: join(outDir, "design-375-full.png"), fullPage: true });
+    }
     await context.close();
   }
 } finally {

@@ -4,7 +4,7 @@ import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { api, meQuery, queryClient, unwrap } from "../../api/client";
 import { keys } from "../../api/keys";
 import { loginHref, safeReturnTo } from "../../shell/returnTo";
-import { Button, ButtonLink, ProblemMessage, Page } from "../../ui";
+import { Button, ButtonLink, ProblemMessage } from "../../ui";
 
 // Dev and test builds only; the production build folds this to false and drops the button.
 const DEV_SIGN_IN = import.meta.env.MODE === "test" || import.meta.env.DEV;
@@ -47,10 +47,13 @@ export default function SignInPage() {
   if (me.isSuccess) return <Navigate to={returnTo} replace />;
   return (
     <main className="sign-in">
-      <Page title="Sign in" context="Use your Google account to open your study guide.">
+      {/* .sign-in is the card itself (lane A): no Page margin grid here */}
+      <h1>Sign in</h1>
+      <p className="page-context">Use your Google account to open your study guide.</p>
+      <div className="mt-6 grid gap-3">
         <ButtonLink href={loginHref(returnTo)}>Sign in with Google</ButtonLink>
         {DEV_SIGN_IN && <DevSignIn returnTo={returnTo} />}
-      </Page>
+      </div>
     </main>
   );
 }
