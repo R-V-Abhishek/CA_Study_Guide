@@ -35,3 +35,229 @@
   background: color-mix(in srgb, var(--ledger) 12%, transparent);
   pointer-events: none;
 }
+.tree-count {
+  margin-left: 10px;
+  font-size: 13px;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+.picker-note {
+  margin: 6px 0 0;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.picker-results {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.picker-path {
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+  margin-right: 6px;
+}
+.item-text h2 {
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+.item-text header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.item-text header h2 {
+  margin-right: auto;
+}
+.item-text header h2 span {
+  font-weight: 400;
+  color: var(--secondary);
+}
+.outdated-reason {
+  flex-basis: 100%;
+  margin: 0 0 8px;
+  color: var(--margin);
+  font-size: 14px;
+}
+.item-text ol[aria-label="Options"] {
+  font: 400 17px/1.6 var(--font-serif-stack);
+  padding-left: 1.6em;
+  margin: 0 0 12px;
+}
+.option-key {
+  font-weight: 600;
+  text-decoration: underline double;
+  text-underline-offset: 4px;
+}
+.source-page img.source-page-pending {
+  visibility: hidden;
+  height: 0;
+}
+.source-page-error {
+  padding: 24px 16px;
+  text-align: center;
+}
+.source-page {
+  margin: 0;
+}
+.source-page .skeleton {
+  min-height: 320px;
+}
+.source-page-mark {
+  outline-offset: 1px;
+  outline-width: 3px;
+}
+.source-page img[hidden] {
+  display: none;
+}
+.field textarea {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  resize: vertical;
+}
+.field textarea[aria-invalid="true"] {
+  border-color: var(--margin);
+  border-width: 2px;
+  padding: 7px 9px;
+}
+.item-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.item-row-concept {
+  color: var(--secondary);
+  font-size: 14px;
+}
+.item-row-excerpt {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font: 400 15px/1.5 var(--font-serif-stack);
+  max-width: 70ch;
+}
+.link-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.link-list li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.link-kind {
+  color: var(--secondary);
+  font-size: 14px;
+  margin-right: 8px;
+}
+.page-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 14px;
+}
+.page-nav .page-nav-where {
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+.filters .field {
+  min-width: 140px;
+}
+.search-form {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.search-form .field {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.key-chip {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  padding: 0 6px;
+  margin-right: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--subtle);
+}
+.note {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.note p {
+  margin: 0 0 6px;
+  white-space: pre-wrap;
+}
+.note-meta {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.row-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.evidence {
+  margin: 4px 0 0;
+  color: var(--secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.matrix td,
+.matrix th {
+  text-align: center;
+}
+.cell-missing {
+  color: var(--margin);
+  font-weight: 600;
+}
+.cell-ok {
+  font-weight: 600;
+}
+.cell-partial,
+.cell-not_published {
+  color: var(--secondary);
+}
+/* Tabs whose panels hold margin-grid Panels (Attention): the wrappers add no box, so the
+   panel rows keep their cells in the page's one margin column. */
+.page > .tabs {
+  display: contents;
+}
+.page > .tabs > [role="tablist"] {
+  grid-column: 2;
+  margin-bottom: 16px;
+}
+.page > .tabs > [role="tabpanel"] {
+  display: contents;
+}
+.page > .tabs > [role="tabpanel"] > .margin-grid {
+  grid-column: 1 / -1;
+}
+/* Links that sit in running text are underlined, so they never rely on colour alone. */
+.item-row a,
+.link-list a,
+.page-context a,
+.margin-content > a,
+.evidence a,
+.note a,
+.empty-state a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

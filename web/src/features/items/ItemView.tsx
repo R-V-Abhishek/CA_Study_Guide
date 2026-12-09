@@ -45,20 +45,28 @@ export function ItemView({
   const shownPage = page ?? item.pages.start;
   const answerSource = item.answer_pages;
   const text = (
-    <article aria-label={`${item.document.title}, question ${item.number}`}>
+    <article className="item-text" aria-label={`${item.document.title}, question ${item.number}`}>
       <header>
         <h2>
           Question {item.number}
           {item.marks !== null && <span> ({item.marks} marks)</span>}
         </h2>
         {item.outdated && <Badge kind="outdated" />}
+        {item.outdated && item.outdated_reason && (
+          <p className="outdated-reason">{item.outdated_reason}</p>
+        )}
       </header>
       <AnswerText text={item.question_text} label="Question" />
       {item.kind === "mcq" &&
         (mcqOptions ?? (
           <ol type="A" aria-label="Options">
-            {(item.mcq_options ?? []).map((option) => (
-              <li key={option}>{option}</li>
+            {(item.mcq_options ?? []).map((option, i) => (
+              <li
+                key={option}
+                className={showAnswer && item.mcq_key === "ABCDEFGH"[i] ? "option-key" : undefined}
+              >
+                {option}
+              </li>
             ))}
           </ol>
         ))}

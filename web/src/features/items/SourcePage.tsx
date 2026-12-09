@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button, Skeleton } from "../../ui";
 import type { Schemas } from "../../api/client";
 
 type Block = Schemas["BlockOut"];
@@ -35,7 +36,10 @@ export function SourcePage({
   const src = pageImageUrl(documentId, page);
   // The natural size of the image that loaded; ignored once `src` moves to another page.
   const [loaded, setLoaded] = useState<{ src: string; width: number; height: number } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const size = loaded?.src === src ? loaded : null;
+  const broken = failed === src;
   useEffect(() => {
     if (pageCount !== undefined && page < pageCount) {
       new Image().src = pageImageUrl(documentId, page + 1);
@@ -44,16 +48,36 @@ export function SourcePage({
   const marks = highlights.filter((b) => b.document_id === documentId && b.page_no === page);
   return (
     <figure className="source-page">
+      {!size && !broken && <Skeleton label="Loading source page" variant="block" />}
+      {broken && (
+        <div className="source-page-error" role="alert">
+          <p>The source page could not be loaded.</p>
+          <Button
+            size="sm"
+            onClick={() => {
+              setFailed(null);
+              setAttempt(attempt + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
       <img
-        src={src}
+        key={`${src}#${attempt}`}
+        src={attempt > 0 ? `${src}?retry=${attempt}` : src}
         alt={label}
-        onLoad={(event) =>
+        hidden={broken}
+        className={size ? undefined : "source-page-pending"}
+        onLoad={(event) => {
+          setFailed(null);
           setLoaded({
             src,
             width: event.currentTarget.naturalWidth,
             height: event.currentTarget.naturalHeight,
-          })
-        }
+          });
+        }}
+        onError={() => setFailed(src)}
       />
       {size &&
         marks.map((block, i) => {
