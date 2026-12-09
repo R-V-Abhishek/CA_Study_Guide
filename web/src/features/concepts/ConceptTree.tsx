@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { api, unwrap, type Schemas } from "../../api/client";
 import { keys } from "../../api/keys";
 import { conceptHref } from "../../lib/links";
-import { ProblemMessage, ProgressFraction, Skeleton, Tree, TreeRow } from "../../ui";
+import { EmptyState, ProblemMessage, ProgressFraction, Skeleton, Tree, TreeRow } from "../../ui";
 
 export type ConceptNode = Schemas["ConceptNode"];
 
@@ -87,11 +87,23 @@ export function ConceptTree({
           progress && <ProgressFraction done={progress.done} total={progress.total} unit="topics" />
         }
         aside={node.weightage?.share ? `${node.weightage.share}%` : undefined}
-        badges={rowActions?.(node)}
+        badges={
+          <>
+            {node.items > 0 && (
+              <span className="tree-count">
+                {node.items} {node.items === 1 ? "item" : "items"}
+              </span>
+            )}
+            {rowActions?.(node)}
+          </>
+        }
       >
         {kids.length > 0 && expanded.has(node.id) ? kids.map((kid) => row(kid, level + 1)) : null}
       </TreeRow>
     );
   };
+  if (roots.length === 0) {
+    return <EmptyState title="No topics yet">This paper has no concepts loaded.</EmptyState>;
+  }
   return <Tree label={label}>{roots.map((node) => row(node, 0))}</Tree>;
 }

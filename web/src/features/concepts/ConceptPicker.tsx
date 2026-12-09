@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
 import { api, unwrap, type Schemas } from "../../api/client";
 import { keys } from "../../api/keys";
-import { Button, TextField } from "../../ui";
+import { Button, ProblemMessage, TextField } from "../../ui";
 
 export type ConceptRef = Schemas["ConceptRef"];
 
@@ -32,12 +32,19 @@ export function ConceptPicker({ label, paper, onPick, busy = false }: ConceptPic
   return (
     <div>
       <TextField label={label} name="concept-search" value={query} onChange={setQuery} />
-      {results.data && (
-        <ul aria-label="Matching concepts">
+      {q.length >= 2 && results.isPending && <p className="picker-note">Searching...</p>}
+      {results.isError && <ProblemMessage error={results.error} />}
+      {results.data && results.data.concepts.length === 0 && (
+        <p className="picker-note" role="status">
+          No concepts match "{q}".
+        </p>
+      )}
+      {results.data && results.data.concepts.length > 0 && (
+        <ul className="picker-results" aria-label="Matching concepts">
           {results.data.concepts.map((concept) => (
             <li key={concept.id}>
               <Button variant="quiet" size="sm" disabled={busy} onClick={() => onPick(concept)}>
-                {concept.path} {concept.title}
+                <span className="picker-path">{concept.path}</span> {concept.title}
               </Button>
             </li>
           ))}
