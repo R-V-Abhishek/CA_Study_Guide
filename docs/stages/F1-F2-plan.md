@@ -1,6 +1,6 @@
 # F1 + F2 — Library, practice, calendar and planner: detailed stage plan
 
-Status: **draft, 2026-12-09. Awaiting the owner's decisions (F12-1 to F12-4) and approval.** Spike S1 has run (see Spike results). S2 and S3 are cheap and are proposed to run before approval (see "Spikes").
+Status: **approved by the owner on 2026-12-09** with every recommended option (F12-1 a, F12-2 c from S2, F12-3 a, F12-4 a). Spikes S1–S3 have run. Building from L0.
 
 Inputs:
 - [F0 retro](F0-retro.md): API 1.1.0, the `web/` app, 36 frozen `ui/` components, the route manifest, the browser-test server, and the lesson that layout rules need a test in L0
@@ -13,7 +13,7 @@ F1 and F2 share one plan, one L0 and one integrator, because they share the conc
 | Stage | Delivered | Open |
 |---|---|---|
 | B1–B4 | 12,010 published items, 1,502 concepts, API with 41 operations | the leftover queue (2,421), 75 extract-attention items |
-| F0 | shell, design system, Settings, API 1.1.0, CI `frontend` job | **exit 3 (owner's real sign-in)** and exit 5 on real settings. Your settings still have no exam date, so `POST /plan/draft` returns 409 `exam_date_required` (S1). |
+| F0 | shell, design system, Settings, API 1.1.0, CI `frontend` job | none: the owner signed in for real and saved real settings on 2026-12-09 (exam date 3 May 2027, 50 h a week, 40 min a topic). S1 ran before that, with a placeholder date. |
 
 Every rail entry except Settings is a stub.
 
@@ -166,7 +166,7 @@ The 2.0 plan describes F1 and F2 as two lanes. This plan splits F1 into A and B,
 - **Pages are heavy:** up to 850 KB per question-paper page. This is fine on the laptop, but at D1 over the tailnet the reader should prefetch only one page ahead.
 - **Everything else is small and fast.** No API paging or caching work is needed for F1 or F2.
 
-### S2 Answer-text layout: proposed (about 30 min, local, no subagent)
+### S2 Answer-text layout: done (2026-12-09)
 - Take 40 sampled answers (computation, lists, prose, MCQ) from the dev DB, read-only, into `data/spikes/F1-F2/`.
 - Render three treatments in the S5 template:
   - (a) verbatim with `pre-wrap`
@@ -174,18 +174,26 @@ The 2.0 plan describes F1 and F2 as two lanes. This plan splits F1 into A and B,
   - (c) (b) plus lines with 3 or more space runs laid out as table rows
 - Screenshot them for you in light and dark. This decides F12-2.
 
-### S3 Drag and drop: proposed (about 20 min, local)
+**Result** (40 answers: 16 computation, 12 list, 12 prose; `data/spikes/F1-F2/s2/`, with `layout.mjs` as the reference algorithm):
+- (b) destroys computation tables (every row runs into one paragraph), so it's out.
+- **(c) is chosen.** Space-aligned lines become table rows with right-aligned figures; a plain line between two table rows continues the row's label (a wrapped cell); list markers followed by spaces are not tables; a short capitalised line with no closing punctuation is a heading. Journal entries keep Dr./Cr. columns, though credit lines sit one column left, as printed.
+- Remaining loss: an occasional merged paragraph where the source's lines are full width.
+- Because it's a heuristic, `AnswerText` has a "Show as printed" toggle (verbatim, `pre-wrap`), and the source page stays beside it.
+
+### S3 Drag and drop: done (2026-12-09)
 - Try native HTML5 drag events on a day grid, driven by Playwright `dragTo` in Chromium and WebKit, plus the keyboard "Move to…" path.
 - Fallback: `@dnd-kit/core`, if its release is old enough for the 14-day age guard, or keyboard and "Move to…" only.
+
+**Result** (`data/spikes/F1-F2/s3/`): native HTML5 drag and drop (`draggable`, `dragover`, `drop`, `dataTransfer`) moves an entry in Chromium and WebKit through Playwright's `locator.dragTo`. Step-by-step `mouse.move` drags work in Chromium only, which is a Playwright WebKit limitation, so browser tests use `dragTo`. **No new dependency.** The keyboard path is "Move to…".
 
 ## Uncertainty register
 | # | Unknown | Risk | Resolution | Fallback | Owner? |
 |---|---|---|---|---|---|
-| U1 | Reading hard-wrapped answer text | Computation answers are unreadable, so the reader is useless for P2–P4 | S2, then F12-2 | Verbatim `pre-wrap`, with the source page as the primary view | **yes** (F12-2) |
+| U1 | Reading hard-wrapped answer text | Computation answers are unreadable, so the reader is useless for P2–P4 | **Resolved (S2):** treatment (c) plus "Show as printed" | Verbatim `pre-wrap` | decided |
 | U2 | Items with no answer (1,536) | Self-grading feels broken | "No answer extracted. Check the source." Grading stays available, and a flag is one click away. | — | no |
 | U3 | Page weight (up to 850 KB) | A slow reader at D1 over the tailnet | Prefetch one page ahead; the browser cache keeps `private, max-age=86400` | A lower-dpi page variant (API change, D1) | no |
 | U4 | The plan doesn't fit | Every draft shows red, even at 35 h a week, with all 6 papers and 4 passes by 1 May 2027 (S1) | F2 shows the overload and unplaced report first, linked to the Settings fields | Planner options such as fewer passes or a group-wise plan, decided separately | **yes** (F12-4) |
-| U5 | Native drag and drop in WebKit | The drag-edit exit criterion fails | S3 | dnd-kit, or "Move to…" only | no |
+| U5 | Native drag and drop in WebKit | The drag-edit exit criterion fails | **Resolved (S3):** native, tested with `dragTo` | dnd-kit, or "Move to…" only | no |
 | U6 | Mock timing and reloads | Losing a running mock, or a client clock that drifts from `deadline` | The countdown is computed from the server `deadline`; answers save immediately; resume uses `GET /mocks` (C1) | Resume by URL only (`/mocks/:id`) | via F12-1 |
 | U7 | Lanes colliding on the tree and the item view | Merge conflicts or duplicated components | C4: frozen props in `features/`, owned by lane A, merged first | — | no |
 | U8 | A 549-node tree (P1) | Slow rendering or noisy reading | Collapsed by default, rendering only expanded rows; measure in lane A | Virtualise | no |
@@ -193,12 +201,12 @@ The 2.0 plan describes F1 and F2 as two lanes. This plan splits F1 into A and B,
 | U10 | Tests that check nothing (F0 U11) | Green suites over empty lists | Every list test asserts its denominator against the seed (>0) | — | no |
 | U11 | Real data unlike the seed | Bugs only the owner hits | Exit 12: you run a real-data session after your exit 3 sign-in | — | yes (your time) |
 
-## Owner decisions
+## Owner decisions (taken by the owner on 2026-12-09: every recommended option)
 - **F12-1 API 1.2.0 scope.**
   - (a) **Recommended:** the mock list, `unplaced_by_pass` and completeness in `/status`.
   - (b) The mock list only: the Sources view shows counts and runs without the have/missing matrix.
   - (c) No API change: mocks resume only by URL and have no history.
-- **F12-2 Answer text:** pick (a), (b) or (c) from the S2 screenshots. The default if S2 is skipped is (a), verbatim.
+- **F12-2 Answer text: (c)**, reflowed with tables, plus "Show as printed" (S2). The alternatives were (a) verbatim and (b) reflowed without tables.
 - **F12-3 Lanes.**
   - (a) **Recommended:** L0, then A, B and C in parallel worktrees on Sonnet.
   - (b) L0, then two lanes, F1 and F2, as 2.0-plan says. Slower, because F1 is about twice F2's size.
@@ -220,7 +228,7 @@ The 2.0 plan describes F1 and F2 as two lanes. This plan splits F1 into A and B,
 | 9 | Search | `194J` returns the seeded section-194J item with the key shown; a word query returns concept and item hits |
 | 10 | Accessibility and layout | axe finds 0 serious or critical violations on every new page, light and dark, in both browsers. Keyboard-only runs of practice, marking and "Move to…". 375 px: no horizontal scroll. Margin cells share one column on every new page. |
 | 11 | Speed | Initial JS ≤ 250 KB gzip, with every page lazy. Locally against the dev DB, read only: the P1 tree is interactive in under 1 s, a cold source page appears in under 500 ms, and the calendar month in under 1 s. |
-| 12 | Real data (owner) | After F0 exit 3, you save real settings, preview and apply a draft, mark one topic, practise one question and run a short mock on your account. The integrator checks the rows that were written, read-only. |
+| 12 | Real data (owner) | With your real settings (saved 2026-12-09), you preview and apply a draft, mark one topic, practise one question and run a short mock on your account. The integrator checks the rows that were written, read-only. |
 | 13 | No side effects | Browser tests use only disposable databases. Dev DB counts before and after the agents' runs are equal; the owner's exit 12 writes are expected. |
 | 14 | Look | The integrator reviews screenshots of every new page, light and dark, then the owner. Red appears only for overdue, rolled-over, outdated and the margin rule. |
 | 15 | Retro | `docs/stages/F1-F2-retro.md` and the README row |
