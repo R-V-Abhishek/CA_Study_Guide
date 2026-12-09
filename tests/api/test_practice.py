@@ -176,6 +176,25 @@ def test_mocks_are_listed_newest_first_per_account(
         assert other.get(f"{API}/mocks").json()["items"] == []
 
 
+def test_imported_mocks_are_listed_but_cannot_be_opened(
+    client: TestClient, seed: Seed, engine: Engine
+) -> None:
+    account_id = client.get(f"{API}/me").json()["account_id"]
+    with Session(engine) as session:
+        mock = MockSession(account_id=account_id, document_id=None, score=Decimal("42"))
+        session.add(mock)
+        session.commit()
+        mock_id = mock.id
+    listed = client.get(f"{API}/mocks").json()["items"]
+    assert [(m["id"], m["document"], m["score"]) for m in listed] == [(mock_id, None, "42.00")]
+    for response in (
+        client.get(f"{API}/mocks/{mock_id}"),
+        client.post(f"{API}/mocks/{mock_id}/finish"),
+        client.post(f"{API}/mocks/{mock_id}/answers", json={"item_id": 1, "grade": "got"}),
+    ):
+        assert response.status_code == 409 and response.json()["code"] == "imported_mock"
+
+
 def test_mock_scores_the_best_of_a_choice_group(client: TestClient, seed: Seed) -> None:
     mock = _mock(client, seed)
     mock_id = mock["id"]

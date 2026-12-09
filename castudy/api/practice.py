@@ -97,6 +97,8 @@ def _get_mock(db: Session, account_id: int, mock_id: int) -> MockSession:
     mock = db.get(MockSession, mock_id)
     if mock is None or mock.account_id != account_id:
         raise not_found("mock", mock_id)
+    if mock.document_id is None:  # imported from v1: a score only, no paper or questions
+        raise ApiError(409, "imported_mock", "this mock was imported from v1 and has no questions")
     return mock
 
 

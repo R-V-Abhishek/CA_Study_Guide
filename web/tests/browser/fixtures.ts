@@ -3,6 +3,9 @@
  * a disposable seeded database, the test build, and the dev sign-in (no Auth0).
  */
 import { expect, test as base, type APIRequestContext, type Page } from "@playwright/test";
+import type { components } from "../../src/api/generated";
+
+type StudySettings = components["schemas"]["StudySettings-Input"];
 
 export type SignedIn = { csrf_token: string; display_name: string; today: string };
 
@@ -32,7 +35,7 @@ export function watchErrors(page: Page): string[] {
 export const test = base;
 export { expect };
 
-const DEFAULT_SETTINGS = {
+const DEFAULT_SETTINGS: StudySettings = {
   exam_date: null,
   papers: [1, 2, 3, 4, 5, 6],
   study_weekdays: [0, 1, 2, 3, 4, 5, 6],
@@ -67,7 +70,7 @@ export function watchApi(page: Page): { method: string; path: string }[] {
 export async function setSettings(
   request: APIRequestContext,
   csrfToken: string,
-  overrides: Partial<typeof DEFAULT_SETTINGS> & { exam_date?: string | null },
+  overrides: Partial<StudySettings>,
 ): Promise<void> {
   const response = await request.put("/api/settings", {
     data: { ...DEFAULT_SETTINGS, ...overrides },
