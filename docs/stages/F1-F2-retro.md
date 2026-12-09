@@ -43,7 +43,7 @@
 ## Exit criteria — evidence
 | # | Criterion | Result |
 |---|---|---|
-| 1 | All checks green | Local, after the final commit: ruff, ruff format and strict mypy clean; **pytest 498 passed**; `format:check`, `lint`, `type-check`, `check:api` clean; **Vitest 93 passed**; build and test build; **Playwright 164 passed** (82 per browser, Chromium and WebKit, 5.9 min). CI: see the README row. |
+| 1 | All checks green | Local, after the final commit: ruff, ruff format and strict mypy clean; **pytest 498 passed**; `format:check`, `lint`, `type-check`, `check:api` clean; **Vitest 93 passed**; build and test build; **Playwright 164 passed** (82 per browser, Chromium and WebKit, 5.9 min). CI on `v2`: run 48362199601 on `65d1625` green (backend and frontend; Vitest 93, Playwright 164 passed in 6.0 min on ubuntu). |
 | 2 | Contract | The snapshot test passes at 1.2.0. `check:api`: "api client fresh; 73 schema names, no hand-written shapes". New backend tests cover the mock list (order, filter, cursor, other accounts), per-pass unplaced counts (planner and API), completeness cells, and imported mocks. |
 | 3 | Practise and view the source | `b-practice.spec`: one MCQ (scored) and one descriptive item (self-graded) in a session; `remaining` drops by exactly 2; the source-page link opens. `a-library.spec`: the reader shows the highlighted block and moves between pages. |
 | 4 | Timed mock | `b-mocks.spec`: a 15-second mock; Q1 and the choice-group Q3 graded; answers kept after reload; a late answer gets 409 `mock_expired`; after finishing, the result table equals the server's `MockResult` (15/20). |
