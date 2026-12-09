@@ -190,3 +190,8 @@ export const queryClient = new QueryClient({
     mutations: { retry: false },
   },
 });
+
+/** Mark every query under these key prefixes stale (use with `STALE_AFTER` in `keys.ts`). */
+export async function invalidate(prefixes: readonly (readonly string[])[]): Promise<void> {
+  await Promise.all(prefixes.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+}

@@ -62,3 +62,32 @@ export function watchApi(page: Page): { method: string; path: string }[] {
   });
   return seen;
 }
+
+/** Save settings for the signed-in subject: the defaults plus `overrides` (F1/F2 L0). */
+export async function setSettings(
+  request: APIRequestContext,
+  csrfToken: string,
+  overrides: Partial<typeof DEFAULT_SETTINGS> & { exam_date?: string | null },
+): Promise<void> {
+  const response = await request.put("/api/settings", {
+    data: { ...DEFAULT_SETTINGS, ...overrides },
+    headers: { "X-CSRF-Token": csrfToken },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+}
+
+/**
+ * The layout rule as a test (F1/F2 contract 7, F0 lesson): every margin cell on the page sits
+ * in the one margin column. Call it on every new page once its content has loaded.
+ * `atLeast` guards against passing on a page with no margin cells (U10).
+ */
+export async function expectOneMarginColumn(page: Page, atLeast = 1): Promise<void> {
+  const edges = await page.evaluate(() =>
+    [...document.querySelectorAll("main .margin-cell, main .tree-margin")].map((el) => {
+      const box = el.getBoundingClientRect();
+      return [Math.round(box.left), Math.round(box.right)].join("-");
+    }),
+  );
+  expect(edges.length).toBeGreaterThanOrEqual(atLeast);
+  expect(new Set(edges).size).toBe(1);
+}

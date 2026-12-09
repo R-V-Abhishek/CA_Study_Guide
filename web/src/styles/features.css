@@ -1,0 +1,37 @@
+/*
+ * Styles for src/features (F1/F2 L0 plain versions). Owned by F1 lane A, which refines them.
+ * Tokens only, like the rest of src/styles.
+ */
+.answer-table {
+  border-collapse: collapse;
+  margin: 0.4em 0 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+.answer-table td {
+  padding: 2px 16px 2px 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+.answer-table td.figure {
+  text-align: right;
+  white-space: nowrap;
+}
+.answer-printed {
+  white-space: pre-wrap;
+}
+.source-page {
+  position: relative;
+  background: var(--page-surface);
+  border: 1px solid var(--border);
+}
+.source-page img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.source-page-mark {
+  position: absolute;
+  outline: 2px solid var(--ledger);
+  background: color-mix(in srgb, var(--ledger) 12%, transparent);
+  pointer-events: none;
+}

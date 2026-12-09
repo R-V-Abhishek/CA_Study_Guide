@@ -1,0 +1,97 @@
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState, type ReactNode } from "react";
+import { Link } from "react-router";
+import { api, unwrap, type Schemas } from "../../api/client";
+import { keys } from "../../api/keys";
+import { conceptHref } from "../../lib/links";
+import { ProblemMessage, ProgressFraction, Skeleton, Tree, TreeRow } from "../../ui";
+
+export type ConceptNode = Schemas["ConceptNode"];
+
+export type ConceptTreeProps = {
+  paper: number;
+  /** Accessible name of the tree, e.g. "Paper 2 chapters". */
+  label: string;
+  /** Controls at the end of a row, e.g. lane C's "Mark as studied". */
+  rowActions?: (node: ConceptNode) => ReactNode;
+  /** The row's margin note; defaults to none. */
+  rowMargin?: (node: ConceptNode) => ReactNode;
+  /** Where a row's title links; defaults to the library's concept page, null for plain text. */
+  titleHref?: (node: ConceptNode) => string | null;
+  /** Which pass the progress fraction counts (1 = first read). */
+  pass?: 1 | 2 | 3 | 4;
+  /** Rows expanded on first render, e.g. a concept's ancestors when opened at it. */
+  initiallyExpanded?: readonly number[];
+};
+
+/**
+ * One paper's concept tree from `/concepts/tree` (F1/F2 contract 4): collapsed by default and
+ * rendering only expanded rows (U8), each with its progress fraction and weightage share.
+ * Owned by F1 lane A; Library and lane C's Topics page both use it.
+ */
+export function ConceptTree({
+  paper,
+  label,
+  rowActions,
+  rowMargin,
+  titleHref = (node) => conceptHref(node.id),
+  pass = 1,
+  initiallyExpanded = [],
+}: ConceptTreeProps) {
+  const tree = useQuery({
+    queryKey: keys.conceptTree(paper),
+    queryFn: () => unwrap(api.GET("/api/concepts/tree", { params: { query: { paper } } })),
+  });
+  const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set(initiallyExpanded));
+  const children = useMemo(() => {
+    const map = new Map<number | null, ConceptNode[]>();
+    for (const node of tree.data?.nodes ?? []) {
+      const list = map.get(node.parent_id) ?? [];
+      list.push(node);
+      map.set(node.parent_id, list);
+    }
+    for (const list of map.values()) list.sort((a, b) => a.ordinal - b.ordinal);
+    return map;
+  }, [tree.data]);
+
+  if (tree.isPending) return <Skeleton label={`Loading ${label}`} variant="rows" />;
+  if (tree.isError)
+    return <ProblemMessage error={tree.error} onRetry={() => void tree.refetch()} />;
+
+  const toggle = (id: number) =>
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  // The paper node is the root; its children are the top rows.
+  const roots = (children.get(null) ?? []).flatMap((root) =>
+    root.kind === "paper" ? (children.get(root.id) ?? []) : [root],
+  );
+  const row = (node: ConceptNode, level: number): ReactNode => {
+    const kids = children.get(node.id) ?? [];
+    const progress = node.progress.find((p) => p.pass_no === pass);
+    const href = titleHref(node);
+    return (
+      <TreeRow
+        key={node.id}
+        name={node.title}
+        title={href ? <Link to={href}>{node.title}</Link> : node.title}
+        level={level}
+        {...(kids.length
+          ? { expanded: expanded.has(node.id), onToggle: () => toggle(node.id) }
+          : {})}
+        margin={rowMargin?.(node)}
+        progress={
+          progress && <ProgressFraction done={progress.done} total={progress.total} unit="topics" />
+        }
+        aside={node.weightage?.share ? `${node.weightage.share}%` : undefined}
+        badges={rowActions?.(node)}
+      >
+        {kids.length > 0 && expanded.has(node.id) ? kids.map((kid) => row(kid, level + 1)) : null}
+      </TreeRow>
+    );
+  };
+  return <Tree label={label}>{roots.map((node) => row(node, 0))}</Tree>;
+}

@@ -1,0 +1,99 @@
+import type { ReactNode } from "react";
+import type { Schemas } from "../../api/client";
+import { Badge, Button, SplitPane } from "../../ui";
+import { AnswerText } from "./AnswerText";
+import { SourcePage } from "./SourcePage";
+
+export type ItemDetail = Schemas["ItemDetail"];
+
+export type ItemViewProps = {
+  item: ItemDetail;
+  /** Whether the answer is shown. The reader passes true; practice reveals it on request. */
+  showAnswer: boolean;
+  /** Shows a "Show answer" button while the answer is hidden. */
+  onShowAnswer?: () => void;
+  /**
+   * Replaces the read-only MCQ option list, e.g. practice's choice buttons. Ignored for
+   * other kinds.
+   */
+  mcqOptions?: ReactNode;
+  /** Controls under the text: grade, flag, next. */
+  actions?: ReactNode;
+  /** The source page shown; defaults to the item's first page. */
+  page?: number | undefined;
+  /** The source document's page count, for prefetching and page navigation. */
+  pageCount?: number | undefined;
+};
+
+/** "No answer extracted" (U2): 1,536 published questions have neither answer text nor pages. */
+export const NO_ANSWER = "No answer extracted. Check the source page.";
+
+/**
+ * One item: its text (question, options, answer) beside its source page with the item's
+ * blocks outlined (F1/F2 contract 4). Used by the reader (lane A) and practice and mocks
+ * (lane B). Owned by F1 lane A.
+ */
+export function ItemView({
+  item,
+  showAnswer,
+  onShowAnswer,
+  mcqOptions,
+  actions,
+  page,
+  pageCount,
+}: ItemViewProps) {
+  const shownPage = page ?? item.pages.start;
+  const answerSource = item.answer_pages;
+  const text = (
+    <article aria-label={`${item.document.title}, question ${item.number}`}>
+      <header>
+        <h2>
+          Question {item.number}
+          {item.marks !== null && <span> ({item.marks} marks)</span>}
+        </h2>
+        {item.outdated && <Badge kind="outdated" />}
+      </header>
+      <AnswerText text={item.question_text} label="Question" />
+      {item.kind === "mcq" &&
+        (mcqOptions ?? (
+          <ol type="A" aria-label="Options">
+            {(item.mcq_options ?? []).map((option) => (
+              <li key={option}>{option}</li>
+            ))}
+          </ol>
+        ))}
+      {showAnswer ? (
+        item.kind === "mcq" && item.mcq_key ? (
+          <p>Answer: {item.mcq_key}</p>
+        ) : item.answer_text ? (
+          <AnswerText text={item.answer_text} label="Answer" />
+        ) : (
+          <p role="note">
+            {answerSource
+              ? `The answer is on page ${answerSource.start} of its source.`
+              : NO_ANSWER}
+          </p>
+        )
+      ) : (
+        onShowAnswer && <Button onClick={onShowAnswer}>Show answer</Button>
+      )}
+      {actions}
+    </article>
+  );
+  return (
+    <SplitPane
+      startLabel="Extracted text"
+      endLabel="Source page"
+      start={text}
+      end={
+        <SourcePage
+          documentId={item.document.id}
+          page={shownPage}
+          pageCount={pageCount}
+          highlights={item.blocks}
+          label={`Source page ${shownPage} of ${item.document.title}`}
+        />
+      }
+    />
+  );
+}

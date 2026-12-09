@@ -60,7 +60,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["src/pages/**", "src/shell/**"],
+    files: ["src/pages/**", "src/shell/**", "src/features/**"],
     rules: { "no-restricted-syntax": ["error", testIdRule, ...tokenRules] },
   },
   { files: ["src/api/client.ts"], rules: { "no-restricted-imports": "off" } },

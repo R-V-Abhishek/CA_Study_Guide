@@ -1,7 +1,50 @@
 /**
- * Links that cross page owners (frozen in F0). F1 implements the source-page route; the
- * sheet components (R1) and the reader link to it through this helper.
+ * Links that cross page owners. `sourcePageHref` was frozen in F0; the rest in F1/F2 L0.
+ * Lanes link to each other's pages only through these helpers (F1/F2 contract 3).
  */
 export function sourcePageHref(documentId: number, page: number): string {
   return `/library/documents/${documentId}/pages/${page}`;
+}
+
+/** The reader: one item beside its source page (F1, lane A). */
+export function itemHref(itemId: number): string {
+  return `/library/items/${itemId}`;
+}
+
+/** A concept's page in the library: its items and update links (F1, lane A). */
+export function conceptHref(conceptId: number): string {
+  return `/library/concepts/${conceptId}`;
+}
+
+/** A document's page in the library (F1, lane A). */
+export function documentHref(documentId: number): string {
+  return `/library/documents/${documentId}`;
+}
+
+export type PracticeMode = "unattempted" | "weak" | "any";
+export type PracticeTarget = { concept: number } | { document: number };
+
+/** A practice session on a concept subtree or a document (F1, lane B). */
+export function practiceHref(target: PracticeTarget, mode: PracticeMode = "unattempted"): string {
+  const params = new URLSearchParams(
+    "concept" in target
+      ? { concept: String(target.concept), mode }
+      : { document: String(target.document), mode },
+  );
+  return `/practice/session?${params.toString()}`;
+}
+
+/** A running or finished mock (F1, lane B). */
+export function mockHref(mockId: number): string {
+  return `/mocks/${mockId}`;
+}
+
+/** One calendar day, planned against learnt (F2, lane C). `day` is an ISO date. */
+export function dayHref(day: string): string {
+  return `/plan/days/${day}`;
+}
+
+/** The marking tree, opened at a concept when given (F2, lane C). */
+export function topicsHref(conceptId?: number): string {
+  return conceptId === undefined ? "/plan/topics" : `/plan/topics?concept=${conceptId}`;
 }
