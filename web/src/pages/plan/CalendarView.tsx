@@ -1,0 +1,334 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState, type DragEvent } from "react";
+import { Link, useSearchParams } from "react-router";
+import { api, invalidate, meQuery, unwrap, type Schemas } from "../../api/client";
+import { STALE_AFTER } from "../../api/keys";
+import { formatDay, formatNumber, formatWeekday } from "../../lib/format";
+import { dayHref } from "../../lib/links";
+import { Button, MarginRow, Panel, ProblemMessage, Skeleton, TextField, useToast } from "../../ui";
+import { isMonth, monthLabel, monthOf, monthRange, monthWeeks, shiftMonth } from "./dates";
+import { PlanFrame } from "./PlanFrame";
+import { EntryLine, TextLink, pagesText, useCalendar, type PlanEntry } from "./shared";
+
+type CalendarDay = Schemas["CalendarDay"];
+type View = "month" | "weeks";
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function useMoveEntry() {
+  const toast = useToast();
+  const [problem, setProblem] = useState<unknown>(null);
+  const mutation = useMutation({
+    mutationFn: ({ entry, day }: { entry: PlanEntry; day: string }) =>
+      unwrap(
+        api.PATCH("/api/plan/entries/{entry_id}", {
+          params: { path: { entry_id: entry.id! } },
+          body: { day },
+        }),
+      ),
+    onSuccess: (moved) => {
+      setProblem(null);
+      toast.show({ message: `Moved ${moved.concept.title} to ${formatDay(moved.day)}` });
+      void invalidate(STALE_AFTER.study);
+    },
+    onError: setProblem,
+  });
+  return { move: mutation.mutate, problem, pending: mutation.isPending };
+}
+
+function MonthGrid({ month, days, today }: { month: string; days: CalendarDay[]; today: string }) {
+  const byDay = new Map(days.map((day) => [day.day, day]));
+  return (
+    <table className="w-full table-fixed border-collapse text-sm">
+      <caption className="sr-only">
+        Pages planned and pages learnt each day in {monthLabel(month)}
+      </caption>
+      <thead>
+        <tr>
+          {WEEKDAYS.map((name) => (
+            <th key={name} scope="col" className="py-1 text-left font-normal text-secondary">
+              {name}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {monthWeeks(month).map((week) => (
+          <tr key={week[0]}>
+            {week.map((day) => {
+              const entry = byDay.get(day);
+              const planned = entry?.planned_pages ?? 0;
+              const learnt = entry?.learnt_pages ?? 0;
+              const inMonth = monthOf(day) === month;
+              return (
+                <td key={day} className="border border-rule p-0 align-top">
+                  <Link
+                    to={dayHref(day)}
+                    aria-current={day === today ? "date" : undefined}
+                    className={`block min-h-14 p-1 no-underline ${day === today ? "bg-ledger-surface" : ""} ${inMonth ? "" : "text-secondary"}`}
+                  >
+                    <span className={day === today ? "font-semibold" : ""}>
+                      {Number(day.slice(8))}
+                    </span>{" "}
+                    <span className="sr-only">
+                      {formatDay(day).split(" ").slice(1).join(" ")}: {pagesText(planned)} planned,{" "}
+                      {pagesText(learnt)} learnt{day === today ? ", today" : ""}.
+                    </span>
+                    <span className="block text-xs">
+                      {planned > 0 || learnt > 0 ? `${planned}/${learnt}` : ""}
+                    </span>
+                  </Link>
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function MoveControl({
+  entry,
+  today,
+  onMove,
+  pending,
+}: {
+  entry: PlanEntry;
+  today: string;
+  onMove: (entry: PlanEntry, day: string) => void;
+  pending: boolean;
+}) {
+  const [target, setTarget] = useState("");
+  return (
+    <form
+      className="mt-1 flex flex-wrap items-end gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (target) onMove(entry, target);
+      }}
+    >
+      <TextField
+        label="Move to…"
+        name="day"
+        type="date"
+        min={today}
+        value={target}
+        onChange={setTarget}
+      />
+      <Button type="submit" size="sm" busy={pending} disabled={!target || target === entry.day}>
+        Move
+      </Button>
+    </form>
+  );
+}
+
+function WeekList({
+  month,
+  days,
+  today,
+  edit,
+}: {
+  month: string;
+  days: CalendarDay[];
+  today: string;
+  edit: boolean;
+}) {
+  const byDay = new Map(days.map((day) => [day.day, day]));
+  const { move, problem, pending } = useMoveEntry();
+  const [over, setOver] = useState<string | null>(null);
+  const droppable = (day: string) => edit && day >= today;
+  const onDrop = (event: DragEvent, day: string) => {
+    event.preventDefault();
+    setOver(null);
+    const id = Number(event.dataTransfer.getData("text/plain"));
+    const entry = days.flatMap((d) => d.planned).find((e) => e.id === id);
+    if (entry && entry.day !== day) move({ entry, day });
+  };
+  return (
+    <>
+      {problem !== null && (
+        <MarginRow>
+          <ProblemMessage error={problem} />
+        </MarginRow>
+      )}
+      {monthWeeks(month).map((week) => (
+        <MarginRow key={week[0]} note={<b>Week of {formatDay(week[0]!, { year: false })}</b>}>
+          <ul className="m-0 list-none p-0">
+            {week.map((day) => {
+              const info = byDay.get(day);
+              const planned = info?.planned ?? [];
+              return (
+                <li
+                  key={day}
+                  onDragOver={(event) => {
+                    if (droppable(day)) {
+                      event.preventDefault();
+                      setOver(day);
+                    }
+                  }}
+                  onDragLeave={() => setOver((current) => (current === day ? null : current))}
+                  onDrop={(event) => droppable(day) && onDrop(event, day)}
+                  className={`border-b border-rule py-2 ${over === day ? "bg-ledger-surface" : ""}`}
+                >
+                  <h3 className="text-base">
+                    <TextLink to={dayHref(day)}>
+                      {formatWeekday(day)} {formatDay(day, { year: false })}
+                    </TextLink>
+                    {day === today && <span className="text-secondary"> today</span>}
+                    {info && (info.planned_pages > 0 || info.learnt_pages > 0) && (
+                      <span className="font-normal text-secondary">
+                        {" "}
+                        {pagesText(info.planned_pages)} planned, {pagesText(info.learnt_pages)}{" "}
+                        learnt
+                      </span>
+                    )}
+                  </h3>
+                  {planned.length > 0 && (
+                    <ul className="m-0 list-none p-0">
+                      {planned.map((entry) => (
+                        <li
+                          key={entry.id ?? `${entry.concept.id}-${entry.pass_no}`}
+                          draggable={edit && entry.id !== null}
+                          onDragStart={(event) => {
+                            event.dataTransfer.setData("text/plain", String(entry.id));
+                            event.dataTransfer.effectAllowed = "move";
+                          }}
+                          className={`py-1 ${edit && entry.id !== null ? "cursor-grab" : ""}`}
+                        >
+                          <EntryLine entry={entry} />
+                          {edit && entry.id !== null && (
+                            <MoveControl
+                              entry={entry}
+                              today={today}
+                              pending={pending}
+                              onMove={(e, d) => move({ entry: e, day: d })}
+                            />
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </MarginRow>
+      ))}
+    </>
+  );
+}
+
+export default function CalendarView() {
+  const me = useQuery(meQuery);
+  const [params, setParams] = useSearchParams();
+  const today = me.data?.today;
+  const requested = params.get("month");
+  const month = isMonth(requested) ? requested : today ? monthOf(today) : null;
+  const view: View = params.get("view") === "weeks" ? "weeks" : "month";
+  const [edit, setEdit] = useState(false);
+  const range = month ? monthRange(month) : { from: "", to: "" };
+  const calendar = useCalendar(range.from, range.to);
+  const link = (target: string, label: string) => (
+    <Link to={`?${new URLSearchParams({ month: target, ...(view === "weeks" ? { view } : {}) })}`}>
+      {label}
+    </Link>
+  );
+  const setView = (next: View) => {
+    const copy = new URLSearchParams(params);
+    if (next === "weeks") copy.set("view", "weeks");
+    else {
+      copy.delete("view");
+      setEdit(false);
+    }
+    setParams(copy);
+  };
+  if (!today || !month) {
+    return (
+      <PlanFrame>
+        {me.isError ? <ProblemMessage error={me.error} /> : <Skeleton label="Loading calendar" />}
+      </PlanFrame>
+    );
+  }
+  const totals = calendar.data?.days.reduce(
+    (sum, day) => ({
+      planned: sum.planned + day.planned_pages,
+      learnt: sum.learnt + day.learnt_pages,
+    }),
+    { planned: 0, learnt: 0 },
+  );
+  return (
+    <PlanFrame context="Pages planned against pages learnt, day by day.">
+      <Panel
+        title={monthLabel(month)}
+        margin={formatDay(today)}
+        aside={
+          <span className="flex flex-wrap items-baseline gap-3">
+            {link(shiftMonth(month, -1), "Previous month")}
+            {link(monthOf(today), "This month")}
+            {link(shiftMonth(month, 1), "Next month")}
+          </span>
+        }
+      >
+        <MarginRow>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+            <span className="flex gap-2">
+              <Button
+                size="sm"
+                variant={view === "month" ? "primary" : "secondary"}
+                aria-pressed={view === "month"}
+                onClick={() => setView("month")}
+              >
+                Month
+              </Button>
+              <Button
+                size="sm"
+                variant={view === "weeks" ? "primary" : "secondary"}
+                aria-pressed={view === "weeks"}
+                onClick={() => setView("weeks")}
+              >
+                Weeks
+              </Button>
+              {view === "weeks" && (
+                <Button
+                  size="sm"
+                  variant={edit ? "primary" : "secondary"}
+                  aria-pressed={edit}
+                  onClick={() => setEdit(!edit)}
+                >
+                  Edit plan
+                </Button>
+              )}
+            </span>
+            {totals && (
+              <span className="text-secondary">
+                {formatNumber(totals.planned)} pages planned, {formatNumber(totals.learnt)} learnt
+              </span>
+            )}
+          </div>
+          {edit && (
+            <p className="text-secondary">
+              Drag a planned entry to another day, or use its “Move to…” field. A moved entry
+              becomes manual: a new draft keeps it where you put it.
+            </p>
+          )}
+        </MarginRow>
+        {calendar.isPending ? (
+          <MarginRow>
+            <Skeleton label="Loading the calendar" variant="rows" />
+          </MarginRow>
+        ) : calendar.isError ? (
+          <MarginRow>
+            <ProblemMessage error={calendar.error} onRetry={() => void calendar.refetch()} />
+          </MarginRow>
+        ) : view === "month" ? (
+          <MarginRow note={<>Each day shows pages planned / learnt</>}>
+            <MonthGrid month={month} days={calendar.data.days} today={today} />
+          </MarginRow>
+        ) : (
+          <WeekList month={month} days={calendar.data.days} today={today} edit={edit} />
+        )}
+      </Panel>
+    </PlanFrame>
+  );
+}

@@ -1,13 +1,18 @@
-import { EmptyState, Page } from "../../ui";
+import { Navigate, Route, Routes } from "react-router";
+import CalendarView from "./CalendarView";
+import DayView from "./DayView";
+import DraftView from "./DraftView";
+import TopicsView from "./TopicsView";
 
-/** Stub until F2 replaces it. */
 export default function PlanPage() {
   return (
-    <Page title="Plan">
-      <EmptyState title="Not built yet">
-        The calendar and study plan arrive in stage F2: what to study on which day, and what has
-        fallen behind.
-      </EmptyState>
-    </Page>
+    <Routes>
+      <Route index element={<Navigate to="calendar" replace />} />
+      <Route path="calendar" element={<CalendarView />} />
+      <Route path="topics" element={<TopicsView />} />
+      <Route path="draft" element={<DraftView />} />
+      <Route path="days/:date" element={<DayView />} />
+      <Route path="*" element={<Navigate to="/plan/calendar" replace />} />
+    </Routes>
   );
 }
