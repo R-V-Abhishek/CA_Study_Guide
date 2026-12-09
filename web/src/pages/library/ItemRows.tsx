@@ -4,7 +4,7 @@ import { keys } from "../../api/keys";
 import { useCursorList } from "../../api/useCursorList";
 import { itemHref } from "../../lib/links";
 import { Badge, Button, EmptyState, MarginRow, ProblemMessage, Skeleton } from "../../ui";
-import { KIND_LABELS } from "./labels";
+import { itemLabel } from "../../features";
 
 export type RowItem = Schemas["ItemSummary"];
 
@@ -23,7 +23,7 @@ export function ItemRow({
       <div className="item-row">
         <Link to={itemHref(item.id)}>
           {showDocument ? `${item.document.title}, ` : ""}
-          {KIND_LABELS[item.kind]} {item.number}
+          {itemLabel(item.kind, item.number)}
         </Link>
         {item.outdated && <Badge kind="outdated" />}
         {item.primary_concept && (

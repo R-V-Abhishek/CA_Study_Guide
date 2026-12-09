@@ -152,5 +152,5 @@ test("a practice question can be answered by keyboard alone", async ({ page, bro
     expect(++steps).toBeLessThan(80);
   }
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 2, name: /^Question 2/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: /^MCQ 2/ })).toBeVisible();
 });

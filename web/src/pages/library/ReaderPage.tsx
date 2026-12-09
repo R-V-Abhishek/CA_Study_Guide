@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { api, invalidate, unwrap, type Schemas } from "../../api/client";
 import { keys, STALE_AFTER } from "../../api/keys";
-import { ConceptPicker, ItemView } from "../../features";
+import { ConceptPicker, ItemView, itemLabel } from "../../features";
 import { conceptHref, documentHref, itemHref, sourcePageHref } from "../../lib/links";
 import {
   Button,
@@ -15,7 +15,6 @@ import {
   Skeleton,
   useToast,
 } from "../../ui";
-import { KIND_LABELS } from "./labels";
 import { LinksList } from "./LinksList";
 import { Notes } from "./Notes";
 import { TextAreaField } from "./TextAreaField";
@@ -164,7 +163,7 @@ export function ReaderPage() {
   const concept = it.primary_concept;
   return (
     <Page
-      title={`${KIND_LABELS[it.kind]} ${it.number}`}
+      title={itemLabel(it.kind, it.number)}
       margin={it.marks !== null ? `${it.marks} marks` : undefined}
       context={
         <>

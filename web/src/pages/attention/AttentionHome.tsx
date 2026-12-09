@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import { api, invalidate, unwrap, type Schemas } from "../../api/client";
 import { keys, STALE_AFTER } from "../../api/keys";
 import { useCursorList } from "../../api/useCursorList";
-import { ConceptPicker } from "../../features";
+import { ConceptPicker, itemLabel } from "../../features";
 import { formatDateTime, formatNumber } from "../../lib/format";
 import { itemHref } from "../../lib/links";
 import {
@@ -19,7 +19,7 @@ import {
   Tabs,
   useToast,
 } from "../../ui";
-import { categoryLabel, KIND_LABELS, PAPERS } from "../library/labels";
+import { categoryLabel, PAPERS } from "../library/labels";
 import { useTagItem } from "../library/useTagItem";
 
 type Kind = Schemas["AttentionList"]["items"][number]["kind"];
@@ -36,7 +36,7 @@ function ItemLink({ entry }: { entry: Entry }) {
   const { item } = entry;
   return (
     <Link to={itemHref(item.id)}>
-      {item.document.title}, {KIND_LABELS[item.kind].toLowerCase()} {item.number}
+      {item.document.title}, {itemLabel(item.kind, item.number)}
     </Link>
   );
 }

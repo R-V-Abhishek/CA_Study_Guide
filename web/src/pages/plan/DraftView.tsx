@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { ApiProblem, api, invalidate, unwrap, type Schemas } from "../../api/client";
 import { STALE_AFTER } from "../../api/keys";
 import { formatDay, formatNumber } from "../../lib/format";
@@ -208,6 +209,7 @@ function DraftResult({
 }
 
 export default function DraftView() {
+  const navigate = useNavigate();
   const toast = useToast();
   const settings = useStudySettings();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -226,7 +228,7 @@ export default function DraftView() {
       setApplyError(null);
       toast.show({
         message: `Draft applied: ${formatNumber(applied.entries.length)} entries`,
-        action: { label: "Open calendar", onClick: () => window.location.assign("/plan/calendar") },
+        action: { label: "Open calendar", onClick: () => void navigate("/plan/calendar") },
       });
       void invalidate(STALE_AFTER.study);
     },

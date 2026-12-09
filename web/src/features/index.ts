@@ -8,5 +8,6 @@ export { ConceptPicker, type ConceptPickerProps } from "./concepts/ConceptPicker
 export { ConceptTree, type ConceptTreeProps } from "./concepts/ConceptTree";
 export { AnswerText, type AnswerTextProps } from "./items/AnswerText";
 export { answerBlocks, isFigure, type AnswerBlock } from "./items/answerLayout";
+export { itemLabel } from "./items/itemLabel";
 export { ItemView, NO_ANSWER, type ItemViewProps } from "./items/ItemView";
 export { pageImageUrl, RENDER_SCALE, SourcePage, type SourcePageProps } from "./items/SourcePage";

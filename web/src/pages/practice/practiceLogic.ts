@@ -37,6 +37,17 @@ export function categoryLabel(category: string): string {
   return CATEGORY_LABELS[category] ?? category;
 }
 
+/** One short word for the margin column (64 px), which breaks longer words mid-word. */
+const MARGIN_LABELS: Record<PracticeMode, string> = {
+  unattempted: "New",
+  weak: "Weak",
+  any: "Any",
+};
+
+export function modeMarginLabel(mode: PracticeMode): string {
+  return MARGIN_LABELS[mode];
+}
+
 export function modeLabel(mode: PracticeMode): string {
   return MODES.find((m) => m.value === mode)?.label ?? mode;
 }

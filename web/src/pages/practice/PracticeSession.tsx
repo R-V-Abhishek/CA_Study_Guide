@@ -16,7 +16,7 @@ import {
   choiceLetter,
   elapsedSeconds,
   GRADES,
-  modeLabel,
+  modeMarginLabel,
   parseMode,
   parseTarget,
   type Grade,
@@ -159,7 +159,7 @@ function Session({ target, mode }: { target: PracticeTarget; mode: PracticeMode 
   return (
     <Page
       title="Practice"
-      margin={<b>{modeLabel(mode)}</b>}
+      margin={<b>{modeMarginLabel(mode)}</b>}
       context="Answer, then check yourself against the source page beside each question."
       actions={<Link to="/practice">Choose something else</Link>}
     >

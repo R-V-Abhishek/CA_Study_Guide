@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Schemas } from "../../api/client";
 import { Badge, Button, SplitPane } from "../../ui";
 import { AnswerText } from "./AnswerText";
+import { itemLabel } from "./itemLabel";
 import { SourcePage } from "./SourcePage";
 
 export type ItemDetail = Schemas["ItemDetail"];
@@ -48,7 +49,7 @@ export function ItemView({
     <article className="item-text" aria-label={`${item.document.title}, question ${item.number}`}>
       <header>
         <h2>
-          Question {item.number}
+          {itemLabel(item.kind, item.number)}
           {item.marks !== null && <span> ({item.marks} marks)</span>}
         </h2>
         {item.outdated && <Badge kind="outdated" />}

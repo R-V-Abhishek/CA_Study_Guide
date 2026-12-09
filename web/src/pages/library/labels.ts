@@ -14,13 +14,6 @@ export function categoryLabel(category: string): string {
 
 export const PAPERS = [1, 2, 3, 4, 5, 6];
 
-export const KIND_LABELS = {
-  question: "Question",
-  mcq: "MCQ",
-  illustration: "Illustration",
-  case_scenario: "Case scenario",
-} as const;
-
 export const LINK_LABELS = {
   corrigendum: "Corrigendum",
   statutory_update: "Statutory update",
