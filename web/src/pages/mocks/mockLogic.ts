@@ -1,0 +1,79 @@
+import type { Schemas } from "../../api/client";
+
+export type MockQuestion = Schemas["MockQuestion"];
+export type ChoiceGroup = Schemas["ChoiceGroupOut"];
+
+/** Whole seconds left until the deadline (never negative); null for an untimed mock. */
+export function secondsLeft(deadline: string | null, nowMs: number): number | null {
+  if (deadline === null) return null;
+  return Math.max(0, Math.ceil((new Date(deadline).getTime() - nowMs) / 1000));
+}
+
+/** `1:02:03` over an hour, otherwise `12:03`. */
+export function formatCountdown(totalSeconds: number): string {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return hours > 0 ? `${hours}:${two(minutes)}:${two(seconds)}` : `${minutes}:${two(seconds)}`;
+}
+
+/** Minutes typed into the start dialog: null for empty (the server's limit), NaN if invalid. */
+export function minutesToSeconds(text: string): number | null {
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  const minutes = Number(trimmed);
+  if (!Number.isFinite(minutes) || minutes <= 0) return Number.NaN;
+  return Math.max(1, Math.round(minutes * 60));
+}
+
+export type QuestionRow = {
+  question: MockQuestion;
+  level: number;
+  /** A parent with parts is not answerable: its parts are. */
+  answerable: boolean;
+  /** `Q2` for a top-level question, `(a)` for a part. */
+  label: string;
+  /** The path the API uses in choice groups: `2` or `2/(a)`. */
+  path: string;
+};
+
+/** The questions in paper order with their nesting (parents come before their parts). */
+export function questionRows(questions: readonly MockQuestion[]): QuestionRow[] {
+  const byId = new Map(questions.map((q) => [q.item_id, q]));
+  const parents = new Set(
+    questions.flatMap((q) => (q.parent_item_id === null ? [] : [q.parent_item_id])),
+  );
+  return questions.map((question) => {
+    const parent = question.parent_item_id === null ? undefined : byId.get(question.parent_item_id);
+    let level = 0;
+    for (
+      let up = parent;
+      up;
+      up = up.parent_item_id === null ? undefined : byId.get(up.parent_item_id)
+    ) {
+      level += 1;
+    }
+    return {
+      question,
+      level,
+      answerable: !parents.has(question.item_id),
+      label: parent ? question.number : `Q${question.number}`,
+      path: parent ? `${parent.number}/${question.number}` : question.number,
+    };
+  });
+}
+
+function pathLabel(path: string): string {
+  const [top, ...rest] = path.split("/");
+  return [`Q${top}`, ...rest].join(" ");
+}
+
+/** "Answer any 1 of Q2, Q3" */
+export function choiceNote(group: ChoiceGroup): string {
+  return `Answer any ${group.pick} of ${group.numbers.map(pathLabel).join(", ")}`;
+}
+
+export function groupsFor(path: string, groups: readonly ChoiceGroup[]): ChoiceGroup[] {
+  return groups.filter((g) => g.numbers.includes(path));
+}

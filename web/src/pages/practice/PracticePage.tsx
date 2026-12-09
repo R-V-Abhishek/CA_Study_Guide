@@ -1,10 +1,15 @@
-import { EmptyState, Page } from "../../ui";
+import { Route, Routes } from "react-router";
+import NotFoundPage from "../not-found/NotFoundPage";
+import PracticeHome from "./PracticeHome";
+import PracticeSession from "./PracticeSession";
 
-/** Stub until F1 replaces it. */
+/** `/practice/*`: the chooser, and a session on a concept or a document. */
 export default function PracticePage() {
   return (
-    <Page title="Practice">
-      <EmptyState title="Not built yet">Practice questions arrive in stage F1.</EmptyState>
-    </Page>
+    <Routes>
+      <Route index element={<PracticeHome />} />
+      <Route path="session" element={<PracticeSession />} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   );
 }
