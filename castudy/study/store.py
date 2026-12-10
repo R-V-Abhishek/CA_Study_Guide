@@ -11,7 +11,15 @@ from sqlalchemy.orm import Session
 
 from castudy.concepts.models import EDITION
 from castudy.db.models import Concept, Note, PlanEntry, StudyLog
-from castudy.study.planner import Missed, Unit, derive_capacity, make_units, roll_over, weight_of
+from castudy.study.planner import (
+    Missed,
+    Unit,
+    derive_capacity,
+    make_units,
+    pass_weight,
+    roll_over,
+    weight_of,
+)
 from castudy.study.rules import Done
 from castudy.study.tree import Node, StudyTree
 
@@ -36,9 +44,10 @@ class Context:
     tree: StudyTree  # live concepts only
     rows: dict[int, Row]  # every concept of the edition, vanished ones included
 
-    def weight(self, concept_id: int) -> int:
+    def weight(self, concept_id: int, pass_no: int) -> int:
+        """Planned pages for one pass of a concept (`planner.pass_weight`)."""
         node = self.tree.nodes.get(concept_id)
-        return weight_of(node.pages if node else 0)
+        return pass_weight(weight_of(node.pages if node else 0), pass_no)
 
 
 def load_context(db: Session) -> Context:
@@ -128,14 +137,14 @@ def roll_over_missed(
     units = unit_inputs(ctx, settings_papers)
     capacity = derive_capacity(daily_pages, hours_per_week, len(weekdays), minutes_per_topic, units)
     used: defaultdict[date, int] = defaultdict(int)
-    for day, concept_id in db.execute(
-        select(PlanEntry.day, PlanEntry.concept_id).where(
+    for day, concept_id, pass_no in db.execute(
+        select(PlanEntry.day, PlanEntry.concept_id, PlanEntry.pass_no).where(
             PlanEntry.account_id == account_id, PlanEntry.day >= today, ~logged
         )
     ):
-        used[day] += ctx.weight(concept_id)
+        used[day] += ctx.weight(concept_id, pass_no)
     moved = roll_over(
-        [Missed(e.id, e.day, ctx.weight(e.concept_id)) for e in stale],
+        [Missed(e.id, e.day, ctx.weight(e.concept_id, e.pass_no)) for e in stale],
         used,
         today,
         capacity,

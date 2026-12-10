@@ -102,7 +102,7 @@ def _entry_out(
             origin=entry.origin,  # type: ignore[arg-type]
             rolled_over=entry.day != entry.planned_day,
             done=(entry.concept_id, entry.pass_no) in done_keys,
-            pages=ctx.weight(entry.concept_id),
+            pages=ctx.weight(entry.concept_id, entry.pass_no),
         )
     return PlanEntryOut(
         id=None,
@@ -243,7 +243,7 @@ def calendar(start: From, end: To, db: Db, account: CurrentAccount, today: Today
                 learnt=[_mark_out(ctx, m) for m in marks],
                 planned_pages=sum(e.pages for e in planned[day]),
                 learnt_pages=sum(
-                    ctx.weight(m.concept_id)
+                    ctx.weight(m.concept_id, m.pass_no)
                     for m in marks
                     if ctx.tree.is_leaf(m.concept_id) or m.concept_id not in ctx.tree.nodes
                 ),
@@ -302,7 +302,10 @@ def draft_plan(body: PlanDraftIn, db: Db, account: CurrentAccount, today: Today)
         else:
             held.append(
                 planner.Held(
-                    entry.concept_id, entry.pass_no, entry.day, ctx.weight(entry.concept_id)
+                    entry.concept_id,
+                    entry.pass_no,
+                    entry.day,
+                    ctx.weight(entry.concept_id, entry.pass_no),
                 )
             )
     result = planner.draft(

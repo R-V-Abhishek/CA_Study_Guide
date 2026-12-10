@@ -485,7 +485,7 @@ class PlanEntryOut(Schema):
     origin: Literal["auto", "manual"]
     rolled_over: bool  # day <> planned_day
     done: bool  # the pass is logged for this concept
-    pages: int
+    pages: int  # planned pages: a revision pass counts a share of a first read
 
 
 class PlanEntryPatch(Schema):
