@@ -89,7 +89,7 @@
   6. Start a short mock, answer one question, finish it.
 
   The integrator then checks the rows written, read-only.
-- **The real draft doesn't fit** (940 unplaced at 50 h a week). F12-4 (a) stands: decide on planner changes with the real report, for example fewer passes for low-weightage topics, a group-wise plan, or fewer papers.
+- **The real draft doesn't fit** (940 unplaced at 50 h a week). F12-4 (a) stands: decide on planner changes with the real report, for example fewer passes for low-weightage topics, a group-wise plan, or fewer papers. **Resolved 2026-12-10:** see "Follow-up: cheaper revisions".
 - **Small follow-ups (not blocking):**
   - a `page` filter on `/api/items` (the source page currently fetches up to 60 item details to find the items on a page)
   - Settings field anchors for the draft report's links
@@ -98,6 +98,14 @@
   - an untimed mock option (the server always sets a limit)
 - **Housekeeping:** the lane worktrees and branches were deleted on 2026-12-09 with the owner's OK.
 - **Unchanged carry-ins:** `authlib.jose` → `joserfc`; the v1 themed-chapter mapping.
+
+## Follow-up: cheaper revisions (2026-12-10, owner decision on F12-4)
+- **Why:** every revision pass was planned as a full re-read. On the real tree (1,317 topics, 9,728 pages, 144 study days to 3 May 2027), all 4 passes needed about 210 h a week. With the old planner, a single group needed 90 h (P4–P6) or 115 h (P1–P3), and at 50 h only small sets fit (P2 + P3 + P6 at most).
+- **Options measured** (read-only sweeps, 5 h steps): revisions at 50/25/25% of a first read fit all 6 papers at 120 h; 33/20/10% and 25/10/10% at 105 h. Group II alone fits at 50 h with 25/10/10%, Group I at 65 h.
+- **Chosen:** all 6 papers, pass 2/3/4 at **25% / 10% / 10%** of a first read (at least 1 page): `planner.REVISION_SHARE` and `pass_weight`. Every capacity count uses it: the draft, held entries, rollover and calendar pages (`Context.weight(concept, pass)`). `PlanEntryOut.pages` is now the planned pages for that pass. No schema change; the OpenAPI snapshot is unchanged.
+- **Applied to the owner's account** on the owner's instruction, in-process with the API's own `draft_plan` (no credentials): the smallest whole hours that fit is **101 h a week** (100 leaves 67 unplaced). Settings now say 101 h; the plan has **5,268 auto entries**, 10 Dec 2026 to 2 May 2027, 160 pages a day, 0 unplaced, 0 overload weeks. It fits with no slack, so missed days roll forward.
+- **Checks:** ruff, format, strict mypy clean; pytest 499 (a new test for revision shares; the overload test's manual entry went from 20 to 40 pages, since cheaper revisions no longer fill that week); Playwright 164 passed.
+- **Exit 12 now:** the draft preview and apply are done (by the integrator, as above). Marking a topic, practising a question and the short mock remain for the owner, as does the look review (a separate Claude in Chrome review).
 
 ## Lessons
 - **Frozen props plus a layout test in L0 again gave conflict-free merges:** three lanes and zero merge conflicts. The cross-lane problems were seed gaps and a shared label, both found at integration.

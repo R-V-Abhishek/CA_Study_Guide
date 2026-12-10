@@ -8,6 +8,7 @@ from castudy.study.planner import (
     derive_capacity,
     draft,
     make_units,
+    pass_weight,
     roll_over,
     study_days,
 )
@@ -62,6 +63,20 @@ def test_draft_orders_by_weightage_per_page_and_schedules_revisions() -> None:
     assert max(used.values()) <= 6 or any(e.weight > 6 for e in result.entries)
 
 
+def test_revision_passes_cost_a_share_of_a_first_read() -> None:
+    assert [pass_weight(10, p) for p in (1, 2, 3, 4)] == [10, 2, 1, 1]
+    assert [pass_weight(40, p) for p in (1, 2, 3, 4)] == [40, 10, 4, 4]
+    assert pass_weight(1, 4) == 1  # never zero
+    result = draft(_units(), {}, [], START, EXAM, 6, ALL_DAYS, INTERVALS)
+    weights = {u.concept_id: u.weight for u in _units()}
+    for e in result.entries:
+        assert e.weight == pass_weight(weights[e.concept_id], e.pass_no)
+    used: defaultdict[date, int] = defaultdict(int)
+    for e in result.entries:
+        used[e.day] += e.weight
+    assert max(used.values()) <= 6
+
+
 def test_draft_skips_done_passes_and_keeps_held_entries() -> None:
     done: Done = {1: {4: date(2026, 12, 1)}}
     held = [Held(5, 1, date(2026, 12, 20), 3)]
@@ -82,7 +97,7 @@ def test_draft_reports_unplaced_and_overload_instead_of_cramming() -> None:
         placed[e.day] += e.weight
     assert all(pages <= 6 for pages in placed.values())
     # a manual entry on a thin week overloads it
-    held = [Held(99, 1, date(2026, 12, 8), 20)]
+    held = [Held(99, 1, date(2026, 12, 8), 40)]  # 40 + the 15-page first reads > 6 * 7
     result = draft(_units(), {}, held, START, EXAM, 6, ALL_DAYS, INTERVALS)
     assert result.overload and result.overload[0][0] == START
     assert result.overload[0][1] > result.overload[0][2]

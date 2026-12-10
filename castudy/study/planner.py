@@ -1,7 +1,9 @@
 """The auto-drafted plan and rollover, as pure functions.
 
 Unit of planning: a leaf concept (a topic, or a chapter/unit without children), weighing
-`max(pages, 1)` pages. Passes 1-4 of every leaf are planned.
+`max(pages, 1)` pages. Passes 1-4 of every leaf are planned. A revision pass costs a share of a
+first read (`REVISION_SHARE`, owner decision 2026-12-10): `pass_weight`. Every capacity count (the
+draft, held entries, rollover, the calendar) uses it.
 
 Order: pass 1 goes chapter by chapter, highest `weightage share / chapter pages` first (ties:
 paper, printed order); leaves keep printed order inside a chapter.
@@ -33,6 +35,7 @@ from castudy.study.tree import StudyTree
 
 PASSES = (1, 2, 3, 4)
 SEARCH_DAYS = 400
+REVISION_SHARE = {1: 1.0, 2: 0.25, 3: 0.1, 4: 0.1}  # pass -> share of a first read
 
 
 @dataclass(frozen=True)
@@ -76,6 +79,11 @@ class Draft:
 
 def weight_of(pages: int) -> int:
     return max(pages, 1)
+
+
+def pass_weight(weight: int, pass_no: int) -> int:
+    """Planned pages for one pass of a unit weighing `weight` (at least 1)."""
+    return max(1, round(weight * REVISION_SHARE[pass_no]))
 
 
 def make_units(
@@ -185,7 +193,7 @@ def draft(
         deferred = []
         while pending and pending[0][0] <= day and used[day] < capacity:
             item = heapq.heappop(pending)
-            weight = weights[item[3]]
+            weight = pass_weight(weights[item[3]], item[1])
             if _fits(used[day], weight, capacity):
                 place(item[3], item[1], day, weight)
             else:
