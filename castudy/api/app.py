@@ -8,7 +8,7 @@ from sqlalchemy import Engine, create_engine
 from castudy.api import attention, auth, library, notes, practice, problems, session, study, web
 from castudy.settings import Settings, get_settings
 
-API_VERSION = "1.2.0"  # bump with every contract change; the snapshot test enforces it
+API_VERSION = "1.3.0"  # bump with every contract change; the snapshot test enforces it
 ROUTERS = (
     auth.router,
     session.router,

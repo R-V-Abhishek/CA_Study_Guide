@@ -187,6 +187,7 @@ def test_imported_mocks_are_listed_but_cannot_be_opened(
         mock_id = mock.id
     listed = client.get(f"{API}/mocks").json()["items"]
     assert [(m["id"], m["document"], m["score"]) for m in listed] == [(mock_id, None, "42.00")]
+    assert listed[0]["imported"] is None  # no v1 composition
     for response in (
         client.get(f"{API}/mocks/{mock_id}"),
         client.post(f"{API}/mocks/{mock_id}/finish"),
@@ -287,3 +288,32 @@ def test_persist_saves_the_blueprint_columns(engine: Engine, seed: Seed) -> None
         saved = session.get_one(Document, seed.documents["rtp-p1"])
         assert saved.max_marks == Decimal(100)
         assert saved.choices == [{"numbers": ["Q2", "Q3", "Q4"], "pick": 2}]
+
+
+def test_imported_mocks_carry_their_v1_label_and_paper(
+    client: TestClient, seed: Seed, engine: Engine
+) -> None:
+    account_id = client.get(f"{API}/me").json()["account_id"]
+    v1 = {"label": "MTP Series 1 (Sep 2026)", "attempt": None, "notes": ""}
+    with Session(engine) as session:
+        session.add_all(
+            [
+                MockSession(
+                    account_id=account_id, document_id=None, composition={"v1": {**v1, "paper": p}}
+                )
+                for p in ("P4", 17)  # a paper code, and v1's raw id when it had no code
+            ]
+        )
+        session.commit()
+    listed = client.get(f"{API}/mocks").json()["items"]
+    assert [m["imported"] for m in listed] == [
+        {"label": "MTP Series 1 (Sep 2026)", "paper": None},
+        {"label": "MTP Series 1 (Sep 2026)", "paper": 4},
+    ]
+    started = _mock(client, seed)
+    assert (
+        next(m for m in client.get(f"{API}/mocks").json()["items"] if m["id"] == started["id"])[
+            "imported"
+        ]
+        is None
+    )

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
+  displayTitle,
+  formatMonth,
   formatDateTime,
   formatDay,
   formatNumber,
@@ -34,5 +36,24 @@ describe("format", () => {
 
   test("rupees never wrap", () => {
     expect(formatRupees(1000)).toBe("₹ 1,000");
+  });
+
+  test("attempt months read as words", () => {
+    expect(formatMonth("2026-05")).toBe("May 2026");
+    expect(() => formatMonth("May 2026")).toThrow(RangeError);
+  });
+
+  test("ALL CAPS titles read in sentence case, keeping acronyms", () => {
+    expect(displayTitle("IND AS ON LEASES IN THE FINANCIAL STATEMENTS")).toBe(
+      "Ind AS on leases in the financial statements",
+    );
+    expect(displayTitle("AUDIT OF NON-BANKING COMPANIES (NBFCS) & BANKS")).toBe(
+      "Audit of non-banking companies (NBFCs) & banks",
+    );
+    expect(displayTitle("OTHER INDIAN STANDARDS UNDER FTP")).toBe(
+      "Other Indian standards under FTP",
+    );
+    expect(displayTitle("TDS")).toBe("TDS"); // too short to be a printed heading
+    expect(displayTitle("Revenue under Ind AS 115")).toBe("Revenue under Ind AS 115");
   });
 });

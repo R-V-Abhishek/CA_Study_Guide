@@ -15,6 +15,7 @@ from castudy.api.problems import ApiError, not_found
 from castudy.api.schemas import (
     AttemptIn,
     AttemptOut,
+    ImportedMock,
     ItemKind,
     Mock,
     MockAnswerIn,
@@ -192,10 +193,27 @@ def list_mocks(
                 finished_at=m.finished_at,
                 max_marks=m.max_marks,
                 score=m.score,
+                imported=_imported(m),
             )
             for m in found
         ],
         next_cursor=encode_cursor([found[-1].id]) if more else None,
+    )
+
+
+def _imported(mock: MockSession) -> ImportedMock | None:
+    """The v1 label and paper of an imported mock (C4); None for mocks started here.
+
+    The v1 importer writes `{"v1": {"label", "paper", "attempt", "notes"}}`, where `paper` is a
+    paper code such as "P4", or v1's raw id when it had no code.
+    """
+    if mock.document_id is not None or "v1" not in mock.composition:
+        return None
+    v1 = mock.composition["v1"]
+    code = str(v1["paper"])
+    return ImportedMock(
+        label=v1["label"],
+        paper=int(code[1:]) if code.startswith("P") and code[1:].isdigit() else None,
     )
 
 

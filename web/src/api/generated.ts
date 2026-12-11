@@ -1017,6 +1017,16 @@ export interface components {
       /** Resolved */
       resolved: boolean;
     };
+    /**
+     * ImportedMock
+     * @description How v1 named an imported mock (API 1.3.0).
+     */
+    ImportedMock: {
+      /** Label */
+      label: string;
+      /** Paper */
+      paper: number | null;
+    };
     /** IngestStatus */
     IngestStatus: {
       /** Attention */
@@ -1322,6 +1332,7 @@ export interface components {
       finished_at: string | null;
       /** Id */
       id: number;
+      imported: components["schemas"]["ImportedMock"] | null;
       /** Max Marks */
       max_marks: string | null;
       /** Score */
@@ -1476,6 +1487,7 @@ export interface components {
     };
     /** PlanEntryOut */
     PlanEntryOut: {
+      chapter: components["schemas"]["ConceptRef"] | null;
       concept: components["schemas"]["ConceptRef"];
       /**
        * Day

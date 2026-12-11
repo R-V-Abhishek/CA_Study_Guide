@@ -9,7 +9,7 @@ filter (websearch, English stemming) when there are none.
 import re
 from dataclasses import dataclass
 
-from sqlalchemy import Text, cast, desc, func, literal, literal_column, select
+from sqlalchemy import Text, cast, desc, func, literal, literal_column, or_, select
 from sqlalchemy.dialects.postgresql import ARRAY, array
 from sqlalchemy.orm import Session
 
@@ -126,10 +126,10 @@ def search_items(db: Session, parsed: Parsed, paper: int | None, limit: int) -> 
 
 def search_concepts(db: Session, parsed: Parsed, paper: int | None, limit: int) -> list[ConceptRef]:
     terms = [w for w in parsed.words if len(w) >= 3]
+    if not terms and parsed.keys:
+        return _concepts_by_key(db, parsed.keys, paper, limit)
     if not terms:
-        terms = [] if parsed.keys else [parsed.query.strip()]
-    if not terms:
-        return []
+        terms = [parsed.query.strip()]
     stmt = select(Concept)
     for term in terms:
         stmt = stmt.where(Concept.title.ilike(f"%{term}%"))
@@ -137,3 +137,20 @@ def search_concepts(db: Session, parsed: Parsed, paper: int | None, limit: int) 
         stmt = stmt.where(Concept.paper == paper)
     stmt = stmt.order_by(Concept.depth, Concept.paper, Concept.path).limit(limit)
     return [concept_ref(c) for c in db.scalars(stmt)]
+
+
+def _concepts_by_key(
+    db: Session, keys: list[str], paper: int | None, limit: int
+) -> list[ConceptRef]:
+    """Concepts whose title cites one of `keys` ("Ind AS 115"), read by the same key parser.
+
+    Titles are narrowed in SQL by each key's number ("115"), then parsed with the title's paper.
+    """
+    numbers = {key.split(":", 1)[1] for key in keys}
+    stmt = select(Concept).where(or_(*(Concept.title.ilike(f"%{n}%") for n in numbers)))
+    if paper:
+        stmt = stmt.where(Concept.paper == paper)
+    stmt = stmt.order_by(Concept.depth, Concept.paper, Concept.path)
+    wanted = set(keys)
+    hits = [c for c in db.scalars(stmt) if citation_keys(c.title, paper=c.paper) & wanted]
+    return [concept_ref(c) for c in hits[:limit]]
