@@ -69,13 +69,11 @@ test("a rule on the whole list is shown above the form", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("revision intervals must be positive");
 });
 
-test("the planner capacity finding is stated", async ({ page }) => {
+test("the capacity advice points at the draft, in plain words", async ({ page }) => {
   await page.goto("/settings");
-  await expect(
-    page.getByText(
-      "At v1's 20 hours a week the planner leaves 1,160 concepts unplaced (measured in B4). Raise the hours or daily pages until nothing is left over.",
-    ),
-  ).toBeVisible();
+  await expect(page.getByText("If a draft leaves topics without a day")).toBeVisible();
+  await expect(page.getByRole("link", { name: "draft" })).toHaveAttribute("href", "/plan/draft");
+  await expect(page.locator("main")).not.toContainText(/measured in B4|v1's 20 hours/);
 });
 
 test("the theme is chosen here and kept in this browser", async ({ page }) => {

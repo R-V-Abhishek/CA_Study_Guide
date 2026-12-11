@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ApiProblem, api, queryClient, unwrap } from "../../api/client";
+import { ApiProblem, api, meQuery, queryClient, unwrap } from "../../api/client";
 import { keys } from "../../api/keys";
+import { draftHref } from "../../lib/links";
 import { applyTheme, readTheme, type ThemeChoice } from "../../lib/theme";
 import {
   Button,
@@ -13,6 +14,7 @@ import {
   SelectField,
   Skeleton,
   TextField,
+  TextLink,
   useToast,
 } from "../../ui";
 import {
@@ -136,9 +138,9 @@ function SettingsEditor({ saved }: { saved: SettingsOut }) {
             error={fieldError.weekdays}
             onChange={(values) => set("weekdays", values)}
           />
-          <p>
-            At v1&apos;s 20 hours a week the planner leaves 1,160 concepts unplaced (measured in
-            B4). Raise the hours or daily pages until nothing is left over.
+          <p className="max-w-prose text-secondary">
+            If a draft leaves topics without a day, raise the hours a week or the daily pages, then
+            preview the <TextLink to={draftHref()}>draft</TextLink> again.
           </p>
           <TextField
             label="Hours a week"
@@ -203,8 +205,9 @@ export default function SettingsPage() {
     queryKey: keys.settings(),
     queryFn: () => unwrap(api.GET("/api/settings")),
   });
+  const me = useQuery(meQuery);
   return (
-    <Page title="Settings" context="Planner and practice settings, and the theme.">
+    <Page title="Settings" context="Planner and practice settings, the theme and your account.">
       {settings.isPending && <Skeleton label="Loading settings" variant="rows" />}
       {settings.isError && (
         <ProblemMessage error={settings.error} onRetry={() => void settings.refetch()} />
@@ -213,6 +216,11 @@ export default function SettingsPage() {
       <Panel title="Appearance">
         <ThemeControl />
       </Panel>
+      {me.isSuccess && (
+        <Panel title="Account">
+          <p>Signed in as {me.data.email ?? me.data.display_name}.</p>
+        </Panel>
+      )}
     </Page>
   );
 }

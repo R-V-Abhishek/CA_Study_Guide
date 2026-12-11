@@ -1,6 +1,6 @@
 /** The app shell: providers, router, rail, session handling (lane B). */
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {
   createBrowserRouter,
   Navigate,
@@ -79,6 +79,60 @@ function SignOutButton() {
   );
 }
 
+/**
+ * The rail. Below 900 px it collapses to a bar with the site name and a Menu button that
+ * shows the same links as a disclosure (F12 polish P4); it closes on navigation and on Escape.
+ */
+function Rail() {
+  const location = useLocation();
+  // Open only on the page where it was opened: any navigation closes it, with no effect.
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === location.pathname;
+  const toggle = useRef<HTMLButtonElement>(null);
+  // Escape closes it wherever focus is (WebKit doesn't focus a clicked button).
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpenAt(null);
+      toggle.current?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+  return (
+    <nav className="rail" aria-label="Main" data-open={open}>
+      <div className="rail-bar">
+        <span className="rail-brand">{SITE}</span>
+        <button
+          ref={toggle}
+          type="button"
+          className="rail-menu"
+          aria-expanded={open}
+          aria-controls="rail-links"
+          onClick={() => setOpenAt(open ? null : location.pathname)}
+        >
+          {open ? "Close menu" : "Menu"}
+        </button>
+      </div>
+      <div className="rail-links" id="rail-links">
+        {RAIL.map((entry) => (
+          <NavLink key={entry.path} to={entry.path} end={entry.path === "/"}>
+            <Icon name={entry.icon} /> {entry.label}
+          </NavLink>
+        ))}
+        <span className="rail-spacer"></span>
+        {RAIL_FOOTER.map((entry) => (
+          <NavLink key={entry.path} to={entry.path}>
+            <Icon name={entry.icon} /> {entry.label}
+          </NavLink>
+        ))}
+        <SignOutButton />
+      </div>
+    </nav>
+  );
+}
+
 function Shell() {
   const me = useQuery(meQuery);
   const location = useLocation();
@@ -94,22 +148,7 @@ function Shell() {
         Skip to content
       </a>
       <div className="app">
-        <nav className="rail" aria-label="Main">
-          <span className="rail-brand">{SITE}</span>
-          {RAIL.map((entry) => (
-            <NavLink key={entry.path} to={entry.path} end={entry.path === "/"}>
-              <Icon name={entry.icon} /> {entry.label}
-            </NavLink>
-          ))}
-          <span className="rail-spacer"></span>
-          {RAIL_FOOTER.map((entry) => (
-            <NavLink key={entry.path} to={entry.path}>
-              <Icon name={entry.icon} /> {entry.label}
-            </NavLink>
-          ))}
-          <p className="rail-user">Signed in as {me.data.display_name}</p>
-          <SignOutButton />
-        </nav>
+        <Rail />
         <main className="main" id="main" tabIndex={-1}>
           <ErrorBoundary resetKey={location.pathname}>
             <Suspense fallback={<Skeleton label="Loading page" />}>

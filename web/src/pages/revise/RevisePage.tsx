@@ -4,9 +4,9 @@ import { EmptyState, Page } from "../../ui";
 export default function RevisePage() {
   return (
     <Page title="Revise">
-      <EmptyState title="Not built yet">
-        Revision sheets come after cutover (stage R1), starting with AFM. Each sheet will be
-        labelled as drafted and cite its source pages.
+      <EmptyState title="Revision sheets are coming">
+        Short revision sheets arrive after the move to this version, starting with Advanced
+        Financial Management. Each sheet is marked as drafted and links to the pages it comes from.
       </EmptyState>
     </Page>
   );
