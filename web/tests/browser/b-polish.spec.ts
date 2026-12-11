@@ -112,7 +112,7 @@ test.describe("as a throwaway account", () => {
     const concepts = page.getByRole("region", { name: "Concepts" });
     await expect(concepts.getByRole("link").first()).toBeVisible();
     expect(await concepts.getByRole("link").count()).toBeGreaterThan(0);
-    await expect(page.getByText(/Matched citations: .*Ind AS 116/)).toBeVisible();
+    await expect(page.getByText(/Found by citation: .*Ind AS 116/)).toBeVisible();
     const text = await page.locator("main").innerText();
     expect(text).not.toContain("INDAS:");
     expect(await page.locator(".key-chip").count()).toBe(0);

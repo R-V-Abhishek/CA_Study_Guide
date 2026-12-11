@@ -151,7 +151,9 @@ test("search finds the 194J item by its key", async ({ page }) => {
   await page.getByLabel("Search the library").fill("194J");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/library\/search\?q=194J/);
-  await expect(page.getByText(/Matched citations: .*Section 194J/)).toBeVisible();
+  await expect(
+    page.getByText(/Found by citation: Section 194J, Income-tax Act 1961$/),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: /194J|Question|MCQ/ }).first()).toBeVisible();
 });
 

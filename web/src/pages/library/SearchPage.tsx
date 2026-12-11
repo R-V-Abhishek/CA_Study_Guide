@@ -7,7 +7,7 @@ import { conceptHref } from "../../lib/links";
 import { EmptyState, Page, Panel, ProblemMessage, Skeleton } from "../../ui";
 import { ItemRow } from "./ItemRows";
 import { SearchForm } from "./SearchForm";
-import { apiQuery, printedKey } from "./searchQuery";
+import { apiQuery, matchedCitations } from "./searchQuery";
 
 export function SearchPage() {
   const q = (useSearchParams()[0].get("q") ?? "").trim();
@@ -31,9 +31,9 @@ export function SearchPage() {
       )}
       {result.data && (
         <>
-          {result.data.keys.length > 0 && (
+          {matchedCitations(result.data).length > 0 && (
             <p className="page-context">
-              Matched citations: {result.data.keys.map(printedKey).join(", ")}
+              Found by citation: {matchedCitations(result.data).join("; ")}
             </p>
           )}
           <Panel title="Concepts" aside={`${result.data.concepts.length} found`}>
