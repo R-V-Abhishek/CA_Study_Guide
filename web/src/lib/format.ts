@@ -118,3 +118,8 @@ export function displayTitle(title: string): string {
   const text = out.join("");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** A UTC timestamp from the API as the owner's local date only: `6 Dec 2026`. */
+export function formatDate(timestamp: string | Date): string {
+  return formatDateTime(timestamp).split(",")[0]!;
+}

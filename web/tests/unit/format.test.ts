@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   displayTitle,
+  formatDate,
   formatMonth,
   formatDateTime,
   formatDay,
@@ -36,6 +37,10 @@ describe("format", () => {
 
   test("rupees never wrap", () => {
     expect(formatRupees(1000)).toBe("₹ 1,000");
+  });
+
+  test("a timestamp's date alone, in Asia/Kolkata", () => {
+    expect(formatDate("2026-12-06T20:00:00Z")).toBe("7 Dec 2026");
   });
 
   test("attempt months read as words", () => {
