@@ -106,10 +106,13 @@ def _seed_polish_account(session: Session, seed: Seed) -> None:
     account = Account(auth_subject=POLISH_SUBJECT, display_name="Polish")
     session.add(account)
     session.flush()
+    taken = datetime.now(OWNER_TIMEZONE) - timedelta(days=72)
     session.add(
         MockSession(
             account_id=account.id,
             document_id=None,
+            started_at=taken,
+            finished_at=taken,  # the v1 importer sets both to the day it was taken
             max_marks=Decimal("100"),
             score=Decimal("65"),
             composition={

@@ -239,8 +239,10 @@ function History() {
   const list = useCursorList<MockSummary>(keys.mocks(), (cursor) =>
     unwrap(api.GET("/api/mocks", { params: { query: { cursor: cursor ?? null, limit: 50 } } })),
   );
-  const open = list.items.filter((m) => m.finished_at === null);
-  const finished = list.items.filter((m) => m.finished_at !== null);
+  // An imported v1 mock is a finished score, never something to resume.
+  const isOpen = (m: (typeof list.items)[number]) => m.finished_at === null && m.imported === null;
+  const open = list.items.filter(isOpen);
+  const finished = list.items.filter((m) => !isOpen(m));
   return (
     <Panel title="Your mocks">
       {list.error !== null && list.error !== undefined ? (
@@ -257,7 +259,7 @@ function History() {
               <MarginRow key={mock.id} note={formatDate(mock.started_at)}>
                 <div className="flex flex-wrap items-baseline gap-x-3">
                   <span>{title}</span>
-                  {mock.finished_at === null ? (
+                  {isOpen(mock) ? (
                     <>
                       <span className="text-secondary">(still open)</span>
                       <Link to={mockHref(mock.id)} aria-label={`Resume ${title}`}>

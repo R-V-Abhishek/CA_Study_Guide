@@ -186,6 +186,8 @@ test.describe("as the polish account (read only)", () => {
     await page.goto("/mocks");
     const history = page.getByRole("region", { name: "Your mocks" });
     await expect(history.getByText("MTP Series 1 (Sep 2026), Paper 4")).toBeVisible();
+    await expect(history.getByText("65 / 100 marks", { exact: false })).toBeVisible();
+    await expect(history.getByRole("link", { name: /Resume/ })).toHaveCount(0); // a v1 score
     expect(await history.innerText()).not.toContain("00:00");
     expect(await history.innerText()).not.toContain("Imported from v1");
     const start = page.getByRole("table", { name: "Papers you can start as a mock" });
