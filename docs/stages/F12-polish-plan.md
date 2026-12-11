@@ -1,6 +1,6 @@
 # F1/F2 polish — Today grouping and the look review fixes: detailed plan
 
-Status: **draft 2026-12-11, waiting for the owner's approval** (decisions P1–P4 below).
+Status: **draft 2026-12-11; the owner chose the recommended option for P1–P4 on 2026-12-11** (P1 a, P2 a, P3 a, P4 a). Waiting for approval to build.
 
 Inputs:
 - [F1-F2 retro](F1-F2-retro.md): F1 and F2 built; the owner's look review (exit 14) still pending; small follow-ups listed under "Open items"
@@ -101,7 +101,7 @@ A and B share no files, and both code only against C1–C7. The integrator merge
 | U8 | Phone navigation | A top bar plus a menu sheet is one more pattern to keep accessible | The rail becomes a sheet with the same links, focus trap and Escape. Axe checks it at 375 px. | A plain wrapped rail, tightened to two rows | **yes**, P4 |
 | U9 | Today grouping on a light day | One topic under one heading looks heavy | Groups with a single entry render without the chapter subheading | — | no |
 
-## Owner decisions
+## Owner decisions (taken 2026-12-11: every recommended option)
 - **P1 Chapter title case:** (a) display in title case with an acronym list, stored text unchanged *(recommended)*; (b) leave as printed.
 - **P2 Rail name:** (a) drop it from the rail and show the email in Settings *(recommended)*; (b) keep the profile name; (c) an editable display name (API change, more work).
 - **P3 API 1.3.0:** (a) the additive `PlanEntryOut.chapter` and `MockSummary.imported` *(recommended)*; (b) no contract change, client-side fallbacks for both.
