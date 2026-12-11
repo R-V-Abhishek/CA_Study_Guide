@@ -15,6 +15,7 @@ import {
   Skeleton,
   TextField,
 } from "../../ui";
+import { attemptLabel } from "../practice/practiceLogic";
 import { categoryLabel, PAPERS } from "./labels";
 
 export function DocumentsPage() {
@@ -97,7 +98,12 @@ export function DocumentsPage() {
         {list.items.map((doc) => (
           <MarginRow
             key={doc.id}
-            note={[doc.paper ? `Paper ${doc.paper}` : null, doc.attempt].filter(Boolean).join(", ")}
+            note={[
+              doc.paper ? `Paper ${doc.paper}` : null,
+              doc.attempt ? attemptLabel(doc.attempt) : null,
+            ]
+              .filter(Boolean)
+              .join(", ")}
           >
             <Link to={documentHref(doc.id)}>{doc.title}</Link>{" "}
             <span className="item-row-concept">

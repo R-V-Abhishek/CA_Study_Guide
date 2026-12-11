@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { api, unwrap, type Schemas } from "../../api/client";
 import { keys } from "../../api/keys";
 import { useCursorList } from "../../api/useCursorList";
+import { displayTitle } from "../../lib/format";
 import { itemHref } from "../../lib/links";
 import { Badge, Button, EmptyState, MarginRow, ProblemMessage, Skeleton } from "../../ui";
 import { itemLabel } from "../../features";
@@ -9,15 +10,7 @@ import { itemLabel } from "../../features";
 export type RowItem = Schemas["ItemSummary"];
 
 /** One item as a ledger row: marks in the margin, number and excerpt in the content column. */
-export function ItemRow({
-  item,
-  showDocument = false,
-  matchedKeys = [],
-}: {
-  item: RowItem;
-  showDocument?: boolean;
-  matchedKeys?: readonly string[];
-}) {
+export function ItemRow({ item, showDocument = false }: { item: RowItem; showDocument?: boolean }) {
   return (
     <MarginRow note={item.marks !== null ? `${item.marks} marks` : undefined}>
       <div className="item-row">
@@ -27,17 +20,7 @@ export function ItemRow({
         </Link>
         {item.outdated && <Badge kind="outdated" />}
         {item.primary_concept && (
-          <span className="item-row-concept">{item.primary_concept.title}</span>
-        )}
-        {matchedKeys.length > 0 && (
-          <span className="item-row-keys">
-            <span className="sr-only">Matched keys: </span>
-            {matchedKeys.map((key) => (
-              <span key={key} className="key-chip">
-                {key}
-              </span>
-            ))}
-          </span>
+          <span className="item-row-concept">{displayTitle(item.primary_concept.title)}</span>
         )}
         <p className="item-row-excerpt">{item.excerpt}</p>
       </div>

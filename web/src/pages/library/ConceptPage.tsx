@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { api, unwrap } from "../../api/client";
 import { keys } from "../../api/keys";
+import { displayTitle } from "../../lib/format";
 import { conceptHref, practiceHref } from "../../lib/links";
 import {
   EmptyState,
@@ -43,7 +44,7 @@ export function ConceptPage() {
   const first = c.progress.find((p) => p.pass_no === 1);
   return (
     <Page
-      title={c.title}
+      title={displayTitle(c.title)}
       margin={c.path}
       context={
         <nav aria-label="Breadcrumb">
@@ -51,7 +52,7 @@ export function ConceptPage() {
           {c.ancestors.map((a) => (
             <span key={a.id}>
               {" / "}
-              <Link to={conceptHref(a.id)}>{a.title}</Link>
+              <Link to={conceptHref(a.id)}>{displayTitle(a.title)}</Link>
             </span>
           ))}
         </nav>
@@ -79,7 +80,7 @@ export function ConceptPage() {
         <Panel title="Inside this topic">
           {c.children.map((child) => (
             <MarginRow key={child.id} note={child.path}>
-              <Link to={conceptHref(child.id)}>{child.title}</Link>{" "}
+              <Link to={conceptHref(child.id)}>{displayTitle(child.title)}</Link>{" "}
               <span className="item-row-concept">{child.items} items</span>
             </MarginRow>
           ))}

@@ -1,1 +1,101 @@
 /* F12 polish lane B: Library, Practice, Mocks, Attention (owner: lane B). */
+
+/* ---------- Library search form: the button sits on the input's line, not the hint's ---------- */
+.search-form {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) auto;
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: center;
+  justify-content: start;
+}
+.search-form .field {
+  display: contents;
+}
+.search-form .field label {
+  grid-column: 1;
+  grid-row: 1;
+}
+.search-form .field input {
+  grid-column: 1;
+  grid-row: 2;
+}
+.search-form .field .field-hint {
+  grid-column: 1;
+  grid-row: 3;
+}
+.search-form > button {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+/* ---------- Search results: ruled rows, no repeated chips ---------- */
+.search-form + .page-context {
+  margin-bottom: 20px;
+}
+.panel > .margin-row:has(> .margin-content > .item-row),
+.panel > .search-hit {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.panel > .search-hit .margin-cell {
+  padding-top: 2px;
+}
+
+/* ---------- Tables in Practice and Mocks fill the content column ---------- */
+.panel > .table-wrap {
+  margin-top: 4px;
+}
+
+/* ---------- Reader: the source page stays in view while the answer scrolls ---------- */
+.reader .split {
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  align-items: start;
+}
+.reader[data-larger="true"] .split {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.reader .split-end {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+}
+.reader-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 14px;
+}
+.reader-tools .page-nav {
+  margin: 0;
+}
+.answer-heading {
+  margin: 20px 0 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font-size: 17px;
+}
+@media (max-width: 900px) {
+  .reader .split,
+  .reader[data-larger="true"] .split {
+    grid-template-columns: 1fr;
+  }
+  .reader .split-end {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* ---------- Attention: each problem as its own sentence ---------- */
+.problem-list {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+}
+.problem-list li {
+  margin: 2px 0;
+}

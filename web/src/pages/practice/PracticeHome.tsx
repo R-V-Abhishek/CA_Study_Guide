@@ -5,7 +5,7 @@ import { api, unwrap, type Schemas } from "../../api/client";
 import { keys } from "../../api/keys";
 import { useCursorList } from "../../api/useCursorList";
 import { ConceptTree } from "../../features";
-import { formatDateTime } from "../../lib/format";
+import { displayTitle, formatDateTime, formatNumber } from "../../lib/format";
 import { practiceHref, type PracticeMode } from "../../lib/links";
 import {
   Button,
@@ -16,8 +16,17 @@ import {
   ProblemMessage,
   SelectField,
   Skeleton,
+  Table,
+  TextLink,
 } from "../../ui";
-import { categoryLabel, MODES, modeLabel, parseMode } from "./practiceLogic";
+import {
+  attemptLabel,
+  hiddenLine,
+  MODES,
+  modeLabel,
+  parseMode,
+  splitPractisable,
+} from "./practiceLogic";
 
 type DocumentSummary = Schemas["DocumentSummary"];
 type WeakArea = Schemas["WeakArea"];
@@ -43,6 +52,7 @@ function Documents({ paper, mode }: { paper: number; mode: PracticeMode }) {
         }),
       ),
   );
+  const { shown, hidden } = splitPractisable(list.items);
   return (
     <Panel title="By document" aside={`Paper ${paper}`}>
       <div className="grid max-w-md gap-4">
@@ -62,22 +72,32 @@ function Documents({ paper, mode }: { paper: number; mode: PracticeMode }) {
         <EmptyState title="No documents">Nothing matches this paper and kind.</EmptyState>
       ) : (
         <>
-          {list.items.map((doc) => (
-            <MarginRow key={doc.id} note={doc.attempt ?? undefined}>
-              <div className="flex flex-wrap items-baseline gap-x-3">
-                <span>{doc.title}</span>
-                <span className="text-secondary">
-                  ({categoryLabel(doc.category)}, {doc.items} items)
-                </span>
-                <Link
-                  to={practiceHref({ document: doc.id }, mode)}
-                  aria-label={`Practise ${doc.title}`}
-                >
-                  Practise
-                </Link>
-              </div>
-            </MarginRow>
-          ))}
+          {hidden.length > 0 && <p className="text-secondary">{hiddenLine(hidden)}</p>}
+          <Table
+            caption="Documents to practise"
+            captionHidden
+            columns={[
+              { key: "document", header: "Document" },
+              { key: "attempt", header: "Attempt" },
+              { key: "items", header: "Items", align: "end" },
+              { key: "action", header: "Practise" },
+            ]}
+            rows={shown.map((doc) => ({
+              key: doc.id,
+              cells: {
+                document: doc.title,
+                attempt: doc.attempt ? attemptLabel(doc.attempt) : "",
+                items: formatNumber(doc.items),
+                action: (
+                  <TextLink to={practiceHref({ document: doc.id }, mode)} quiet>
+                    <span aria-hidden="true">Practise</span>
+                    <span className="sr-only">Practise {doc.title}</span>
+                  </TextLink>
+                ),
+              },
+            }))}
+            empty="Every matching document has no extracted questions."
+          />
           {list.hasMore && (
             <div>
               <Button onClick={list.loadMore} busy={list.isFetchingMore}>
@@ -110,7 +130,7 @@ function WeakAreas() {
         weak.data.entries.map((area: WeakArea) => (
           <MarginRow key={area.concept.id} note={`Paper ${area.concept.paper}`}>
             <div className="flex flex-wrap items-baseline gap-x-3">
-              <span>{area.concept.title}</span>
+              <span>{displayTitle(area.concept.title)}</span>
               <span className="text-secondary">
                 {`(${area.got} got, ${area.partly} partly, ${area.missed} missed of ${area.attempts}; last ${formatDateTime(area.last_attempted)})`}
               </span>
@@ -174,12 +194,9 @@ function Chooser() {
           paper={current.paper}
           label={`Paper ${current.paper} chapters`}
           rowActions={(node) => (
-            <Link
-              to={practiceHref({ concept: node.id }, mode)}
-              aria-label={`Practise ${node.title}`}
-            >
+            <TextLink to={practiceHref({ concept: node.id }, mode)} quiet>
               Practise
-            </Link>
+            </TextLink>
           )}
         />
       </Panel>

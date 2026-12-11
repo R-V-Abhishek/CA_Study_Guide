@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { api, invalidate, unwrap, type Schemas } from "../../api/client";
 import { keys, STALE_AFTER } from "../../api/keys";
-import { ConceptPicker, ItemView, itemLabel } from "../../features";
+import { AnswerText, ConceptPicker, ItemView, itemLabel, NO_ANSWER } from "../../features";
 import { conceptHref, documentHref, itemHref, sourcePageHref } from "../../lib/links";
 import {
   Button,
@@ -114,6 +114,26 @@ function FlagPanel({ item }: { item: ItemDetail }) {
   );
 }
 
+/** The answer under its own subheading, so the question and the answer read as two things. */
+function AnswerSection({ item }: { item: ItemDetail }) {
+  return (
+    <>
+      <h3 className="answer-heading">Answer</h3>
+      {item.kind === "mcq" && item.mcq_key ? (
+        <p>Correct option: {item.mcq_key}</p>
+      ) : item.answer_text ? (
+        <AnswerText text={item.answer_text} label="Answer" />
+      ) : (
+        <p role="note">
+          {item.answer_pages
+            ? `The answer is on page ${item.answer_pages.start} of its source.`
+            : NO_ANSWER}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function ReaderPage() {
   const id = Number(useParams().id);
   const valid = Number.isInteger(id);
@@ -137,6 +157,8 @@ export function ReaderPage() {
   });
   // The page being looked at; reset when the item changes.
   const [shown, setShown] = useState<{ item: number; page: number } | null>(null);
+  // "Larger page": the source column takes 60% instead of about 45%.
+  const [larger, setLarger] = useState(false);
 
   if (!valid)
     return (
@@ -198,8 +220,19 @@ export function ReaderPage() {
           Next page
         </Button>
         <Link to={sourcePageHref(it.document.id, page)}>Open this page on its own</Link>
+        <Button size="sm" aria-pressed={larger} onClick={() => setLarger(!larger)}>
+          Larger page
+        </Button>
       </nav>
-      <ItemView item={it} showAnswer page={page} pageCount={pageCount} />
+      <div className="reader" data-larger={larger}>
+        <ItemView
+          item={it}
+          showAnswer={false}
+          actions={<AnswerSection item={it} />}
+          page={page}
+          pageCount={pageCount}
+        />
+      </div>
       {it.children.length > 0 && (
         <Panel title="Parts">
           {it.children.map((child) => (
