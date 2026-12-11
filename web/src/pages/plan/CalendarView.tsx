@@ -5,17 +5,39 @@ import { api, invalidate, meQuery, unwrap, type Schemas } from "../../api/client
 import { STALE_AFTER } from "../../api/keys";
 import { formatDay, formatNumber, formatWeekday } from "../../lib/format";
 import { dayHref } from "../../lib/links";
-import { Button, MarginRow, Panel, ProblemMessage, Skeleton, TextField, useToast } from "../../ui";
-import { isMonth, monthLabel, monthOf, monthRange, monthWeeks, shiftMonth } from "./dates";
+import {
+  Button,
+  MarginRow,
+  Panel,
+  ProblemMessage,
+  Skeleton,
+  TextField,
+  TextLink,
+  useToast,
+} from "../../ui";
+import {
+  isMonth,
+  monthLabel,
+  monthOf,
+  monthRange,
+  monthWeeks,
+  shiftMonth,
+  weekStart,
+} from "./dates";
 import { PlanFrame } from "./PlanFrame";
-import { EntryLine, TextLink, pagesText, useCalendar, type PlanEntry } from "./shared";
+import { buildSegments, foldLabel, visibleWeeks } from "./weeks";
+import { EntryLine, pagesText, useCalendar, type PlanEntry } from "./shared";
 
 type CalendarDay = Schemas["CalendarDay"];
 type View = "month" | "weeks";
 
+function topicCount(n: number): string {
+  return `${formatNumber(n)} ${n === 1 ? "topic" : "topics"}`;
+}
+
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-function useMoveEntry() {
+function useMoveEntry(onMoved?: (day: string) => void) {
   const toast = useToast();
   const [problem, setProblem] = useState<unknown>(null);
   const mutation = useMutation({
@@ -29,6 +51,7 @@ function useMoveEntry() {
     onSuccess: (moved) => {
       setProblem(null);
       toast.show({ message: `Moved ${moved.concept.title} to ${formatDay(moved.day)}` });
+      onMoved?.(moved.day);
       void invalidate(STALE_AFTER.study);
     },
     onError: setProblem,
@@ -59,23 +82,35 @@ function MonthGrid({ month, days, today }: { month: string; days: CalendarDay[];
               const entry = byDay.get(day);
               const planned = entry?.planned_pages ?? 0;
               const learnt = entry?.learnt_pages ?? 0;
-              const inMonth = monthOf(day) === month;
+              // Learnt pages only mean something once the day has come.
+              const counted = day <= today;
               return (
                 <td key={day} className="border border-rule p-0 align-top">
                   <Link
                     to={dayHref(day)}
                     aria-current={day === today ? "date" : undefined}
-                    className={`block min-h-14 p-1 no-underline ${day === today ? "bg-ledger-surface" : ""} ${inMonth ? "" : "text-secondary"}`}
+                    data-outside={monthOf(day) !== month}
+                    className="cal-cell"
                   >
                     <span className={day === today ? "font-semibold" : ""}>
                       {Number(day.slice(8))}
                     </span>{" "}
                     <span className="sr-only">
-                      {formatDay(day).split(" ").slice(1).join(" ")}: {pagesText(planned)} planned,{" "}
-                      {pagesText(learnt)} learnt{day === today ? ", today" : ""}.
+                      {formatDay(day).split(" ").slice(1).join(" ")}: {pagesText(planned)} planned
+                      {counted ? `, ${pagesText(learnt)} learnt` : ""}
+                      {day === today ? ", today" : ""}.
                     </span>
-                    <span className="block text-xs">
-                      {planned > 0 || learnt > 0 ? `${planned}/${learnt}` : ""}
+                    <span className="cal-figure" aria-hidden="true">
+                      {counted ? (
+                        planned > 0 || learnt > 0 ? (
+                          <>
+                            <span>{formatNumber(planned)}</span>
+                            <span>/{formatNumber(learnt)}</span>
+                          </>
+                        ) : null
+                      ) : planned > 0 ? (
+                        <span>{formatNumber(planned)}</span>
+                      ) : null}
                     </span>
                   </Link>
                 </td>
@@ -135,7 +170,16 @@ function WeekList({
   edit: boolean;
 }) {
   const byDay = new Map(days.map((day) => [day.day, day]));
-  const { move, problem, pending } = useMoveEntry();
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [showEarlier, setShowEarlier] = useState(false);
+  const setDayOpen = (day: string, value: boolean) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (value) next.add(day);
+      else next.delete(day);
+      return next;
+    });
+  const { move, problem, pending } = useMoveEntry((day) => setDayOpen(day, true));
   const [over, setOver] = useState<string | null>(null);
   const droppable = (day: string) => edit && day >= today;
   const onDrop = (event: DragEvent, day: string) => {
@@ -145,6 +189,21 @@ function WeekList({
     const entry = days.flatMap((d) => d.planned).find((e) => e.id === id);
     if (entry && entry.day !== day) move({ entry, day });
   };
+  const { weeks, hidden } = visibleWeeks(month, today, showEarlier);
+  const segments = buildSegments(weeks, today, (day) => {
+    const info = byDay.get(day);
+    return (
+      !info || (info.planned_pages === 0 && info.learnt_pages === 0 && info.planned.length === 0)
+    );
+  });
+  // The first row of each week carries the week's margin note.
+  const weekNoted = new Set<string>();
+  const firstOfWeek = segments.map((segment) => {
+    const week = weekStart(segment.kind === "day" ? segment.day : segment.from);
+    if (weekNoted.has(week)) return false;
+    weekNoted.add(week);
+    return true;
+  });
   return (
     <>
       {problem !== null && (
@@ -152,69 +211,109 @@ function WeekList({
           <ProblemMessage error={problem} />
         </MarginRow>
       )}
-      {monthWeeks(month).map((week) => (
-        <MarginRow key={week[0]} note={<b>Week of {formatDay(week[0]!, { year: false })}</b>}>
-          <ul className="m-0 list-none p-0">
-            {week.map((day) => {
-              const info = byDay.get(day);
-              const planned = info?.planned ?? [];
-              return (
-                <li
-                  key={day}
-                  onDragOver={(event) => {
-                    if (droppable(day)) {
-                      event.preventDefault();
-                      setOver(day);
-                    }
-                  }}
-                  onDragLeave={() => setOver((current) => (current === day ? null : current))}
-                  onDrop={(event) => droppable(day) && onDrop(event, day)}
-                  className={`border-b border-rule py-2 ${over === day ? "bg-ledger-surface" : ""}`}
-                >
-                  <h3 className="text-base">
-                    <TextLink to={dayHref(day)}>
-                      {formatWeekday(day)} {formatDay(day, { year: false })}
-                    </TextLink>
-                    {day === today && <span className="text-secondary"> today</span>}
-                    {info && (info.planned_pages > 0 || info.learnt_pages > 0) && (
-                      <span className="font-normal text-secondary">
-                        {" "}
-                        {pagesText(info.planned_pages)} planned, {pagesText(info.learnt_pages)}{" "}
-                        learnt
-                      </span>
-                    )}
-                  </h3>
-                  {planned.length > 0 && (
-                    <ul className="m-0 list-none p-0">
-                      {planned.map((entry) => (
-                        <li
-                          key={entry.id ?? `${entry.concept.id}-${entry.pass_no}`}
-                          draggable={edit && entry.id !== null}
-                          onDragStart={(event) => {
-                            event.dataTransfer.setData("text/plain", String(entry.id));
-                            event.dataTransfer.effectAllowed = "move";
-                          }}
-                          className={`py-1 ${edit && entry.id !== null ? "cursor-grab" : ""}`}
-                        >
-                          <EntryLine entry={entry} />
-                          {edit && entry.id !== null && (
-                            <MoveControl
-                              entry={entry}
-                              today={today}
-                              pending={pending}
-                              onMove={(e, d) => move({ entry: e, day: d })}
-                            />
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+      {hidden > 0 && (
+        <MarginRow>
+          <div className="py-1">
+            <Button size="sm" variant="quiet" onClick={() => setShowEarlier(true)}>
+              Show earlier weeks
+            </Button>
+          </div>
         </MarginRow>
-      ))}
+      )}
+      {segments.map((segment, index) => {
+        const first = segment.kind === "day" ? segment.day : segment.from;
+        const week = weekStart(first);
+        const note = firstOfWeek[index] ? (
+          <b>Week of {formatDay(week, { year: false })}</b>
+        ) : undefined;
+        if (segment.kind === "fold") {
+          return (
+            <MarginRow key={`fold-${segment.from}`} note={note}>
+              <p className="day-fold m-0 border-b border-rule py-2">
+                {foldLabel(segment.from, segment.to)}: nothing planned
+              </p>
+            </MarginRow>
+          );
+        }
+        const day = segment.day;
+        const info = byDay.get(day);
+        const planned = info?.planned ?? [];
+        const isOpen = open.has(day);
+        const counted = day <= today;
+        const label = `${formatWeekday(day)} ${formatDay(day, { year: false })}`;
+        const stats =
+          !info || (info.planned_pages === 0 && info.learnt_pages === 0)
+            ? "nothing planned"
+            : [
+                `${pagesText(info.planned_pages)} planned`,
+                counted ? `${pagesText(info.learnt_pages)} learnt` : null,
+                planned.length > 0 ? topicCount(planned.length) : null,
+              ]
+                .filter(Boolean)
+                .join(", ");
+        return (
+          <MarginRow key={day} note={note}>
+            <div
+              data-day={day}
+              onDragOver={(event) => {
+                if (droppable(day)) {
+                  event.preventDefault();
+                  setOver(day);
+                }
+              }}
+              onDragLeave={() => setOver((current) => (current === day ? null : current))}
+              onDrop={(event) => droppable(day) && onDrop(event, day)}
+              className={`border-b border-rule py-2 ${over === day ? "bg-ledger-surface" : ""}`}
+            >
+              <div className="day-line">
+                <h3>
+                  <TextLink quiet to={dayHref(day)}>
+                    {label}
+                  </TextLink>
+                  {day === today && <span className="font-normal text-secondary"> today</span>}
+                </h3>
+                <span className="day-stats">{stats}</span>
+                {planned.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="quiet"
+                    aria-expanded={isOpen}
+                    aria-label={`${isOpen ? "Hide" : "Show"} entries, ${label}`}
+                    onClick={() => setDayOpen(day, !isOpen)}
+                  >
+                    {isOpen ? "Hide entries" : "Show entries"}
+                  </Button>
+                )}
+              </div>
+              {isOpen && planned.length > 0 && (
+                <ul className="m-0 list-none p-0">
+                  {planned.map((entry) => (
+                    <li
+                      key={entry.id ?? `${entry.concept.id}-${entry.pass_no}`}
+                      draggable={edit && entry.id !== null}
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData("text/plain", String(entry.id));
+                        event.dataTransfer.effectAllowed = "move";
+                      }}
+                      className={`py-1 ${edit && entry.id !== null ? "cursor-grab" : ""}`}
+                    >
+                      <EntryLine entry={entry} />
+                      {edit && entry.id !== null && (
+                        <MoveControl
+                          entry={entry}
+                          today={today}
+                          pending={pending}
+                          onMove={(e, d) => move({ entry: e, day: d })}
+                        />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </MarginRow>
+        );
+      })}
     </>
   );
 }
@@ -230,9 +329,12 @@ export default function CalendarView() {
   const range = month ? monthRange(month) : { from: "", to: "" };
   const calendar = useCalendar(range.from, range.to);
   const link = (target: string, label: string) => (
-    <Link to={`?${new URLSearchParams({ month: target, ...(view === "weeks" ? { view } : {}) })}`}>
+    <TextLink
+      quiet
+      to={`?${new URLSearchParams({ month: target, ...(view === "weeks" ? { view } : {}) })}`}
+    >
       {label}
-    </Link>
+    </TextLink>
   );
   const setView = (next: View) => {
     const copy = new URLSearchParams(params);
@@ -306,6 +408,11 @@ export default function CalendarView() {
               </span>
             )}
           </div>
+          {view === "month" && (
+            <p className="text-secondary">
+              Each day shows pages planned, then pages learnt once the day has come.
+            </p>
+          )}
           {edit && (
             <p className="text-secondary">
               Drag a planned entry to another day, or use its “Move to…” field. A moved entry
@@ -322,7 +429,7 @@ export default function CalendarView() {
             <ProblemMessage error={calendar.error} onRetry={() => void calendar.refetch()} />
           </MarginRow>
         ) : view === "month" ? (
-          <MarginRow note={<>Each day shows pages planned / learnt</>}>
+          <MarginRow>
             <MonthGrid month={month} days={calendar.data.days} today={today} />
           </MarginRow>
         ) : (

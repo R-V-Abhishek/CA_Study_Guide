@@ -46,7 +46,15 @@ function dayItem(page: Page, day: string) {
       level: 3,
       name: new RegExp(`^${formatWeekday(day)} ${formatDay(day, { year: false })}`),
     })
-    .locator("xpath=ancestor::li[1]");
+    .locator("xpath=ancestor::*[@data-day][1]");
+}
+
+/** Days start collapsed: open one so its entries are in the page (a no-op when open). */
+async function openDay(page: Page, day: string) {
+  const label = `${formatWeekday(day)} ${formatDay(day, { year: false })}`;
+  const show = page.getByRole("button", { name: `Show entries, ${label}` });
+  if (await show.count()) await show.click();
+  await expect(page.getByRole("button", { name: `Hide entries, ${label}` })).toBeVisible();
 }
 
 test("entries move by drag and by keyboard, stay manual, and survive a redraft", async ({
@@ -75,11 +83,12 @@ test("entries move by drag and by keyboard, stay manual, and survive a redraft",
   const keyTo = pickDay(b!.day, [dragTo]);
 
   await page.goto(`/plan/calendar?month=${month}&view=weeks`);
-  await page.getByRole("button", { name: "Weeks" }).waitFor();
+  await page.getByRole("button", { name: "Weeks", exact: true }).waitFor();
   expect(await page.locator('li[draggable="true"]').count()).toBe(0); // not editing yet
   await page.getByRole("button", { name: "Edit plan" }).click();
 
-  // Drag.
+  // Drag: the source day is open, the target day stays collapsed and is still a drop target.
+  await openDay(page, a!.day);
   await entryItem(page, a!).dragTo(dayItem(page, dragTo).getByRole("heading", { level: 3 }));
   await expect(page.getByText(/Moved .* to /).first()).toBeVisible();
   await expect
@@ -87,6 +96,7 @@ test("entries move by drag and by keyboard, stay manual, and survive a redraft",
     .toBe(dragTo);
 
   // Keyboard: the "Move to…" field and Enter.
+  await openDay(page, b!.day);
   const item = entryItem(page, b!);
   await item.getByLabel("Move to…").fill(keyTo);
   await item.getByLabel("Move to…").press("Enter");
@@ -97,6 +107,8 @@ test("entries move by drag and by keyboard, stay manual, and survive a redraft",
   // Both persist after a reload and show as manual.
   await page.reload();
   await page.getByRole("button", { name: "Edit plan" }).click();
+  await openDay(page, dragTo);
+  await openDay(page, keyTo);
   for (const [moved, day] of [
     [a!, dragTo],
     [b!, keyTo],
