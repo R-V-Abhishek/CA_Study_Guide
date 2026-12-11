@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { api, invalidate, unwrap, type Schemas } from "../../api/client";
 import { keys, STALE_AFTER } from "../../api/keys";
 import { useCursorList } from "../../api/useCursorList";
-import { formatDateTime, formatNumber } from "../../lib/format";
+import { formatDate, formatNumber } from "../../lib/format";
 import { mockHref, practiceHref } from "../../lib/links";
 import {
   Button,
@@ -16,10 +16,12 @@ import {
   ProblemMessage,
   SelectField,
   Skeleton,
+  Table,
   TextField,
+  TextLink,
 } from "../../ui";
-import { categoryLabel, QUESTION_CATEGORIES } from "../practice/practiceLogic";
-import { minutesToSeconds } from "./mockLogic";
+import { attemptLabel, categoryLabel, QUESTION_CATEGORIES } from "../practice/practiceLogic";
+import { minutesToSeconds, mockTitle } from "./mockLogic";
 
 type DocumentSummary = Schemas["DocumentSummary"];
 type MockSummary = Schemas["MockSummary"];
@@ -130,23 +132,31 @@ function Mockable() {
         <EmptyState title="No papers can be run as a mock here" />
       ) : (
         <>
-          {list.items.map((doc) => (
-            <MarginRow key={doc.id} note={doc.attempt ?? undefined}>
-              <div className="flex flex-wrap items-baseline gap-x-3">
-                <span>{doc.title}</span>
-                <span className="text-secondary">
-                  {`(${categoryLabel(doc.category)}${doc.paper !== null ? `, Paper ${doc.paper}` : ""})`}
-                </span>
-                <Button
-                  size="sm"
-                  aria-label={`Start mock, ${doc.title}`}
-                  onClick={() => setStarting(doc)}
-                >
-                  Start mock
-                </Button>
-              </div>
-            </MarginRow>
-          ))}
+          <Table
+            caption="Papers you can start as a mock"
+            captionHidden
+            columns={[
+              { key: "paper", header: "Paper" },
+              { key: "attempt", header: "Attempt" },
+              { key: "start", header: "Start" },
+            ]}
+            rows={list.items.map((doc) => ({
+              key: doc.id,
+              cells: {
+                paper: doc.title,
+                attempt: doc.attempt ? attemptLabel(doc.attempt) : "",
+                start: (
+                  <Button
+                    size="sm"
+                    aria-label={`Start mock, ${doc.title}`}
+                    onClick={() => setStarting(doc)}
+                  >
+                    Start mock
+                  </Button>
+                ),
+              },
+            }))}
+          />
           {list.hasMore && (
             <div>
               <Button onClick={list.loadMore} busy={list.isFetchingMore}>
@@ -190,17 +200,30 @@ function Unmockable() {
       ) : papers.length === 0 ? (
         <EmptyState title="Every question paper can be a mock" />
       ) : (
-        papers.map((doc) => (
-          <MarginRow key={doc.id} note={doc.attempt ?? undefined}>
-            <div className="flex flex-wrap items-baseline gap-x-3">
-              <span>{doc.title}</span>{" "}
-              <span className="text-secondary">({categoryLabel(doc.category)})</span>
-              <Link to={practiceHref({ document: doc.id })} aria-label={`Practise ${doc.title}`}>
-                Practise
-              </Link>
-            </div>
-          </MarginRow>
-        ))
+        <Table
+          caption="Papers that cannot be a mock"
+          captionHidden
+          columns={[
+            { key: "paper", header: "Paper" },
+            { key: "kind", header: "Kind" },
+            { key: "attempt", header: "Attempt" },
+            { key: "practise", header: "Practise" },
+          ]}
+          rows={papers.map((doc) => ({
+            key: doc.id,
+            cells: {
+              paper: doc.title,
+              kind: categoryLabel(doc.category),
+              attempt: doc.attempt ? attemptLabel(doc.attempt) : "",
+              practise: (
+                <TextLink to={practiceHref({ document: doc.id })} quiet>
+                  <span aria-hidden="true">Practise</span>
+                  <span className="sr-only">Practise {doc.title}</span>
+                </TextLink>
+              ),
+            },
+          }))}
+        />
       )}
     </Panel>
   );
@@ -229,9 +252,9 @@ function History() {
       ) : (
         <>
           {[...open, ...finished].map((mock) => {
-            const title = mock.document?.title ?? "Imported from v1";
+            const title = mockTitle(mock);
             return (
-              <MarginRow key={mock.id} note={formatDateTime(mock.started_at)}>
+              <MarginRow key={mock.id} note={formatDate(mock.started_at)}>
                 <div className="flex flex-wrap items-baseline gap-x-3">
                   <span>{title}</span>
                   {mock.finished_at === null ? (

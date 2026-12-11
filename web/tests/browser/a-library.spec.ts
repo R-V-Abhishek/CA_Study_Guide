@@ -91,7 +91,7 @@ test("the reader shows the answer, the highlighted block, and moves between page
   const errors = watchErrors(page);
   const item = await findItem(page.request, "Inventories are measured");
   await page.goto(`/library/items/${item.id}`);
-  await expect(page.getByText("Answer: B")).toBeVisible();
+  await expect(page.getByText("Correct option: B")).toBeVisible();
   const image = page.getByRole("img", { name: /^Source page 1 of / });
   await expect(image).toBeVisible();
   await expect
@@ -149,9 +149,7 @@ test("search finds the 194J item by its key", async ({ page }) => {
   await page.getByLabel("Search the library").fill("194J");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/library\/search\?q=194J/);
-  const keys = page.locator(".item-row-keys .key-chip");
-  await expect(keys.first()).toBeVisible();
-  expect((await keys.allTextContents()).join(" ")).toContain("194J");
+  await expect(page.getByText(/Matched citations: .*Section 194J/)).toBeVisible();
   await expect(page.getByRole("link", { name: /194J|Question|MCQ/ }).first()).toBeVisible();
 });
 
