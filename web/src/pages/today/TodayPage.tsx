@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, invalidate, meQuery, unwrap, type Schemas } from "../../api/client";
 import { keys, STALE_AFTER } from "../../api/keys";
-import { formatDay, formatNumber } from "../../lib/format";
+import { displayTitle, formatDay, formatNumber } from "../../lib/format";
 import { conceptHref, dayHref, practiceHref } from "../../lib/links";
 import {
   Badge,
@@ -14,17 +14,18 @@ import {
   PASS_LABELS,
   ProblemMessage,
   Skeleton,
+  Table,
+  TextLink,
   useToast,
   type PassNo,
 } from "../../ui";
 import { addDays } from "../plan/dates";
+import { PlannedList } from "./PlannedList";
 import {
-  EntryLine,
   Loaded,
   MarkLine,
   RowShell,
   SETTINGS_PATH,
-  TextLink,
   useCalendar,
   useStudySettings,
   VIA_NOTE,
@@ -102,37 +103,28 @@ function PlannedToday({
         {({ days }) => {
           const planned = days[0]?.planned ?? [];
           if (planned.length > 0) {
-            return planned.map((entry) => (
-              <MarginRow
-                key={entry.id ?? `${entry.concept.id}-${entry.pass_no}`}
-                note={
+            return (
+              <PlannedList
+                entries={planned}
+                actions={(entry) => (
                   <>
-                    <b>{formatNumber(entry.pages)}</b>
-                    {entry.pages === 1 ? "page" : "pages"}
+                    <TextLink quiet to={practiceHref({ concept: entry.concept.id })}>
+                      Practise
+                    </TextLink>
+                    {!entry.done && (
+                      <MarkButton
+                        mutation={mutation}
+                        target={{
+                          concept: entry.concept.id,
+                          title: entry.concept.title,
+                          pass: entry.pass_no,
+                        }}
+                      />
+                    )}
                   </>
-                }
-              >
-                <RowShell
-                  actions={
-                    <>
-                      <TextLink to={practiceHref({ concept: entry.concept.id })}>Practise</TextLink>
-                      {!entry.done && (
-                        <MarkButton
-                          mutation={mutation}
-                          target={{
-                            concept: entry.concept.id,
-                            title: entry.concept.title,
-                            pass: entry.pass_no,
-                          }}
-                        />
-                      )}
-                    </>
-                  }
-                >
-                  <EntryLine entry={entry} />
-                </RowShell>
-              </MarginRow>
-            ));
+                )}
+              />
+            );
           }
           const next = days.find((day) => day.planned.length > 0);
           const noExam = settings.data !== undefined && settings.data.exam_date === null;
@@ -225,7 +217,9 @@ function RevisionsDue({
                   >
                     <span>
                       <Badge kind="pass" pass={entry.pass_no} />{" "}
-                      <TextLink to={conceptHref(entry.concept.id)}>{entry.concept.title}</TextLink>{" "}
+                      <TextLink to={conceptHref(entry.concept.id)}>
+                        {displayTitle(entry.concept.title)}
+                      </TextLink>{" "}
                       <span className="text-secondary">
                         {entry.concept.path}, due {formatDay(entry.due)}
                         {entry.compressed ? " (shortened before the exam)" : ""}
@@ -278,6 +272,8 @@ function LearntToday({ today }: { today: string }) {
 
 type Progress = Schemas["Progress"];
 
+const PASS_COLUMNS = [1, 2, 3, 4] as const;
+
 function ProgressLines({ progress, papers }: { progress: Progress; papers: number[] }) {
   const shown = progress.papers.filter((p) => papers.includes(p.paper));
   if (shown.length === 0) {
@@ -289,24 +285,41 @@ function ProgressLines({ progress, papers }: { progress: Progress; papers: numbe
       </MarginRow>
     );
   }
-  return shown.map((paper) => (
-    <MarginRow key={paper.paper} note={<b>Paper {paper.paper}</b>}>
-      <RowShell>
-        <span>
-          {paper.passes.map((pass, i) => (
-            <span key={pass.pass_no}>
-              {i > 0 && " · "}
-              {PASS_LABELS[pass.pass_no]} {pass.done}/{pass.total} topics
-            </span>
-          ))}
-          <span className="text-secondary">
-            {" "}
-            · {formatNumber(paper.pages_done)} of {formatNumber(paper.pages_total)} pages read
-          </span>
-        </span>
-      </RowShell>
+  return (
+    <MarginRow>
+      <Table
+        caption="Topics studied in each pass, and pages read, by paper"
+        columns={[
+          { key: "paper", header: "Paper" },
+          ...PASS_COLUMNS.map((pass) => ({
+            key: `pass${pass}` as const,
+            header: PASS_LABELS[pass],
+            align: "end" as const,
+          })),
+          { key: "pages", header: "Pages read", align: "end" as const },
+        ]}
+        rows={shown.map((paper) => ({
+          key: paper.paper,
+          cells: {
+            paper: `Paper ${paper.paper}`,
+            ...Object.fromEntries(
+              PASS_COLUMNS.map((no) => {
+                const pass = paper.passes.find((p) => p.pass_no === no);
+                return [
+                  `pass${no}`,
+                  pass ? `${formatNumber(pass.done)} of ${formatNumber(pass.total)} topics` : "",
+                ];
+              }),
+            ),
+            pages:
+              paper.pages_total === 0
+                ? "cited by section, no page count"
+                : `${formatNumber(paper.pages_done)} of ${formatNumber(paper.pages_total)} pages`,
+          } as Record<"paper" | "pass1" | "pass2" | "pass3" | "pass4" | "pages", string>,
+        }))}
+      />
     </MarginRow>
-  ));
+  );
 }
 
 function ProgressPanel() {

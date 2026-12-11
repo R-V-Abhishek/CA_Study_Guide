@@ -1,24 +1,14 @@
 /** Pieces shared by Today and the Plan pages (both F2, lane C). */
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 import { api, unwrap, type Schemas } from "../../api/client";
 import { keys } from "../../api/keys";
-import { formatDay } from "../../lib/format";
+import { displayTitle, formatDay, formatNumber } from "../../lib/format";
 import { conceptHref } from "../../lib/links";
-import { Badge, ProblemMessage, Skeleton } from "../../ui";
+import { Badge, ProblemMessage, Skeleton, TextLink } from "../../ui";
 
 export type PlanEntry = Schemas["PlanEntryOut"];
 export type LearntMark = Schemas["StudyMark"];
-
-/** A link inside running text: underlined, so it is not told apart by colour alone. */
-export function TextLink({ to, children }: { to: string; children: ReactNode }) {
-  return (
-    <Link to={to} className="underline">
-      {children}
-    </Link>
-  );
-}
 
 export const SETTINGS_PATH = "/settings";
 
@@ -42,7 +32,7 @@ export function EntryLine({ entry }: { entry: PlanEntry }) {
   return (
     <span>
       <Badge kind="pass" pass={entry.pass_no} />{" "}
-      <TextLink to={conceptHref(entry.concept.id)}>{entry.concept.title}</TextLink>{" "}
+      <TextLink to={conceptHref(entry.concept.id)}>{displayTitle(entry.concept.title)}</TextLink>{" "}
       <span className="text-secondary">{entry.concept.path}</span>
       {entry.rolled_over && (
         <span className="text-margin"> rolled over from {formatDay(entry.planned_day)}</span>
@@ -62,7 +52,7 @@ export function MarkLine({ mark }: { mark: LearntMark }) {
   return (
     <span>
       <Badge kind="pass" pass={mark.pass_no} />{" "}
-      <TextLink to={conceptHref(mark.concept.id)}>{mark.concept.title}</TextLink>{" "}
+      <TextLink to={conceptHref(mark.concept.id)}>{displayTitle(mark.concept.title)}</TextLink>{" "}
       <span className="text-secondary">{mark.concept.path}</span>{" "}
       {mark.via === "auto" ? <Badge kind="auto" /> : null}
     </span>
@@ -110,5 +100,5 @@ export function Loaded<T>({
 }
 
 export function pagesText(pages: number): string {
-  return pages === 1 ? "1 page" : `${pages} pages`;
+  return pages === 1 ? "1 page" : `${formatNumber(pages)} pages`;
 }

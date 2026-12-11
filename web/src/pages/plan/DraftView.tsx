@@ -13,18 +13,13 @@ import {
   Panel,
   ProblemMessage,
   Skeleton,
+  StatList,
+  TextLink,
   useToast,
 } from "../../ui";
 import { weekStart } from "./dates";
 import { PlanFrame } from "./PlanFrame";
-import {
-  EntryLine,
-  RowShell,
-  SETTINGS_PATH,
-  TextLink,
-  pagesText,
-  useStudySettings,
-} from "./shared";
+import { EntryLine, RowShell, SETTINGS_PATH, pagesText, useStudySettings } from "./shared";
 
 type Draft = Schemas["PlanDraft"];
 
@@ -49,12 +44,16 @@ function Capacity({
 }) {
   const fits = draft.overload.length === 0 && draft.unplaced.length === 0;
   return (
-    <Panel title="Does it fit?" margin={fits ? "fits" : <span className="text-margin">over</span>}>
-      {fits ? (
-        <MarginRow>
-          <p>Every topic and pass has a day before the exam, and no week is over capacity.</p>
-        </MarginRow>
-      ) : (
+    <Panel title="Does it fit?">
+      <MarginRow>
+        <p role="status">
+          <b>{fits ? "It fits." : "It does not fit."}</b>{" "}
+          {fits
+            ? "Every topic and pass has a day before the exam, and no week is over capacity."
+            : "Some topics have no day, or some weeks are over capacity. The details are below."}
+        </p>
+      </MarginRow>
+      {!fits && (
         <>
           {draft.unplaced.length > 0 && (
             <MarginRow
@@ -181,14 +180,16 @@ function DraftResult({
           </Button>
         }
       >
-        <MarginRow note={<b>{formatNumber(draft.study_days)}</b>}>
-          <p>study days before the exam</p>
-        </MarginRow>
-        <MarginRow note={<b>{formatNumber(draft.pages_per_day)}</b>}>
-          <p>pages a day of capacity</p>
-        </MarginRow>
-        <MarginRow note={<b>{formatNumber(draft.entries.length)}</b>}>
-          <p>entries covering {pagesText(draft.pages)}</p>
+        <MarginRow>
+          <StatList
+            label="Draft summary"
+            items={[
+              { value: formatNumber(draft.study_days), label: "study days before the exam" },
+              { value: formatNumber(draft.pages_per_day), label: "pages a day of capacity" },
+              { value: formatNumber(draft.entries.length), label: "entries" },
+              { value: formatNumber(draft.pages), label: "pages" },
+            ]}
+          />
         </MarginRow>
       </Panel>
       <Panel title="Entries by week">
