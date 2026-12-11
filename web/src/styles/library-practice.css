@@ -72,12 +72,6 @@
 .reader-tools .page-nav {
   margin: 0;
 }
-.answer-heading {
-  margin: 20px 0 6px;
-  padding-top: 12px;
-  border-top: 1px solid var(--rule);
-  font-size: 17px;
-}
 @media (max-width: 900px) {
   .reader .split,
   .reader[data-larger="true"] .split {

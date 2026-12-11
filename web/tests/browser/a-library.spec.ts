@@ -92,6 +92,8 @@ test("the reader shows the answer, the highlighted block, and moves between page
   const item = await findItem(page.request, "Inventories are measured");
   await page.goto(`/library/items/${item.id}`);
   await expect(page.getByText("Correct option: B")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Answer" })).toBeVisible();
+  await expect(page.locator(".option-key")).toHaveText("Lower of cost and NRV"); // B, highlighted
   const image = page.getByRole("img", { name: /^Source page 1 of / });
   await expect(image).toBeVisible();
   await expect

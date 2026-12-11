@@ -36,7 +36,7 @@ test("practise an MCQ and a descriptive item, and open the source page", async (
       seen.mcq = true;
       await options.getByRole("button", { name: /^A\./ }).click(); // the key of the seeded MCQ
       await expect(page.getByRole("status").filter({ hasText: "Correct." })).toBeVisible();
-      await expect(page.getByText("Answer: A")).toBeVisible();
+      await expect(page.getByText("Correct option: A")).toBeVisible();
     } else {
       seen.descriptive = true;
       await expect(page.getByRole("group", { name: "How did you do?" })).toHaveCount(0);
