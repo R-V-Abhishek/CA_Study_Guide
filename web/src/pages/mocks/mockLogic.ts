@@ -1,4 +1,5 @@
 import type { Schemas } from "../../api/client";
+import { isPrefixed } from "../../features/items/itemLabel";
 
 export type MockQuestion = Schemas["MockQuestion"];
 export type ChoiceGroup = Schemas["ChoiceGroupOut"];
@@ -66,15 +67,24 @@ export function questionRows(questions: readonly MockQuestion[]): QuestionRow[] 
       question,
       level,
       answerable: !parents.has(question.item_id),
-      label: parent ? question.number : `Q${question.number}`,
+      label: parent ? question.number : topLabel(question.number),
       path: parent ? `${parent.number}/${question.number}` : question.number,
     };
   });
 }
 
-function pathLabel(path: string): string {
-  const [top, ...rest] = path.split("/");
-  return [`Q${top}`, ...rest].join(" ");
+/**
+ * `Q2` for a plain number, but numbers that already start with a word ("MCQ 13", "TYK 27")
+ * are shown as printed, never "QMCQ 13". The same rule as `itemLabel`.
+ */
+export function topLabel(number: string): string {
+  return isPrefixed(number) ? number : `Q${number}`;
+}
+
+/** `Q2`, `Q2 (a)`, `MCQ 13`: a question's path as one label, in the list, notes and result. */
+export function pathLabel(path: string): string {
+  const [top = "", ...rest] = path.split("/");
+  return [topLabel(top), ...rest].join(" ");
 }
 
 /** "Answer any 1 of Q2, Q3" */

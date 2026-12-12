@@ -1,0 +1,13 @@
+[Unit]
+Description=CA Study Guide 2.0 backup (snapshot, verify, encrypt, prune)
+Requires=docker.service
+After=docker.service castudy2.service
+ConditionPathExists=/opt/castudy2/current/compose.yml
+
+[Service]
+Type=oneshot
+User=cafdeploy
+Group=cafdeploy
+SupplementaryGroups=docker
+ExecStart=/opt/castudy2/current/castudy2-host backup
+TimeoutStartSec=3600

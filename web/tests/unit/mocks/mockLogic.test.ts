@@ -4,6 +4,7 @@ import {
   formatCountdown,
   groupsFor,
   minutesToSeconds,
+  pathLabel,
   questionRows,
   secondsLeft,
   type MockQuestion,
@@ -68,5 +69,17 @@ describe("question rows and choice groups", () => {
     );
     expect(groupsFor("3", [group])).toEqual([group]);
     expect(groupsFor("1", [group])).toEqual([]);
+  });
+});
+
+describe("labels never double the Q", () => {
+  it("shows numbers that carry their own prefix as printed", () => {
+    const rows = questionRows([q(1, "MCQ 13", null), q(2, "Q4", null), q(3, "5", null)]);
+    expect(rows.map((r) => r.label)).toEqual(["MCQ 13", "Q4", "Q5"]);
+  });
+  it("labels a path the same way in the list, the notes and the result", () => {
+    expect(pathLabel("MCQ 13")).toBe("MCQ 13");
+    expect(pathLabel("2")).toBe("Q2");
+    expect(pathLabel("2/(a)")).toBe("Q2 (a)");
   });
 });

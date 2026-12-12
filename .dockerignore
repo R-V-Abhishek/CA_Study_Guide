@@ -1,0 +1,24 @@
+# Code only: no ICAI material, secrets, or local state in the image.
+.git
+.github
+.claude
+.venv
+.env
+.env.*
+data
+**/*.pdf
+**/__pycache__
+.mypy_cache
+.ruff_cache
+.pytest_cache
+node_modules
+web/node_modules
+web/dist
+web/dist-test
+web/playwright-report
+web/test-results
+release-output
+docs
+tests
+graphify-out
+.DS_Store

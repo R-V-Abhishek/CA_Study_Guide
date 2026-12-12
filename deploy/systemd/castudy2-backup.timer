@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily CA Study Guide 2.0 backup
+
+[Timer]
+# The host clock is IST (v1's 03:30 timer runs at about 03:35 IST); this runs 45 minutes after it.
+OnCalendar=*-*-* 04:15:00
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

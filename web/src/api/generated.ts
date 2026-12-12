@@ -554,6 +554,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/ready": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ready
+     * @description 200 once the database answers and its migration matches this code; 503 otherwise.
+     */
+    get: operations["ready_api_ready_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/revision-queue": {
     parameters: {
       query?: never;
@@ -1559,6 +1579,21 @@ export interface components {
       papers: components["schemas"]["PaperProgress"][];
       /** Vanished */
       vanished: components["schemas"]["VanishedProgress"][];
+    };
+    /**
+     * Ready
+     * @description `GET /api/ready` (D1): the service can answer, and its database matches this code.
+     */
+    Ready: {
+      /** Api Version */
+      api_version: string;
+      /** Migration */
+      migration: string;
+      /**
+       * Status
+       * @constant
+       */
+      status: "ready";
     };
     /** RevisionDue */
     RevisionDue: {
@@ -3263,6 +3298,53 @@ export interface operations {
       };
       /** @description Validation error */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  ready_api_ready_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Ready"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      503: {
         headers: {
           [name: string]: unknown;
         };

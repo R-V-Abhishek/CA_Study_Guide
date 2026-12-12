@@ -11,4 +11,14 @@ describe("itemLabel", () => {
     expect(itemLabel("illustration", "Illustration 2")).toBe("Illustration 2");
     expect(itemLabel("question", "TYK 27")).toBe("TYK 27");
   });
+  it("never doubles a prefix, whatever the spacing or case", () => {
+    expect(itemLabel("mcq", "MCQ 13")).toBe("MCQ 13");
+    expect(itemLabel("mcq", "MCQ13")).toBe("MCQ13");
+    expect(itemLabel("mcq", "Q13")).toBe("Q13");
+    expect(itemLabel("question", "Q2")).toBe("Q2");
+    expect(itemLabel("case_scenario", "1")).toBe("Case scenario 1");
+  });
+  it("still prefixes a lone part letter", () => {
+    expect(itemLabel("question", "a")).toBe("Question a");
+  });
 });

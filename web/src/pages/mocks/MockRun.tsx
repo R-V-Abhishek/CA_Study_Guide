@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ApiProblem, api, invalidate, queryClient, unwrap, type Schemas } from "../../api/client";
 import { keys, STALE_AFTER } from "../../api/keys";
 import { ItemView } from "../../features";
 import { formatDateTime, formatNumber } from "../../lib/format";
+import { itemHref } from "../../lib/links";
 import {
   Button,
   ConfirmDialog,
@@ -21,6 +22,7 @@ import {
   choiceNote,
   formatCountdown,
   groupsFor,
+  pathLabel,
   questionRows,
   secondsLeft,
   type QuestionRow,
@@ -41,8 +43,19 @@ function useNow(): number {
 
 const resultKey = (id: number) => [...keys.mock(id), "result"] as const;
 
-function marksText(value: string | null): string {
-  return value === null ? "no marks" : `${formatNumber(value)} marks`;
+/** The margin note: one short line that fits the margin column, with the full words for readers. */
+function marksNote(value: string | null) {
+  return value === null ? (
+    <>
+      <span aria-hidden="true">{"\u2014"}</span>
+      <span className="sr-only">no marks</span>
+    </>
+  ) : (
+    <>
+      {formatNumber(value)}
+      <span className="sr-only"> marks</span>
+    </>
+  );
 }
 
 function Question({
@@ -50,14 +63,18 @@ function Question({
   row,
   answer,
   locked,
+  focusOnLoad,
   onExpired,
 }: {
   mock: Mock;
   row: QuestionRow;
   answer: Attempt | undefined;
   locked: boolean;
+  /** The student picked this question from the list: move to it once it has loaded. */
+  focusOnLoad: boolean;
   onExpired: () => void;
 }) {
+  const top = useRef<HTMLDivElement>(null);
   const { item_id: itemId } = row.question;
   const item = useQuery({
     queryKey: keys.item(itemId),
@@ -97,6 +114,16 @@ function Question({
     },
   });
   const notes = groupsFor(row.path, mock.choices);
+  const loaded = item.isSuccess;
+  useEffect(() => {
+    if (!focusOnLoad || !loaded) return;
+    const heading = top.current?.querySelector("h2");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    heading.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+  }, [focusOnLoad, loaded]);
 
   if (item.isPending) return <Skeleton label="Loading the question" variant="block" />;
   if (item.isError)
@@ -158,14 +185,18 @@ function Question({
     </div>
   );
 
+  // No source page while the mock runs: it may be the Suggested Answers. The result shows it.
   return (
-    <ItemView
-      item={detail}
-      showAnswer={row.answerable && !isMcq && revealed}
-      {...(row.answerable && !isMcq && !locked ? { onShowAnswer: () => setRevealed(true) } : {})}
-      mcqOptions={row.answerable && isMcq ? mcqOptions : undefined}
-      actions={actions}
-    />
+    <div ref={top}>
+      <ItemView
+        item={detail}
+        sourcePage={false}
+        showAnswer={row.answerable && !isMcq && revealed}
+        {...(row.answerable && !isMcq && !locked ? { onShowAnswer: () => setRevealed(true) } : {})}
+        mcqOptions={row.answerable && isMcq ? mcqOptions : undefined}
+        actions={actions}
+      />
+    </div>
   );
 }
 
@@ -183,7 +214,7 @@ function ResultView({ mock }: { mock: Mock }) {
     <Page
       title={`Result: ${mock.document.title}`}
       margin={mock.finished_at ? formatDateTime(mock.finished_at) : undefined}
-      context="This mock is finished. Marks for written answers come from your own grades."
+      context="This mock is finished. Marks for written answers come from your own grades. Open a question to see it beside its source page."
       actions={<Link to="/mocks">Back to mocks</Link>}
     >
       <Panel title="Score">
@@ -213,7 +244,11 @@ function ResultView({ mock }: { mock: Mock }) {
             rows={result.data.results.map((r) => ({
               key: r.item_id,
               cells: {
-                question: rows.get(r.item_id)?.path.replace("/", " ") ?? r.number,
+                question: (
+                  <Link to={itemHref(r.item_id)}>
+                    {pathLabel(rows.get(r.item_id)?.path ?? r.number)}
+                  </Link>
+                ),
                 marks: r.marks === null ? "" : formatNumber(r.marks),
                 awarded: formatNumber(r.awarded),
                 counted: r.counted ? "Counted" : "Not counted",
@@ -233,6 +268,7 @@ function Active({ mock }: { mock: Mock }) {
   const [selectedId, setSelectedId] = useState<number | undefined>(
     () => (rows.find((r) => r.answerable) ?? rows[0])?.question.item_id,
   );
+  const [picked, setPicked] = useState(false);
   const [serverExpired, setServerExpired] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const left = secondsLeft(mock.deadline, now);
@@ -285,13 +321,16 @@ function Active({ mock }: { mock: Mock }) {
           {rows.map((row) => {
             const answered = answers.has(row.question.item_id);
             return (
-              <MarginRow key={row.question.item_id} note={marksText(row.question.marks)}>
+              <MarginRow key={row.question.item_id} note={marksNote(row.question.marks)}>
                 <div className={row.level === 0 ? "" : row.level === 1 ? "pl-6" : "pl-12"}>
                   <Button
                     size="sm"
                     variant={row.question.item_id === selectedId ? "primary" : "secondary"}
                     aria-current={row.question.item_id === selectedId ? "true" : undefined}
-                    onClick={() => setSelectedId(row.question.item_id)}
+                    onClick={() => {
+                      setPicked(true);
+                      setSelectedId(row.question.item_id);
+                    }}
                   >
                     {row.label}
                   </Button>{" "}
@@ -318,6 +357,7 @@ function Active({ mock }: { mock: Mock }) {
           row={selected}
           answer={answers.get(selected.question.item_id)}
           locked={expired}
+          focusOnLoad={picked}
           onExpired={() => setServerExpired(true)}
         />
       ) : (

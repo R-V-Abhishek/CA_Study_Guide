@@ -1,6 +1,6 @@
 # D1 Cutover: plan
 
-Status: **draft 2026-12-12; the owner decided O1–O3 and O6 on 2026-12-12** (O4 and O5 take the recommended option unless the owner objects). Waiting for approval to build. S1–S3 wait until caf-home is reachable again. S4–S6 ran on the laptop, read only (results below).
+Status: **draft 2026-12-12; the owner decided O1–O3 and O6 on 2026-12-12** (O4 and O5 take the recommended option unless the owner objects). **Approved by the owner 2026-12-12** ("work at it and get it done"). S1–S3 ran the same day (results below). S4–S6 ran on the laptop, read only (results below).
 
 ## Inputs
 - [2.0 plan](../2.0-plan.md), "Deploy" and "Known uncertainties":
@@ -102,7 +102,16 @@ Lanes A, B and D don't touch each other's files. C codes against A's bundle form
 | U9 | Other accounts in the dev DB would be copied to prod | Junk accounts in prod | S6 (done, read only, 2026-12-12): the dev DB holds **one account**, the owner's (Google, created 2026-12-06), with all 5,268 plan entries, 1 study log and 4 mocks (3 imported from v1, plus the exit 12 mock). Browser tests use disposable databases. | — | — |
 
 ## Spikes
-- **S1–S3 (need O1):** one read-only SSH session as `cafdeploy`: `uname -m`, `sudo -n true`, `tailscale serve status`, `ss -ltn`, `systemctl list-timers 'caf*'`, `df -h /srv` and `docker ps`. No writes. The output goes into this plan.
+- **S1–S3 (done 2026-12-12, read only, as `cafdeploy`):**
+  - **System:** `x86_64`, Ubuntu 26.04 LTS.
+  - **sudo:** `sudo -n true` asks for a password. `cafdeploy` is in the `sudo` and `docker` groups but has no passwordless sudo. Tailscale has no operator set, and user lingering is off.
+  - **Serve:** `https://caf-home.tailf901d2.ts.net (tailnet only)` sends `/` to `http://127.0.0.1:8788`.
+  - **Listening:** 22, 127.0.0.1:8788 (v1), 127.0.0.1:631, DNS, and tailscale0:443. **8800 and 8443 are free.**
+  - **Timers:** `caf-watch.timer` runs hourly, and `caf-backup.timer` daily at about 03:35 IST.
+  - **Disk:** 306 GB free on `/`. **Memory:** 14 GiB, 12 GiB available.
+  - **Docker:** `caf-web-1`, `caf-worker-1` and `caf-db-1` are up and healthy. Compose v5.6.0. `jq` and `age` are present; `uv` is not (not needed, since everything runs in the image).
+  - **Ownership:** `/srv` and `/opt` belong to root, while `/srv/caf` and `/opt/caf` belong to `cafdeploy`. `/etc/caf` (root:cafdeploy, 0750) holds `compose.env` and `backup-recipient.txt`.
+  - **Consequence:** **one owner `sudo` step, `castudy2-host prepare`.** It creates `/srv/castudy2` and `/opt/castudy2` (owned by `cafdeploy`) and `/etc/castudy2` (root:cafdeploy, 0750), installs the systemd units, and runs `tailscale serve` for staging. Activation and rollback also need `sudo` (Serve and units). Everything else runs as `cafdeploy` through Docker. Backups reuse `/etc/caf/backup-recipient.txt` when the owner copies it to `/etc/castudy2/`.
 - **S4 (done):** this laptop (Colima, aarch64) can't build amd64 images without adding QEMU. v1 built its production `linux/amd64` bundles in GitHub Actions (`release-bundle.yml` on `ubuntu-24.04`). Its local arm64 bundle was only a test.
 - **S5 (done):** a snapshot is about 780 MB before compression. Page renders are left out.
 - **S6 (done):** one account in the dev DB, the owner's. A dev-DB snapshot carries nothing else.
@@ -165,3 +174,9 @@ Lanes A, B and D don't touch each other's files. C codes against A's bundle form
 - Lanes A, B, C and D: about a day each, in parallel. A, B and D don't need caf-home. C's scripts can be written and dry-run tested before S1–S3, then adjusted.
 - Staging, import, recovery and activation: half a day with you present, because several steps are yours.
 - Branch: `d1-cutover`, merged into `v2`.
+
+## Cutover log (2026-12-12)
+- **Steps 1–8:** the owner did steps 1–6 and 8. The 0.1.1 bundle failed `load`: caf-home's Docker 29 uses the containerd image store, where the image ID is the OCI manifest digest, not the config digest CI records. Fixed in `bc1bc8b` (verify accepts the manifest digest only when `image.tar`'s index lists it with the recorded config; `load` records the ID the host reports). Bundle **0.1.2** (tag `castudy2-v0.1.2`, CI smoke test passed) loaded; `current` → `releases/0.1.2`.
+- **Step 9 (exit 4, caf-home half):** the snapshot `castudy2-snapshot-20261212T082041Z-c065101` (Postgres 160016) was restored into `postgres:16.16-bookworm`. Head `0005_study_api`, every count matches, and 3 auth sessions and 9 login transactions were cleared.
+- **Steps 10–12 (exits 5, 6):** v2 is healthy on `127.0.0.1:8800`, API 1.4.0. Serve: 443 `/` → 8788 (v1), 8443 → 8800 (v2). The owner signed in with Google at `:8443`. Logs show 200s for Today, Settings, calendar, library, attention, mocks and progress, a source page (`documents/60/pages/15`), practice and an attempt (201), and no 5xx. v1's three containers stayed up and unchanged.
+- **Steps 13–14 (exit 7):** v1 now has 2 active users. User 1 is the owner (same Google subject as the v2 account, counts unchanged since B4). User 2 is another Google account (created 2026-11-05, 3 progress rows) and isn't migrated (non-goal). Exported user 1 read-only inside `caf-web-1` as the backup role: progress 4, progress_events 79, notes 1, revision_events 6, mock_tests 3, study_sessions 0, nodes 7,061. Import: 0 new and all 93 rows already present (carried over in the snapshot), count check ok, verifier 0 mismatches.

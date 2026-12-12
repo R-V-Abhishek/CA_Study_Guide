@@ -26,6 +26,11 @@ export type ItemViewProps = {
   page?: number | undefined;
   /** The source document's page count, for prefetching and page navigation. */
   pageCount?: number | undefined;
+  /**
+   * Shows the source page beside the text (default). A running mock turns it off: the page
+   * may come from the Suggested Answers, and nothing of it is fetched.
+   */
+  sourcePage?: boolean;
 };
 
 /** "No answer extracted" (U2): 1,536 published questions have neither answer text nor pages. */
@@ -45,6 +50,7 @@ export function ItemView({
   actions,
   page,
   pageCount,
+  sourcePage = true,
 }: ItemViewProps) {
   const shownPage = page ?? item.pages.start;
   const answerSource = item.answer_pages;
@@ -94,6 +100,7 @@ export function ItemView({
       {actions}
     </article>
   );
+  if (!sourcePage) return text;
   return (
     <SplitPane
       startLabel="Extracted text"

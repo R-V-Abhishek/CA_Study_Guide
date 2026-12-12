@@ -20,6 +20,7 @@ PUBLIC = {
     ("POST", "/api/auth/dev-login"),
     ("GET", "/api/auth/login"),
     ("GET", "/api/auth/callback"),
+    ("GET", "/api/ready"),  # D1: the container health check; reveals versions only
 }
 
 

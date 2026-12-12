@@ -1,0 +1,21 @@
+[Unit]
+Description=CA Study Guide 2.0
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/castudy2/current/compose.yml
+ConditionPathExists=/etc/castudy2/compose.env
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=cafdeploy
+Group=cafdeploy
+SupplementaryGroups=docker
+ExecStart=/usr/bin/docker compose -p castudy2 --env-file /etc/castudy2/compose.env -f /opt/castudy2/current/compose.yml up -d --wait --wait-timeout 120 db app
+ExecStop=/usr/bin/docker compose -p castudy2 --env-file /etc/castudy2/compose.env -f /opt/castudy2/current/compose.yml stop
+TimeoutStartSec=180
+TimeoutStopSec=180
+
+[Install]
+WantedBy=multi-user.target
