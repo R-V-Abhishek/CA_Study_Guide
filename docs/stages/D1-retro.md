@@ -53,6 +53,5 @@ v2 serves `https://caf-home.tailf901d2.ts.net` since **2026-12-12 16:38 UTC (22:
 - Snapshots made in the image are named `…-nogit`: pass the release revision from the receipt.
 - Image headroom is 3 MB under the 600 MB limit. Look at the 409 MB layer (Python dependencies) before it grows.
 - Record before/after sizes of `/srv/caf` with sudo, if exit 10 is to be exact (`sudo du -s /srv/caf/*`). Nothing writes there while v1 is stopped.
-- Decide what to do with v1's second account (export it, or leave it in v1's archive).
-- Merge `d1-cutover` into `v2` (owner's word).
+- v1's second account stays in v1's archive and is not migrated (owner, 2026-12-12).
 - Next stage: **R1** revision sheets (AFM first).
