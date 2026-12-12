@@ -29,6 +29,7 @@ from castudy.extract.report import (
 )
 from castudy.extract.run import ensure_vocabulary, load_docrefs, run_extract
 from castudy.extract.units import build_units
+from castudy.ops import snapshot as snapshot_ops
 from castudy.settings import get_settings
 from castudy.store.blob_store import BlobStore
 
@@ -39,6 +40,62 @@ golden_app = typer.Typer(no_args_is_help=True, help="Golden-set regression check
 app.add_typer(golden_app, name="golden")
 labels_app = typer.Typer(no_args_is_help=True, help="Golden concept labels (B3)")
 app.add_typer(labels_app, name="golden-labels")
+snapshot_app = typer.Typer(no_args_is_help=True, help="Content and account snapshots (D1)")
+app.add_typer(snapshot_app, name="snapshot")
+
+
+@contextmanager
+def _snapshot_errors() -> Iterator[None]:
+    try:
+        yield
+    except snapshot_ops.SnapshotError as exc:
+        typer.echo(f"snapshot: {exc}", err=True)
+        raise typer.Exit(1) from exc
+
+
+@snapshot_app.command("create")
+def snapshot_create(
+    out: Annotated[Path, typer.Option(help="Parent directory for the snapshot.")],
+    database_url: Annotated[str | None, typer.Option(help="Default: settings.")] = None,
+    blob_root: Annotated[Path | None, typer.Option(help="Default: settings.")] = None,
+) -> None:
+    """Dump the castudy schema and the blob store into a new snapshot directory."""
+    settings = get_settings()
+    with _snapshot_errors():
+        path = snapshot_ops.create_snapshot(
+            database_url or settings.database_url, blob_root or settings.blob_root, out
+        )
+    typer.echo(str(path))
+
+
+@snapshot_app.command("verify")
+def snapshot_verify(
+    snapshot: Annotated[Path, typer.Argument(help="Snapshot directory.")],
+    restore_into: Annotated[
+        str | None, typer.Option(help="Restore into this empty database and compare counts.")
+    ] = None,
+) -> None:
+    """Check a snapshot's hashes and blobs, and optionally a trial restore."""
+    with _snapshot_errors():
+        manifest = snapshot_ops.verify_snapshot(snapshot, restore_into)
+    blobs = manifest["blobs"]
+    typer.echo(
+        f"OK {snapshot.name}: {len(manifest['tables'])} tables, {blobs['count']} blobs, "
+        f"head {manifest['alembic_head']}" + (", trial restore matched" if restore_into else "")
+    )
+
+
+@snapshot_app.command("restore")
+def snapshot_restore(
+    snapshot: Annotated[Path, typer.Argument(help="Snapshot directory.")],
+    database_url: Annotated[str, typer.Option(help="Target database.")],
+    blob_root: Annotated[Path, typer.Option(help="Target blob store.")],
+    yes: Annotated[bool, typer.Option(help="Replace a populated schema with no accounts.")] = False,
+) -> None:
+    """Restore a snapshot into an empty target (never overwrites accounts)."""
+    with _snapshot_errors():
+        manifest = snapshot_ops.restore_snapshot(snapshot, database_url, blob_root, yes=yes)
+    typer.echo(f"Restored {snapshot.name} at head {manifest['alembic_head']}; counts match")
 
 
 @app.command()
