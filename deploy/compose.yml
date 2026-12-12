@@ -1,0 +1,122 @@
+# CA Study Guide 2.0 production stack (project castudy2) for caf-home.
+# Run as: docker compose --env-file /etc/castudy2/compose.env -f compose.yml up -d
+# Shares nothing with v1 (project caf): own paths, networks, port and database.
+name: castudy2
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-runtime-env: &runtime-env
+  CASTUDY_ENV: production
+  CASTUDY_DATABASE_URL: postgresql+psycopg://castudy:${CASTUDY2_DB_PASSWORD:?Set the database password}@db:5432/castudy
+  CASTUDY_BLOB_ROOT: /srv/castudy2/data/blobs
+  CASTUDY_CACHE_ROOT: /srv/castudy2/data/cache
+  CASTUDY_INBOX_ROOT: /srv/castudy2/data/inbox
+  CASTUDY_PUBLIC_BASE_URL: ${CASTUDY2_PUBLIC_BASE_URL:?Set the private HTTPS URL}
+  CASTUDY_OIDC_ISSUER: ${CASTUDY2_OIDC_ISSUER:?Set the Auth0 issuer}
+  CASTUDY_OIDC_CLIENT_ID: ${CASTUDY2_OIDC_CLIENT_ID:?Set the Auth0 client ID}
+  CASTUDY_OIDC_CLIENT_SECRET: ${CASTUDY2_OIDC_CLIENT_SECRET:?Set the Auth0 client secret}
+  CASTUDY_OIDC_REDIRECT_URI: ${CASTUDY2_PUBLIC_BASE_URL}/api/auth/callback
+  CASTUDY_AUTH_ALLOWED_EMAILS: ${CASTUDY2_AUTH_ALLOWED_EMAILS:?Set the allowed sign-in emails}
+
+x-application: &application
+  image: ${CASTUDY2_IMAGE:?Load and select a verified application image}
+  platform: ${CASTUDY2_PLATFORM:-linux/amd64}
+  pull_policy: never
+  init: true
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
+  logging: *logging
+  stop_grace_period: 30s
+  tmpfs:
+    - /tmp:size=128m,mode=1777
+
+services:
+  db:
+    image: ${CASTUDY2_POSTGRES_IMAGE:-postgres:16-bookworm}
+    platform: ${CASTUDY2_PLATFORM:-linux/amd64}
+    restart: unless-stopped
+    init: true
+    cpus: 2
+    mem_limit: 2g
+    shm_size: 256m
+    pids_limit: 256
+    logging: *logging
+    stop_grace_period: 60s
+    environment:
+      POSTGRES_USER: castudy
+      POSTGRES_DB: castudy
+      POSTGRES_PASSWORD: ${CASTUDY2_DB_PASSWORD:?Set the database password}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - type: bind
+        source: /srv/castudy2/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    networks: [backend]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U castudy -d castudy"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  app:
+    <<: *application
+    restart: unless-stopped
+    cpus: 2
+    mem_limit: 2g
+    environment: *runtime-env
+    ports:
+      - "127.0.0.1:8800:8800"
+    volumes:
+      - type: bind
+        source: /srv/castudy2/data
+        target: /srv/castudy2/data
+        bind:
+          create_host_path: false
+    depends_on:
+      db:
+        condition: service_healthy
+    # The image's default command trusts only Docker networks as proxies (Tailscale Serve reaches the
+    # published port through docker-proxy), so the rate limiter sees the tailnet client address.
+    networks: [backend, egress]
+    # The image's HEALTHCHECK calls /api/ready.
+
+  # One-shot tools: `docker compose --profile tools run --rm admin db upgrade`, `... snapshot create`.
+  admin:
+    <<: *application
+    profiles: [tools]
+    restart: "no"
+    cpus: 2
+    mem_limit: 2g
+    environment: *runtime-env
+    entrypoint: [caf2]
+    command: [--help]
+    volumes:
+      - type: bind
+        source: /srv/castudy2/data
+        target: /srv/castudy2/data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/castudy2/backups
+        target: /srv/castudy2/backups
+        bind:
+          create_host_path: false
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+
+networks:
+  backend:
+    internal: true
+  egress: {}
