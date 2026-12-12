@@ -1,0 +1,526 @@
+#!/usr/bin/env bash
+# castudy2-host: install, run, back up and switch CA Study Guide 2.0 on caf-home.
+#
+# Commands (who runs them: [sudo] = the owner, with sudo; otherwise cafdeploy):
+#   prepare [sudo]            create directories, install systemd units (idempotent)
+#   load BUNDLE.tar.gz        verify and load a release bundle, point `current` at it
+#   restore SNAPSHOT_DIR      restore a snapshot into the empty v2 database
+#   start | stop              bring the v2 containers up (and wait for readiness) or stop them
+#   stage [sudo]              Tailscale Serve https :8443 -> v2 (v1 keeps `/`)
+#   verify-recovery           fresh snapshot, restored into a throwaway Postgres and verified
+#   activate [sudo]           Serve `/` -> v2, stop v1, enable v2 (needs verify-recovery + a v1 backup)
+#   rollback [sudo]           undo activate (v1 serves `/` again)
+#   backup                    snapshot + verify + age encryption + 14-day retention
+#   status                    receipt, containers, readiness, Serve, last backup (read only)
+#
+# Global option: --dry-run (or CASTUDY2_DRY_RUN=1) prints every mutating command and runs none.
+# It touches v1 (/srv/caf, /opt/caf, /etc/caf) only in `activate` and `rollback`, and only through
+# `systemctl` and `tailscale serve`. Paths and tools can be redirected with the CASTUDY2_* variables below
+# (the tests use them with a fake root and stub executables).
+# jq filters and `sh -c` bodies are deliberately single-quoted.
+# shellcheck disable=SC2016
+set -euo pipefail
+umask 027
+
+ROOT=${CASTUDY2_ROOT:-/srv/castudy2}
+OPT=${CASTUDY2_OPT:-/opt/castudy2}
+ETC=${CASTUDY2_ETC:-/etc/castudy2}
+V1_SRV=${CASTUDY2_V1_SRV:-/srv/caf}
+SYSTEMD_DIR=${CASTUDY2_SYSTEMD_DIR:-/etc/systemd/system}
+RUN_USER=${CASTUDY2_USER:-cafdeploy}
+READY_URL=${CASTUDY2_READY_URL:-http://127.0.0.1:8800/api/ready}
+APP_TARGET=${CASTUDY2_APP_TARGET:-http://127.0.0.1:8800}
+MIN_FREE_KB=${CASTUDY2_MIN_FREE_KB:-5242880}
+RETENTION_DAYS=${CASTUDY2_RETENTION_DAYS:-14}
+V1_BACKUP_MAX_AGE_H=${CASTUDY2_V1_BACKUP_MAX_AGE_H:-24}
+PLATFORM=linux/amd64
+CONT_BACKUPS=/srv/castudy2/backups
+CONT_BLOBS=/srv/castudy2/data/blobs
+
+SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ENVFILE=$ETC/compose.env
+RECEIPT=$ROOT/installation.json
+BACKUPS=$ROOT/backups
+DRY=${CASTUDY2_DRY_RUN:-0}
+
+die() { printf 'castudy2-host: %s\n' "$*" >&2; exit 1; }
+log() { printf '%s\n' "$*"; }
+now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+is_root() { [[ ${CASTUDY2_EUID:-$(id -u)} -eq 0 ]]; }
+need_root() { is_root || die "'$1' changes the system and must run as root: sudo $0 $1"; }
+need_tools() { local t; for t in "$@"; do command -v "$t" >/dev/null 2>&1 || die "missing tool: $t"; done; }
+
+# Run a mutating command, or print it in dry-run mode.
+run() {
+    if [[ $DRY == 1 ]]; then
+        printf '+'
+        printf ' %q' "$@"
+        printf '\n'
+    else
+        "$@"
+    fi
+}
+
+compose() { docker compose -p castudy2 --env-file "$ENVFILE" -f "$OPT/current/compose.yml" "$@"; }
+admin() { compose --profile tools run --rm -T admin "$@"; }
+
+# The receipt: /srv/castudy2/installation.json. Updated with a jq filter, atomically.
+rget() { [[ -f $RECEIPT ]] && jq -r "$1 // empty" "$RECEIPT" || true; }
+rset() {
+    if [[ $DRY == 1 ]]; then
+        log "+ receipt: $*"
+        return 0
+    fi
+    local tmp
+    tmp=$(mktemp "$ROOT/.receipt.XXXXXX")
+    if [[ -f $RECEIPT ]]; then cat "$RECEIPT"; else echo '{}'; fi | jq "$@" >"$tmp"
+    chmod 0640 "$tmp"
+    if is_root; then chown "$RUN_USER" "$tmp"; fi
+    mv "$tmp" "$RECEIPT"
+}
+
+take_lock() {
+    [[ -d $ROOT ]] || die "$ROOT does not exist: run prepare first"
+    need_tools flock
+    exec 9>>"$ROOT/.lock"
+    flock -w "${1:-0}" 9 || die "another castudy2-host command holds the lock ($ROOT/.lock)"
+}
+
+check_free() { # dir, kb
+    local free
+    free=$(df -Pk "$1" | awk 'NR==2 {print $4}')
+    [[ $free -ge $2 ]] || die "not enough free space on $1: ${free} KB free, ${2} KB needed"
+}
+
+ready_json() { curl -fsS --max-time 5 "$READY_URL"; }
+wait_ready() {
+    local i
+    for ((i = 0; i < ${CASTUDY2_READY_TRIES:-30}; i++)); do
+        if ready_json >/dev/null 2>&1; then return 0; fi
+        sleep "${CASTUDY2_READY_SLEEP:-2}"
+    done
+    return 1
+}
+
+dns_name() { tailscale status --json | jq -er '.Self.DNSName | rtrimstr(".")'; }
+
+# --- prepare -----------------------------------------------------------------------------------------
+
+cmd_prepare() {
+    need_root prepare
+    need_tools install systemctl
+    id "$RUN_USER" >/dev/null 2>&1 || die "user $RUN_USER does not exist"
+    local units=$SELF_DIR/systemd u
+    for u in castudy2.service castudy2-backup.service castudy2-backup.timer; do
+        [[ -f $units/$u ]] || die "missing unit file $units/$u (copy the whole deploy/ kit)"
+    done
+    log "Creating v2 directories (v1's /srv/caf, /opt/caf and /etc/caf are not touched)."
+    run install -d -m 0750 -o "$RUN_USER" -g "$RUN_USER" "$ROOT" "$ROOT/data" "$ROOT/data/blobs" "$ROOT/data/cache" \
+        "$ROOT/data/inbox" "$BACKUPS" "$OPT" "$OPT/releases"
+    # postgres:16 runs as uid 999 and needs to own its data directory (its entrypoint also chowns it).
+    run install -d -m 0700 -o 999 -g 999 "$ROOT/postgres"
+    run install -d -m 0750 -o root -g "$RUN_USER" "$ETC"
+    run install -m 0640 -o "$RUN_USER" -g "$RUN_USER" /dev/null "$ROOT/.lock"
+    for u in castudy2.service castudy2-backup.service castudy2-backup.timer; do
+        run install -m 0644 -o root -g root "$units/$u" "$SYSTEMD_DIR/$u"
+    done
+    run systemctl daemon-reload
+    run systemctl enable castudy2-backup.timer
+    log "Prepared. The app is not started. Next: write $ENVFILE, then 'load' a bundle."
+}
+
+# --- load --------------------------------------------------------------------------------------------
+
+cmd_load() {
+    local bundle=${1:-}
+    [[ -n $bundle && -f $bundle ]] || die "usage: load <castudy2-VERSION-linux-amd64.tar.gz>"
+    is_root && die "'load' runs as $RUN_USER, not root"
+    need_tools jq docker python3 tar sha256sum
+    take_lock 0
+    check_free "$OPT" "${CASTUDY2_MIN_LOAD_KB:-3145728}"
+    local sumfile=$bundle.sha256
+    [[ -f $sumfile ]] || die "missing $sumfile"
+    log "Checking the SHA-256 of $(basename "$bundle")."
+    (cd "$(dirname "$bundle")" && sha256sum -c "$(basename "$sumfile")") || die "bundle SHA-256 does not match"
+
+    local incoming=$OPT/releases/.incoming-$$
+    # shellcheck disable=SC2064
+    trap "rm -rf -- '$incoming'" EXIT
+    run mkdir -p "$incoming"
+    run tar -xzf "$bundle" -C "$incoming"
+    local version="" image_id="" image_ref="" api="" migration="" revision=""
+    if [[ $DRY == 1 ]]; then
+        log "(dry run: the bundle is not unpacked, so its manifest is not read)"
+        version=DRYRUN
+    else
+        [[ -f $incoming/manifest.json ]] || die "bundle has no manifest.json at its top level"
+        version=$(jq -er .version "$incoming/manifest.json")
+        image_id=$(jq -er .image_id "$incoming/manifest.json")
+        image_ref=$(jq -r '.image_ref // .image_tag // .image // empty' "$incoming/manifest.json")
+        api=$(jq -er .api_version "$incoming/manifest.json")
+        migration=$(jq -er .migration_head "$incoming/manifest.json")
+        revision=$(jq -r '.revision // empty' "$incoming/manifest.json")
+        [[ $(jq -er .platform "$incoming/manifest.json") == "$PLATFORM" ]] || die "bundle platform is not $PLATFORM"
+    fi
+    [[ $version =~ ^[0-9A-Za-z._+-]+$ ]] || die "unsafe version string: $version"
+    log "Verifying and loading version $version."
+    run python3 -I "$incoming/release_bundle.py" verify "$bundle" --platform "$PLATFORM" --load
+    if [[ $DRY != 1 ]]; then
+        local loaded
+        loaded=$(docker image inspect --format '{{.Id}}' "$image_id") || die "image $image_id is not loaded"
+        [[ $loaded == "$image_id" ]] || die "loaded image ID $loaded differs from the manifest's $image_id"
+    fi
+    local release=$OPT/releases/$version
+    if [[ -d $release ]]; then
+        log "Release $version is already unpacked; keeping it."
+    else
+        run mv "$incoming" "$release"
+    fi
+    run cp "$SELF_DIR/castudy2-host" "$release/castudy2-host"
+    run chmod 0755 "$release/castudy2-host"
+    run mkdir -p "$release/systemd"
+    run cp "$SELF_DIR"/systemd/castudy2.service "$SELF_DIR"/systemd/castudy2-backup.service \
+        "$SELF_DIR"/systemd/castudy2-backup.timer "$release/systemd/"
+    run ln -sfn "releases/$version" "$OPT/current"
+    rset --arg v "$version" --arg id "$image_id" --arg ref "$image_ref" --arg api "$api" --arg mig "$migration" \
+        --arg rev "$revision" --arg at "$(now)" \
+        '.version=$v | .image_id=$id | .image_ref=$ref | .api_version=$api | .migration_head=$mig | .revision=$rev | .loaded_at=$at'
+    log "Loaded $version (image $image_id). 'current' points at it."
+    log "Set CASTUDY2_IMAGE in $ENVFILE to: ${image_ref:-$image_id}"
+}
+
+# --- restore -----------------------------------------------------------------------------------------
+
+db_account_count() {
+    compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from castudy.account"' |
+        tr -d '[:space:]'
+}
+
+cmd_restore() {
+    local snap="" force=0 arg
+    for arg in "$@"; do
+        case $arg in
+            --force-empty-db-only) force=1 ;;
+            *) snap=$arg ;;
+        esac
+    done
+    [[ -n $snap ]] || die "usage: restore [--force-empty-db-only] <snapshot dir under $BACKUPS>"
+    is_root && die "'restore' runs as $RUN_USER, not root"
+    need_tools jq docker
+    take_lock 0
+    [[ -f $ENVFILE ]] || die "$ENVFILE is missing: the owner writes it (runbook step)"
+    [[ -L $OPT/current || $DRY == 1 ]] || die "no release loaded: run load first"
+    [[ -d $snap && -f $snap/manifest.json ]] || die "$snap is not a snapshot directory (no manifest.json)"
+    local real name
+    real=$(cd "$snap" && pwd -P)
+    [[ $(dirname "$real") == "$(cd "$BACKUPS" && pwd -P)" ]] || die "move the snapshot into $BACKUPS first (the admin container only sees that directory)"
+    name=$(basename "$real")
+    if [[ -n $(rget .restore.at) ]]; then
+        [[ $force == 1 ]] || die "a restore already happened ($(rget .restore.snapshot) at $(rget .restore.at)); restoring again would overwrite v2 data"
+        run compose up -d --wait db
+        local accounts
+        accounts=$(db_account_count) || die "cannot count accounts, so cannot prove the database is empty; refusing"
+        [[ $accounts == 0 ]] || die "the database holds $accounts account(s); --force-empty-db-only refuses"
+    fi
+    log "Restoring $name into an empty database."
+    run compose up -d --wait db
+    run compose --profile tools run --rm -T --entrypoint sh admin -c \
+        'exec caf2 snapshot restore "$1" --database-url "$CASTUDY_DATABASE_URL" --blob-root "$2"' _ \
+        "$CONT_BACKUPS/$name" "$CONT_BLOBS"
+    run compose --profile tools run --rm -T admin db upgrade
+    rset --arg n "$name" --arg at "$(now)" '.restore={snapshot:$n, at:$at} | del(.recovery)'
+    log "Restored. Next: start."
+}
+
+# --- start / stop ------------------------------------------------------------------------------------
+
+cmd_start() {
+    is_root && die "'start' runs as $RUN_USER, not root"
+    need_tools jq docker curl
+    take_lock 0
+    [[ -f $ENVFILE ]] || die "$ENVFILE is missing"
+    local want_img have_id want_id
+    want_img=$(sed -n 's/^CASTUDY2_IMAGE=//p' "$ENVFILE" | tail -n 1)
+    want_id=$(rget .image_id)
+    if [[ -n $want_id && -n $want_img && $DRY != 1 ]]; then
+        have_id=$(docker image inspect --format '{{.Id}}' "$want_img") || die "CASTUDY2_IMAGE=$want_img is not a loaded image"
+        [[ $have_id == "$want_id" ]] || die "CASTUDY2_IMAGE points at $have_id, but the loaded release is $want_id"
+    fi
+    run compose up -d --wait db app
+    if [[ $DRY == 1 ]]; then return 0; fi
+    wait_ready || die "the app did not become ready at $READY_URL"
+    local api want
+    api=$(ready_json | jq -er .api_version)
+    want=$(jq -er .api_version "$OPT/current/manifest.json")
+    [[ $api == "$want" ]] || die "app reports API $api, the release manifest says $want"
+    log "v2 is ready (API $api, migration $(ready_json | jq -r '.migration // "?"'))."
+}
+
+cmd_stop() {
+    is_root && die "'stop' runs as $RUN_USER, not root"
+    need_tools docker
+    take_lock 0
+    run compose stop
+}
+
+# --- stage -------------------------------------------------------------------------------------------
+
+cmd_stage() {
+    need_root stage
+    need_tools tailscale jq
+    # Only the :8443 listener is changed. v1's :443 mapping is not touched.
+    run tailscale serve --bg --https=8443 "$APP_TARGET"
+    local dns=${CASTUDY2_DNS_NAME:-}
+    [[ -n $dns ]] || dns=$(dns_name)
+    rset --arg at "$(now)" --arg url "https://$dns:8443" '.stage={at:$at, url:$url}'
+    log "Staging URL: https://$dns:8443  (tailnet only; v1 still serves https://$dns)"
+}
+
+# --- verify-recovery ---------------------------------------------------------------------------------
+
+new_snapshot() { # prints the new snapshot's name
+    local before after
+    before=$(find "$BACKUPS" -maxdepth 1 -type d -name 'castudy2-snapshot-*' | sort)
+    run admin snapshot create --out "$CONT_BACKUPS" >&2
+    if [[ $DRY == 1 ]]; then
+        echo castudy2-snapshot-DRYRUN
+        return 0
+    fi
+    after=$(find "$BACKUPS" -maxdepth 1 -type d -name 'castudy2-snapshot-*' | sort)
+    [[ $after != "$before" ]] || die "snapshot create produced no new directory in $BACKUPS"
+    basename "$(echo "$after" | tail -n 1)"
+}
+
+SCRATCH_CTR=""
+SCRATCH_NET=""
+scratch_cleanup() {
+    [[ -z $SCRATCH_CTR ]] || docker rm -f "$SCRATCH_CTR" >/dev/null 2>&1 || true
+    [[ -z $SCRATCH_NET ]] || docker network rm "$SCRATCH_NET" >/dev/null 2>&1 || true
+    SCRATCH_CTR=""
+    SCRATCH_NET=""
+}
+
+# Every step ends in `|| return 1` because errexit is off inside a function used as an `if` condition.
+scratch_steps() { # snapshot name
+    local name=$1 image suffix pw url i
+    image=$(rget .image_ref)
+    [[ -n $image ]] || image=$(rget .image_id)
+    if [[ -z $image && $DRY != 1 ]]; then log "the receipt has no image: run load first"; return 1; fi
+    suffix=$$-$(date +%s)
+    SCRATCH_NET=castudy2-verify-$suffix
+    SCRATCH_CTR=castudy2-verify-db-$suffix
+    pw=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+    url=postgresql+psycopg://castudy:$pw@$SCRATCH_CTR:5432/castudy
+    run docker network create --internal "$SCRATCH_NET" || return 1
+    run docker run -d --name "$SCRATCH_CTR" --network "$SCRATCH_NET" -e POSTGRES_USER=castudy \
+        -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=castudy --tmpfs /var/lib/postgresql/data postgres:16 || return 1
+    if [[ $DRY != 1 ]]; then
+        for ((i = 0; i < 60; i++)); do
+            docker exec "$SCRATCH_CTR" pg_isready -U castudy -d castudy >/dev/null 2>&1 && break
+            sleep "${CASTUDY2_READY_SLEEP:-1}"
+        done
+        docker exec "$SCRATCH_CTR" pg_isready -U castudy -d castudy >/dev/null || { log "the scratch Postgres did not start"; return 1; }
+    fi
+    run docker run --rm --network "$SCRATCH_NET" --read-only --tmpfs /tmp --cap-drop ALL \
+        --security-opt no-new-privileges:true -v "$BACKUPS:$CONT_BACKUPS:ro" \
+        --entrypoint caf2 "${image:-IMAGE}" snapshot verify "$CONT_BACKUPS/$name" --restore-into "$url" || return 1
+}
+
+verify_snapshot_in_scratch() { # snapshot name
+    local rc=0
+    trap scratch_cleanup EXIT
+    scratch_steps "$1" || rc=$?
+    scratch_cleanup
+    trap - EXIT
+    return "$rc"
+}
+
+cmd_verify_recovery() {
+    is_root && die "'verify-recovery' runs as $RUN_USER, not root"
+    need_tools jq docker
+    take_lock 0
+    [[ -n $(rget .restore.at) ]] || die "nothing has been restored yet"
+    check_free "$ROOT" "$MIN_FREE_KB"
+    local name
+    name=$(new_snapshot)
+    log "Verifying $name by restoring it into a throwaway Postgres on this host."
+    if verify_snapshot_in_scratch "$name"; then
+        rset --arg n "$name" --arg at "$(now)" '.recovery={passed:true, snapshot:$n, at:$at}'
+        log "Recovery verified: every count and hash matched."
+    else
+        rset --arg n "$name" --arg at "$(now)" '.recovery={passed:false, snapshot:$n, at:$at}'
+        die "recovery verification FAILED for $name; do not activate"
+    fi
+}
+
+# --- activate / rollback -----------------------------------------------------------------------------
+
+serve_root_target() { # reads `tailscale serve status --json`, prints the proxy target of the :443 root handler
+    jq -er '[(.Web // {}) | to_entries[] | select(.key | endswith(":443")) | .value.Handlers["/"].Proxy // empty][0]'
+}
+
+cmd_activate() {
+    need_root activate
+    need_tools jq tailscale systemctl curl
+    take_lock 0
+    local v1_backup=""
+    while (($#)); do
+        case $1 in
+            --v1-backup) v1_backup=${2:?--v1-backup needs a path}; shift 2 ;;
+            *) die "unknown option $1" ;;
+        esac
+    done
+    local restore_at recovery_at
+    restore_at=$(rget .restore.at)
+    recovery_at=$(rget .recovery.at)
+    [[ -n $restore_at ]] || die "refusing: the receipt has no restore"
+    [[ $(rget .recovery.passed) == true && -n $recovery_at ]] || die "refusing: no passing verify-recovery in the receipt"
+    [[ $recovery_at > "$restore_at" ]] || die "refusing: the passing verify-recovery ($recovery_at) is not newer than the last restore ($restore_at)"
+    [[ -n $v1_backup ]] || die "refusing: pass --v1-backup <path of the final v1 backup>"
+    local real v1_real
+    [[ -e $v1_backup ]] || die "refusing: $v1_backup does not exist"
+    real=$(cd "$(dirname "$v1_backup")" && pwd -P)/$(basename "$v1_backup")
+    v1_real=$(cd "$V1_SRV" && pwd -P)
+    case $real in
+        "$v1_real/backups/"* | "$v1_real/encrypted-backups/"*) ;;
+        *) die "refusing: the v1 backup must be under $V1_SRV/backups/ or $V1_SRV/encrypted-backups/" ;;
+    esac
+    [[ -n $(find "$real" -maxdepth 0 -mmin "-$((V1_BACKUP_MAX_AGE_H * 60))") ]] ||
+        die "refusing: $real is older than ${V1_BACKUP_MAX_AGE_H} hours; take a fresh final v1 backup"
+    ready_json >/dev/null || die "refusing: v2 is not ready at $READY_URL; run start"
+
+    local serve_json previous
+    serve_json=$(tailscale serve status --json)
+    previous=$(serve_root_target <<<"$serve_json") || die "refusing: cannot read the current Serve root target (needed for rollback)"
+    [[ $previous != "$APP_TARGET" ]] || die "Serve already points / at v2"
+
+    local timers="" t
+    for t in caf-watch.timer caf-backup.timer; do
+        if systemctl is-enabled --quiet "$t" 2>/dev/null; then timers="$timers $t"; fi
+    done
+    rset --arg prev "$previous" --arg raw "$serve_json" --arg at "$(now)" --arg b "$real" --arg timers "${timers# }" \
+        '.activation={started_at:$at, previous_serve_root:$prev, previous_serve_status:$raw, v1_backup:$b, v1_timers_enabled:($timers|split(" ")|map(select(length>0)))} | del(.activation.rolled_back_at)'
+    trap 'echo "castudy2-host: activate failed part-way; read the receipt and run: sudo $0 rollback" >&2' ERR
+    # Serve: set the ROOT of the existing :443 listener only (other listeners and paths stay as they are).
+    run tailscale serve --bg --https=443 "$APP_TARGET"
+    run systemctl stop caf.service
+    run systemctl disable --now caf-watch.timer caf-backup.timer
+    run systemctl enable --now castudy2.service
+    run systemctl start castudy2-backup.timer
+    rset --arg at "$(now)" '.activation.completed_at=$at'
+    trap - ERR
+    log "Activated: / now serves v2. v1 is stopped and its data is kept. Rollback: sudo $0 rollback"
+}
+
+cmd_rollback() {
+    need_root rollback
+    need_tools jq tailscale systemctl
+    take_lock 0
+    local previous
+    previous=$(rget .activation.previous_serve_root)
+    [[ -n $previous ]] || die "the receipt has no activation record: nothing to roll back"
+    run tailscale serve --bg --https=443 "$previous"
+    run systemctl start caf.service
+    local t
+    while IFS= read -r t; do
+        [[ -z $t ]] || run systemctl enable --now "$t"
+    done < <(rget '.activation.v1_timers_enabled[]?')
+    run systemctl disable --now castudy2.service
+    run systemctl stop castudy2-backup.timer
+    rset --arg at "$(now)" '.activation.rolled_back_at=$at | del(.recovery)'
+    log "Rolled back: / serves $previous again; v2 data is kept. Run verify-recovery again before the next activate."
+}
+
+# --- backup ------------------------------------------------------------------------------------------
+
+encrypt_snapshot() { # name recipient-file
+    local name=$1 recipient=$2 dir=$BACKUPS/encrypted
+    mkdir -p "$dir"
+    chmod 0700 "$dir"
+    tar -czf - -C "$BACKUPS" "$name" | age -R "$recipient" -o "$dir/$name.tar.gz.age.partial"
+    [[ -s $dir/$name.tar.gz.age.partial ]]
+    mv "$dir/$name.tar.gz.age.partial" "$dir/$name.tar.gz.age"
+    (cd "$dir" && sha256sum "$name.tar.gz.age" >"$name.tar.gz.age.sha256")
+}
+
+prune_backups() { # new snapshot name
+    local keep=$1 protected1 protected2 d name image
+    protected1=$(basename "$(rget .restore.snapshot)")
+    protected2=$(basename "$(rget .recovery.snapshot)")
+    image=$(rget .image_ref)
+    [[ -n $image ]] || image=$(rget .image_id)
+    while IFS= read -r d; do
+        name=$(basename "$d")
+        [[ $name =~ ^castudy2-snapshot-[0-9A-Za-z._-]+$ ]] || continue
+        [[ -L $d ]] && continue
+        [[ $name != "$keep" && $name != "$protected1" && $name != "$protected2" ]] || continue
+        log "Retention: removing $name (older than $RETENTION_DAYS days)."
+        # Snapshot files are written by the container's user, so the removal runs in the image as well.
+        run docker run --rm --network none --read-only --cap-drop ALL -v "$BACKUPS:/b" --entrypoint rm \
+            "${image:-IMAGE}" -rf -- "/b/$name"
+        run rm -f -- "$BACKUPS/encrypted/$name.tar.gz.age" "$BACKUPS/encrypted/$name.tar.gz.age.sha256"
+    done < <(find "$BACKUPS" -maxdepth 1 -type d -name 'castudy2-snapshot-*' -mtime "+$RETENTION_DAYS" | sort)
+}
+
+cmd_backup() {
+    is_root && die "'backup' runs as $RUN_USER, not root"
+    need_tools jq docker
+    take_lock 600
+    [[ -f $ENVFILE ]] || die "$ENVFILE is missing"
+    check_free "$ROOT" "$MIN_FREE_KB"
+    local name
+    name=$(new_snapshot)
+    run admin snapshot verify "$CONT_BACKUPS/$name"
+    local encrypted=false recipient=$ETC/backup-recipient.txt
+    if [[ -f $recipient ]]; then
+        need_tools age tar sha256sum
+        run encrypt_snapshot "$name" "$recipient"
+        encrypted=true
+    else
+        log "No $recipient: the snapshot is verified but not encrypted."
+    fi
+    rset --arg n "$name" --arg at "$(now)" --argjson enc "$encrypted" '.backups.last={name:$n, at:$at, encrypted:$enc}'
+    prune_backups "$name"
+    log "Backup $name verified (encrypted: $encrypted)."
+}
+
+# --- status ------------------------------------------------------------------------------------------
+
+cmd_status() {
+    log "== receipt ($RECEIPT)"
+    if [[ -f $RECEIPT ]]; then jq 'del(.activation.previous_serve_status)' "$RECEIPT"; else log "none"; fi
+    log "== containers"
+    if [[ -f $ENVFILE && -r $ENVFILE ]]; then compose ps 2>&1 || true; else log "($ENVFILE not readable here)"; fi
+    log "== readiness ($READY_URL)"
+    ready_json 2>&1 || log "not ready"
+    echo
+    log "== tailscale serve"
+    tailscale serve status 2>&1 || log "(needs sudo here, or tailscale is unavailable)"
+    log "== last backup"
+    if [[ -f $RECEIPT ]]; then jq -c '.backups.last // "none yet"' "$RECEIPT"; fi
+}
+
+# --- main --------------------------------------------------------------------------------------------
+
+args=()
+for a in "$@"; do
+    if [[ $a == --dry-run ]]; then DRY=1; else args+=("$a"); fi
+done
+[[ $DRY == 1 ]] && log "(dry run: mutating commands are printed, not run)"
+((${#args[@]})) || die "usage: $0 [--dry-run] prepare|load|restore|start|stop|stage|verify-recovery|activate|rollback|backup|status"
+cmd=${args[0]}
+rest=("${args[@]:1}")
+case $cmd in
+    prepare) cmd_prepare ;;
+    load) cmd_load "${rest[@]+"${rest[@]}"}" ;;
+    restore) cmd_restore "${rest[@]+"${rest[@]}"}" ;;
+    start) cmd_start ;;
+    stop) cmd_stop ;;
+    stage) cmd_stage ;;
+    verify-recovery) cmd_verify_recovery ;;
+    activate) cmd_activate "${rest[@]+"${rest[@]}"}" ;;
+    rollback) cmd_rollback ;;
+    backup) cmd_backup ;;
+    status) cmd_status ;;
+    *) die "unknown command: $cmd" ;;
+esac
