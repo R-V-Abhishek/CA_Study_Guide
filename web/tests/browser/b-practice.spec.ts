@@ -36,7 +36,9 @@ test("practise an MCQ and a descriptive item, and open the source page", async (
       seen.mcq = true;
       await options.getByRole("button", { name: /^A\./ }).click(); // the key of the seeded MCQ
       await expect(page.getByRole("status").filter({ hasText: "Correct." })).toBeVisible();
-      await expect(page.getByText("Correct option: A")).toBeVisible();
+      await expect(
+        options.getByRole("button", { name: /^A\..*your answer, correct$/ }),
+      ).toBeVisible();
     } else {
       seen.descriptive = true;
       await expect(page.getByRole("group", { name: "How did you do?" })).toHaveCount(0);
@@ -67,6 +69,10 @@ test("a wrong MCQ answer shows the key and counts as an attempt", async ({ page 
     page.getByRole("status").filter({ hasText: "Incorrect. The answer is B." }),
   ).toBeVisible();
   await expect(options.getByRole("button", { name: /^B\./ })).toBeDisabled();
+  // Both the chosen option and the key stay marked, and the key is stated once.
+  await expect(options.getByRole("button", { name: /^A\..*your answer$/ })).toBeVisible();
+  await expect(options.getByRole("button", { name: /^B\..*correct$/ })).toBeVisible();
+  await expect(page.getByText(/^Correct option:/)).toHaveCount(0);
   expect(await remaining(page.request, scope)).toBe(before - 1);
 });
 

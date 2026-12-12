@@ -58,15 +58,21 @@ function Round({
     <div role="group" aria-label="Choose an answer" className="grid gap-2">
       {(item.mcq_options ?? []).map((option, index) => {
         const letter = choiceLetter(index);
+        const isChosen = chosen === letter;
+        const isKey = done !== null && item.mcq_key === letter;
+        const marks = [isChosen ? "your answer" : null, isKey ? "correct" : null].filter(Boolean);
         return (
           <Button
             key={letter}
-            variant={chosen === letter ? "primary" : "secondary"}
-            aria-pressed={chosen === letter}
+            variant={isChosen ? "primary" : "secondary"}
+            aria-pressed={isChosen}
             disabled={done !== null || attempt.isPending}
+            data-chosen={isChosen || undefined}
+            data-correct={isKey || undefined}
             onClick={() => attempt.mutate({ mcq_choice: letter })}
           >
             {`${letter}. ${option}`}
+            {marks.length > 0 && <span className="option-mark">{marks.join(", ")}</span>}
           </Button>
         );
       })}

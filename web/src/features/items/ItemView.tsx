@@ -77,7 +77,8 @@ export function ItemView({
       {showAnswer && answerHeading && <h3 className="answer-heading">Answer</h3>}
       {showAnswer ? (
         item.kind === "mcq" && item.mcq_key ? (
-          <p>Correct option: {item.mcq_key}</p>
+          // Interactive options mark the key themselves, and the session states the verdict.
+          mcqOptions === undefined && <p>Correct option: {item.mcq_key}</p>
         ) : item.answer_text ? (
           <AnswerText text={item.answer_text} label="Answer" />
         ) : (

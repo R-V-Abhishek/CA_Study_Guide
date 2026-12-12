@@ -269,3 +269,20 @@
   border-top: 1px solid var(--rule);
   font-size: 17px;
 }
+
+/* Practice MCQ after answering: the chosen option and the key stay readable when disabled. */
+.btn[data-chosen]:disabled {
+  border-color: var(--ledger);
+  color: var(--ink);
+}
+.btn[data-correct]:disabled {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+.option-mark {
+  margin-left: 0.75em;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--secondary);
+}
