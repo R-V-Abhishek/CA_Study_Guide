@@ -164,6 +164,12 @@ Throughout, `HOST` means `cafdeploy@caf-home` over the tailnet.
     ```
     The daily `castudy2-backup.timer` runs at about 04:15 IST and keeps 14 days. Snapshots named in the receipt (the restored one and the recovery one) are never pruned.
 
+21. **[you, sudo]** Turn staging off. After step 18 the app accepts writes (saving, sign-out) only from the main URL, so a `:8443` tab can read but gets `403 csrf_rejected` on every save. Close those tabs, then:
+    ```sh
+    sudo tailscale serve --https=8443 off
+    ```
+    This removes only the 8443 listener. `/` on 443 and rollback are not affected.
+
 ## F. Rollback
 
 If something is wrong after step 17, one command puts v1 back:
