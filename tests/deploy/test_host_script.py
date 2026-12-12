@@ -469,7 +469,7 @@ def test_backup_refuses_on_low_disk(host: Host) -> None:
 # --- load / start ---
 
 
-def make_bundle(tmp: Path, version: str = "0.4.0") -> Path:
+def make_bundle(tmp: Path, version: str = "0.4.0", verify_exit: int = 0) -> Path:
     src = tmp / "bundle-src"
     src.mkdir()
     manifest = {
@@ -486,7 +486,9 @@ def make_bundle(tmp: Path, version: str = "0.4.0") -> Path:
     (src / "image.tar").write_text("image")
     (src / "compose.yml").write_text("services: {}\n")
     (src / "compose.env.example").write_text("CASTUDY2_IMAGE=\n")
-    (src / "release_bundle.py").write_text("import sys\nprint('verified', sys.argv[1:])\n")
+    (src / "release_bundle.py").write_text(
+        f"import sys\nprint('verified', sys.argv[1:])\nsys.exit({verify_exit})\n"
+    )
     out = tmp / f"castudy2-{version}-linux-amd64.tar.gz"
     with tarfile.open(out, "w:gz") as tar:
         for item in src.iterdir():
@@ -511,11 +513,23 @@ def test_load_unpacks_points_current_and_records_the_receipt(host: Host) -> None
     assert not list((host.opt / "releases").glob(".incoming-*"))
 
 
-def test_load_refuses_a_wrong_image_id_or_checksum(host: Host) -> None:
+def test_load_records_the_id_the_host_reports(host: Host) -> None:
+    # containerd image store: the host reports the manifest digest, not the manifest's config digest
     bundle = make_bundle(host.tmp)
-    result = host.run("load", str(bundle), STUB_IMAGE_ID="sha256:other")
-    assert result.returncode != 0 and "differs from the manifest" in result.stderr
-    assert not (host.opt / "current").exists()
+    result = host.run("load", str(bundle), STUB_IMAGE_ID="sha256:manifestdigest")
+    assert result.returncode == 0, result.stderr
+    assert host.receipt()["image_id"] == "sha256:manifestdigest"
+
+
+def test_load_refuses_a_failed_verify_or_checksum(host: Host) -> None:
+    bundle = make_bundle(host.tmp, verify_exit=1)
+    result = host.run("load", str(bundle))
+    assert result.returncode != 0
+    assert not (host.opt / "current").exists() and not host.receipt_path.exists()
+    bundle.unlink()
+    Path(f"{bundle}.sha256").unlink()
+    shutil.rmtree(host.tmp / "bundle-src")
+    bundle = make_bundle(host.tmp)
     Path(f"{bundle}.sha256").write_text("0" * 64 + f"  {bundle.name}\n")
     result = host.run("load", str(bundle))
     assert result.returncode != 0 and "does not match" in result.stderr

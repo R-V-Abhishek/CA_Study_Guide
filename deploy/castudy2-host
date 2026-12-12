@@ -166,9 +166,11 @@ cmd_load() {
     log "Verifying and loading version $version."
     run python3 -I "$incoming/release_bundle.py" verify "$bundle" --platform "$PLATFORM" --load
     if [[ $DRY != 1 ]]; then
-        local loaded
-        loaded=$(docker image inspect --format '{{.Id}}' "$image_id") || die "image $image_id is not loaded"
-        [[ $loaded == "$image_id" ]] || die "loaded image ID $loaded differs from the manifest's $image_id"
+        # verify --load proved the loaded ID belongs to the bundle's image: the config digest (classic
+        # image store) or the manifest digest (containerd image store). Record the ID this host
+        # reports, which is what `start` compares CASTUDY2_IMAGE against.
+        image_ref=${image_ref:-castudy2:$version}
+        image_id=$(docker image inspect --format '{{.Id}}' "$image_ref") || die "image $image_ref is not loaded"
     fi
     local release=$OPT/releases/$version
     if [[ -d $release ]]; then

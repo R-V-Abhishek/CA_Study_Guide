@@ -195,6 +195,38 @@ def verify_bundle(bundle: Path, platform: str) -> dict[str, Any]:
     return manifest  # type: ignore[no-any-return]
 
 
+def accepted_image_ids(image_tar: Path, config_id: str) -> set[str]:
+    """IDs `docker image inspect` may report for the image whose config digest is `config_id`.
+
+    The classic image store reports the config digest; the containerd image store (Docker 29's
+    default on caf-home) reports the OCI manifest digest. A manifest digest counts only if
+    `image.tar`'s index lists it and that manifest's config is `config_id`.
+    """
+    accepted = {config_id}
+    try:
+        with tarfile.open(image_tar) as archive:
+
+            def read_json(name: str) -> Any:
+                member = archive.extractfile(name)
+                if member is None:
+                    raise BundleError(f"image.tar member is not a file: {name}")
+                return json.loads(member.read())
+
+            if "index.json" not in archive.getnames():
+                return accepted
+            for entry in read_json("index.json").get("manifests", []):
+                digest = entry.get("digest", "")
+                algorithm, _, hexdigest = digest.partition(":")
+                if algorithm != "sha256" or not hexdigest:
+                    continue
+                manifest = read_json(f"blobs/sha256/{hexdigest}")
+                if manifest.get("config", {}).get("digest") == config_id:
+                    accepted.add(digest)
+    except (KeyError, tarfile.TarError, json.JSONDecodeError) as error:
+        raise BundleError(f"unreadable image.tar: {error}") from error
+    return accepted
+
+
 def verify(args: argparse.Namespace) -> int:
     bundle = Path(args.bundle)
     manifest = verify_bundle(bundle, args.platform)
@@ -205,10 +237,11 @@ def verify(args: argparse.Namespace) -> int:
                 member = archive.getmember("image.tar")
                 member.name = "image.tar"
                 archive.extract(member, tmp, filter="data")
+            accepted = accepted_image_ids(Path(tmp) / "image.tar", manifest["image_id"])
             _run("docker", "load", "-i", str(Path(tmp) / "image.tar"))
         tag = f"castudy2:{manifest['version']}"
         loaded = _run("docker", "image", "inspect", tag, "--format", "{{.Id}}", capture=True)
-        if loaded != manifest["image_id"]:
+        if loaded not in accepted:
             raise BundleError(
                 f"image ID mismatch: loaded {loaded}, manifest {manifest['image_id']}"
             )
