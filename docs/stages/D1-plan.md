@@ -1,6 +1,6 @@
 # D1 Cutover: plan
 
-Status: **draft 2026-12-12; the owner decided O1–O3 and O6 on 2026-12-12** (O4 and O5 take the recommended option unless the owner objects). Waiting for approval to build. S1–S3 wait until caf-home is reachable again. S4–S6 ran on the laptop, read only (results below).
+Status: **draft 2026-12-12; the owner decided O1–O3 and O6 on 2026-12-12** (O4 and O5 take the recommended option unless the owner objects). **Approved by the owner 2026-12-12** ("work at it and get it done"). S1–S3 ran the same day (results below). S4–S6 ran on the laptop, read only (results below).
 
 ## Inputs
 - [2.0 plan](../2.0-plan.md), "Deploy" and "Known uncertainties":
@@ -102,7 +102,16 @@ Lanes A, B and D don't touch each other's files. C codes against A's bundle form
 | U9 | Other accounts in the dev DB would be copied to prod | Junk accounts in prod | S6 (done, read only, 2026-12-12): the dev DB holds **one account**, the owner's (Google, created 2026-12-06), with all 5,268 plan entries, 1 study log and 4 mocks (3 imported from v1, plus the exit 12 mock). Browser tests use disposable databases. | — | — |
 
 ## Spikes
-- **S1–S3 (need O1):** one read-only SSH session as `cafdeploy`: `uname -m`, `sudo -n true`, `tailscale serve status`, `ss -ltn`, `systemctl list-timers 'caf*'`, `df -h /srv` and `docker ps`. No writes. The output goes into this plan.
+- **S1–S3 (done 2026-12-12, read only, as `cafdeploy`):**
+  - **System:** `x86_64`, Ubuntu 26.04 LTS.
+  - **sudo:** `sudo -n true` asks for a password. `cafdeploy` is in the `sudo` and `docker` groups but has no passwordless sudo. Tailscale has no operator set, and user lingering is off.
+  - **Serve:** `https://caf-home.tailf901d2.ts.net (tailnet only)` sends `/` to `http://127.0.0.1:8788`.
+  - **Listening:** 22, 127.0.0.1:8788 (v1), 127.0.0.1:631, DNS, and tailscale0:443. **8800 and 8443 are free.**
+  - **Timers:** `caf-watch.timer` runs hourly, and `caf-backup.timer` daily at about 03:35 IST.
+  - **Disk:** 306 GB free on `/`. **Memory:** 14 GiB, 12 GiB available.
+  - **Docker:** `caf-web-1`, `caf-worker-1` and `caf-db-1` are up and healthy. Compose v5.6.0. `jq` and `age` are present; `uv` is not (not needed, since everything runs in the image).
+  - **Ownership:** `/srv` and `/opt` belong to root, while `/srv/caf` and `/opt/caf` belong to `cafdeploy`. `/etc/caf` (root:cafdeploy, 0750) holds `compose.env` and `backup-recipient.txt`.
+  - **Consequence:** **one owner `sudo` step, `castudy2-host prepare`.** It creates `/srv/castudy2` and `/opt/castudy2` (owned by `cafdeploy`) and `/etc/castudy2` (root:cafdeploy, 0750), installs the systemd units, and runs `tailscale serve` for staging. Activation and rollback also need `sudo` (Serve and units). Everything else runs as `cafdeploy` through Docker. Backups reuse `/etc/caf/backup-recipient.txt` when the owner copies it to `/etc/castudy2/`.
 - **S4 (done):** this laptop (Colima, aarch64) can't build amd64 images without adding QEMU. v1 built its production `linux/amd64` bundles in GitHub Actions (`release-bundle.yml` on `ubuntu-24.04`). Its local arm64 bundle was only a test.
 - **S5 (done):** a snapshot is about 780 MB before compression. Page renders are left out.
 - **S6 (done):** one account in the dev DB, the owner's. A dev-DB snapshot carries nothing else.

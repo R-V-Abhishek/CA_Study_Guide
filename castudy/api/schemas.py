@@ -627,3 +627,11 @@ class IngestStatus(Schema):
     attention: dict[str, int]  # per attention kind
     runs: list[RunOut]  # latest first
     completeness: list[CompletenessCell]  # API 1.2.0: the `caf2 status` have/missing matrix
+
+
+class Ready(BaseModel):
+    """`GET /api/ready` (D1): the service can answer, and its database matches this code."""
+
+    status: Literal["ready"]
+    api_version: str
+    migration: str

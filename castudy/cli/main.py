@@ -466,11 +466,26 @@ def serve(
     ),
     port: Annotated[int, typer.Option(help="Port.")] = 8000,
     reload: Annotated[bool, typer.Option(help="Reload on code changes.")] = False,
+    proxy_headers: Annotated[
+        bool, typer.Option(help="Trust X-Forwarded-* from --forwarded-allow-ips (production).")
+    ] = False,
+    forwarded_allow_ips: Annotated[
+        str, typer.Option(help="Comma-separated proxy addresses or networks to trust.")
+    ] = "127.0.0.1",
 ) -> None:
-    """Serve the API (development). Production binding is stage D1's."""
+    """Serve the API and the web app. Production (D1) runs `--host 0.0.0.0 --port 8800
+    --proxy-headers` inside the container, published only on the host's 127.0.0.1."""
     import uvicorn
 
-    uvicorn.run("castudy.api.app:create_app", factory=True, host=host, port=port, reload=reload)
+    uvicorn.run(
+        "castudy.api.app:create_app",
+        factory=True,
+        host=host,
+        port=port,
+        reload=reload,
+        proxy_headers=proxy_headers,
+        forwarded_allow_ips=forwarded_allow_ips,
+    )
 
 
 @app.command("api-schema")

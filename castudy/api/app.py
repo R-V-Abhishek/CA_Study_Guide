@@ -5,11 +5,23 @@ from typing import Any
 from fastapi import FastAPI
 from sqlalchemy import Engine, create_engine
 
-from castudy.api import attention, auth, library, notes, practice, problems, session, study, web
+from castudy.api import (
+    attention,
+    auth,
+    health,
+    library,
+    notes,
+    practice,
+    problems,
+    session,
+    study,
+    web,
+)
 from castudy.settings import Settings, get_settings
 
-API_VERSION = "1.3.0"  # bump with every contract change; the snapshot test enforces it
+API_VERSION = "1.4.0"  # bump with every contract change; the snapshot test enforces it
 ROUTERS = (
+    health.router,
     auth.router,
     session.router,
     library.router,
