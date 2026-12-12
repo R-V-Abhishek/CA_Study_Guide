@@ -1,6 +1,6 @@
 # D1 Cutover: plan
 
-Status: **draft 2026-12-12; waiting for the owner's decisions (O1–O6) and approval.** Spikes S1–S3 need O1 first. S4–S6 ran on the laptop, read only (results below).
+Status: **draft 2026-12-12; the owner decided O1–O3 and O6 on 2026-12-12** (O4 and O5 take the recommended option unless the owner objects). Waiting for approval to build. S1–S3 wait until caf-home is reachable again. S4–S6 ran on the laptop, read only (results below).
 
 ## Inputs
 - [2.0 plan](../2.0-plan.md), "Deploy" and "Known uncertainties":
@@ -83,9 +83,10 @@ Status: **draft 2026-12-12; waiting for the owner's decisions (O1–O6) and appr
 | L0 (integrator) | Contracts above, `/api/ready` and its test, API 1.4.0, the `serve` proxy options | — |
 | A Image and bundle | `Dockerfile`, `.dockerignore`, `deploy/compose.yml`, `scripts/release_bundle.py` (build, verify), a CI job that builds the image for caf-home's platform on manual dispatch (O2), plus a smoke test: run the image against a disposable Postgres and get 200 from `/api/ready` and `/` | Sonnet |
 | B Snapshot | `castudy/ops/snapshot.py`, the `caf2 snapshot create\|verify\|restore` commands, tests on a disposable database (round trip, a tampered blob fails, a count mismatch fails, a wrong Alembic head refuses) | Sonnet |
+| D Mock answer pages (O6) | `web/src/pages/mocks/*`: no source page during a running mock; the source pages appear on the result page. Plus browser specs, and a check that no `/pages/` request is made while the mock is open. Also two small fixes from the F12 follow-ups in the same files: a clicked question scrolls into view, and the "QMCQ" label. | Sonnet |
 | C Host scripts | `deploy/castudy2-host` (`install`, `stage`, `activate`, `rollback`, `backup`, `status`), systemd units and timers, and `docs/owner/d1-runbook.md`. Adapted from v1's `deploy/`, smaller and without v1's many roles, with shellcheck and dry-run tests | Sonnet |
 
-Lanes A and B don't touch each other's files. C codes against A's bundle format and B's command names, both frozen in L0.
+Lanes A, B and D don't touch each other's files. C codes against A's bundle format and B's command names, both frozen in L0.
 
 ## Uncertainty register
 | # | Unknown | Risk | Resolution | Fallback | Owner? |
@@ -107,6 +108,13 @@ Lanes A and B don't touch each other's files. C codes against A's bundle format 
 - **S6 (done):** one account in the dev DB, the owner's. A dev-DB snapshot carries nothing else.
 
 ## Owner decisions
+**Taken 2026-12-12:**
+- **O1:** an agent may run the read-only S1–S3 session, once the owner says caf-home is reachable. It isn't reachable now.
+- **O2 (a):** GitHub Actions.
+- **O3 (a):** a dev-DB snapshot plus a fresh v1 import.
+- **O6 (a):** lane D in this stage.
+- **O4 and O5:** recommended (a) by default.
+
 - **O1 Read-only SSH for S1–S3.**
   - **(a, recommended)** Allow one read-only session as `cafdeploy`, with exactly the commands above.
   - (b) The owner runs them and pastes the output.
@@ -124,7 +132,7 @@ Lanes A and B don't touch each other's files. C codes against A's bundle format 
   - **(a, recommended)** Take a final v1 snapshot, stop `caf.service`, and disable `caf-watch` and `caf-backup` (a backup of a stopped database fails nightly). Keep every file, image and backup.
   - (b) Keep v1 running on another Serve port for a while.
 - **O6 The mock answer-page leak.**
-  - **(a, recommended)** Fix it as a small lane D in this stage, before the owner relies on mocks in production: hide the source page during a running mock, and show it on the result page.
+  - **(a, recommended, chosen)** Fix it as a small lane D in this stage, before the owner relies on mocks in production: hide the source page during a running mock, and show it on the result page.
   - (b) A separate stage after D1.
 
 **Owner-only steps** (in the runbook, never done by agents):
@@ -149,10 +157,11 @@ Lanes A and B don't touch each other's files. C codes against A's bundle format 
 | 10 | v1 stopped, kept | `caf.service` is inactive and its timers are disabled. `/srv/caf` and `/opt/caf` are unchanged (sizes and file count before and after). `rollback` is documented and dry-run tested. |
 | 11 | Backups | The first `castudy2-backup` run produces a snapshot that `verify` accepts, encrypted if a recipient exists |
 | 12 | No secrets or ICAI material leak | No secret in git, logs, the bundle or CI artifacts, and no PDF or `data/` in the image or the repo |
+| 14 | The mock answer pages (O6) | During a running mock, no source page shows and none is fetched. The result page shows them. A clicked question scrolls into view, and "QMCQ" no longer appears. |
 | 13 | Docs | The runbook, the retro, the README row, and the 2.0 plan's D1 marked done |
 
 ## Rough size
 - L0: half a day.
-- Lanes A, B and C: about a day each, in parallel.
+- Lanes A, B, C and D: about a day each, in parallel. A, B and D don't need caf-home. C's scripts can be written and dry-run tested before S1–S3, then adjusted.
 - Staging, import, recovery and activation: half a day with you present, because several steps are yours.
 - Branch: `d1-cutover`, merged into `v2`.
