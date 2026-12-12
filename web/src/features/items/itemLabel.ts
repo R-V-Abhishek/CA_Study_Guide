@@ -9,10 +9,15 @@ const KIND_WORDS: Record<Kind, string> = {
   case_scenario: "Case scenario",
 };
 
+/** A number that already carries its own word or letter prefix: "TYK 27", "MCQ13", "Q13". */
+export function isPrefixed(number: string): boolean {
+  return /^[A-Za-z]{2,}|^[A-Za-z]\d/.test(number);
+}
+
 /**
  * "Question 3", "MCQ 12", but "Illustration 2" or "TYK 27" as printed: numbers that already
  * start with a word (study-material numbering) are not prefixed again.
  */
 export function itemLabel(kind: Kind, number: string): string {
-  return /^[A-Za-z]{2,}/.test(number) ? number : `${KIND_WORDS[kind]} ${number}`;
+  return isPrefixed(number) ? number : `${KIND_WORDS[kind]} ${number}`;
 }
