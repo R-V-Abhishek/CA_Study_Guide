@@ -232,7 +232,9 @@ def test_wrong_dump_hash_fails_verify(snap: Path) -> None:
         snapshot.verify_snapshot(snap)
 
 
-def test_cli(snap: Path, target_url: str, database_url: str, blob_root: Path, tmp_path: Path) -> None:
+def test_cli(
+    snap: Path, target_url: str, database_url: str, blob_root: Path, tmp_path: Path
+) -> None:
     runner = CliRunner()
     out = tmp_path / "cli-out"
     result = runner.invoke(
