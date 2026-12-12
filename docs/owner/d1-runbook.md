@@ -53,7 +53,8 @@ Throughout, `HOST` means `cafdeploy@caf-home` over the tailnet.
    sudo install -m 0640 -o root -g cafdeploy ~/castudy2-kit/compose.env.example /etc/castudy2/compose.env
    sudoedit /etc/castudy2/compose.env
    ```
-   Fill in:Fill in:
+   Fill in:
+   - `CASTUDY2_UID` and `CASTUDY2_GID`: the output of `id -u cafdeploy` and `id -g cafdeploy` (the containers run as `cafdeploy`, which owns the data and backup folders).
    - `CASTUDY2_DB_PASSWORD`: generate it on the host with `openssl rand -hex 32`.
    - `CASTUDY2_PUBLIC_BASE_URL`: `https://caf-home.tailf901d2.ts.net:8443` while staging. You change it to `https://caf-home.tailf901d2.ts.net` in step 18.
    - The OIDC values (issuer, client ID, client secret) and the allowed email: copy them by hand from the laptop's `.env`. Do not send them through any tool.

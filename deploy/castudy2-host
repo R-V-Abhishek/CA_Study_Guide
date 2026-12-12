@@ -325,7 +325,7 @@ scratch_steps() { # snapshot name
         docker exec "$SCRATCH_CTR" pg_isready -U castudy -d castudy >/dev/null || { log "the scratch Postgres did not start"; return 1; }
     fi
     run docker run --rm --network "$SCRATCH_NET" --read-only --tmpfs /tmp --cap-drop ALL \
-        --security-opt no-new-privileges:true -v "$BACKUPS:$CONT_BACKUPS:ro" \
+        --user "$(id -u):$(id -g)" --security-opt no-new-privileges:true -v "$BACKUPS:$CONT_BACKUPS:ro" \
         --entrypoint caf2 "${image:-IMAGE}" snapshot verify "$CONT_BACKUPS/$name" --restore-into "$url" || return 1
 }
 
@@ -459,7 +459,8 @@ prune_backups() { # new snapshot name
         [[ $name != "$keep" && $name != "$protected1" && $name != "$protected2" ]] || continue
         log "Retention: removing $name (older than $RETENTION_DAYS days)."
         # Snapshot files are written by the container's user, so the removal runs in the image as well.
-        run docker run --rm --network none --read-only --cap-drop ALL -v "$BACKUPS:/b" --entrypoint rm \
+        run docker run --rm --network none --read-only --cap-drop ALL --user "$(id -u):$(id -g)" \
+            -v "$BACKUPS:/b" --entrypoint rm \
             "${image:-IMAGE}" -rf -- "/b/$name"
         run rm -f -- "$BACKUPS/encrypted/$name.tar.gz.age" "$BACKUPS/encrypted/$name.tar.gz.age.sha256"
     done < <(find "$BACKUPS" -maxdepth 1 -type d -name 'castudy2-snapshot-*' -mtime "+$RETENTION_DAYS" | sort)

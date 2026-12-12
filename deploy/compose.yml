@@ -27,7 +27,9 @@ x-application: &application
   platform: ${CASTUDY2_PLATFORM:-linux/amd64}
   pull_policy: never
   init: true
-  user: "10001:10001"
+  # The host user that owns /srv/castudy2/{data,backups} (cafdeploy), so the host tool and
+  # age can read what the containers write. The image itself defaults to 10001.
+  user: "${CASTUDY2_UID:?Set to id -u cafdeploy}:${CASTUDY2_GID:?Set to id -g cafdeploy}"
   read_only: true
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]

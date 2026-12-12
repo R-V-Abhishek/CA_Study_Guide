@@ -11,7 +11,6 @@ DB="castudy2-smoke-db-$SUFFIX"
 APP="castudy2-smoke-app-$SUFFIX"
 DATA="$(mktemp -d)"
 PW="smoke$(date +%s)"
-FAILED=0
 
 cleanup() {
   docker rm -f "$APP" "$DB" >/dev/null 2>&1 || true
@@ -22,7 +21,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-fail() { echo "FAIL: $*" >&2; FAILED=1; exit 1; }
+fail() { echo "FAIL: $*" >&2; exit 1; }
 pass() { echo "ok: $*"; }
 
 EXPECTED_API="${2:-$(docker image inspect "$IMAGE" --format '{{ index .Config.Labels "io.castudy.api-version" }}')}"
@@ -38,7 +37,7 @@ for _ in $(seq 1 60); do
 done
 docker exec "$DB" pg_isready -h 127.0.0.1 -U castudy -d castudy >/dev/null || fail "postgres did not start"
 
-COMMON=(--network "$NET" --read-only --tmpfs /tmp:size=128m,mode=1777 --cap-drop ALL
+COMMON=(--network "$NET" --read-only --tmpfs "/tmp:size=128m,mode=1777" --cap-drop ALL
   --security-opt no-new-privileges:true --init --user 10001:10001
   -v "$DATA:/srv/castudy2/data"
   -e CASTUDY_ENV=production
