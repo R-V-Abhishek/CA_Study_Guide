@@ -25,7 +25,9 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 pass() { echo "ok: $*"; }
 
 EXPECTED_API="${2:-$(docker image inspect "$IMAGE" --format '{{ index .Config.Labels "io.castudy.api-version" }}')}"
-[ -n "$EXPECTED_API" ] && [ "$EXPECTED_API" != "unknown" ] || fail "no expected API version (label missing; pass it as argument 2)"
+if [ -z "$EXPECTED_API" ] || [ "$EXPECTED_API" = "unknown" ]; then
+  fail "no expected API version (label missing; pass it as argument 2)"
+fi
 
 chmod 777 "$DATA"
 docker network create "$NET" >/dev/null

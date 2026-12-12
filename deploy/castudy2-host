@@ -65,7 +65,7 @@ compose() { docker compose -p castudy2 --env-file "$ENVFILE" -f "$OPT/current/co
 admin() { compose --profile tools run --rm -T admin "$@"; }
 
 # The receipt: /srv/castudy2/installation.json. Updated with a jq filter, atomically.
-rget() { [[ -f $RECEIPT ]] && jq -r "$1 // empty" "$RECEIPT" || true; }
+rget() { if [[ -f $RECEIPT ]]; then jq -r "$1 // empty" "$RECEIPT" || true; fi; }
 rset() {
     if [[ $DRY == 1 ]]; then
         log "+ receipt: $*"
