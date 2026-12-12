@@ -5,6 +5,7 @@ import { api, invalidate, unwrap, type Schemas } from "../../api/client";
 import { keys, STALE_AFTER } from "../../api/keys";
 import { useCursorList } from "../../api/useCursorList";
 import { ConceptPicker, itemLabel } from "../../features";
+import { explainProblems } from "../../lib/copy";
 import { formatDateTime, formatNumber } from "../../lib/format";
 import { itemHref } from "../../lib/links";
 import {
@@ -116,7 +117,17 @@ function EntryRow({ entry }: { entry: Entry }) {
     <MarginRow note={note}>
       <ItemLink entry={entry} />
       <p className="item-row-excerpt">{item.excerpt}</p>
-      <p className="evidence">{flag ? flag.reason : entry.reason}</p>
+      {entry.kind === "extract" ? (
+        <ul className="problem-list">
+          {explainProblems(entry.reason).map((problem) => (
+            <li key={problem.detail} className="evidence" title={problem.detail}>
+              {problem.sentence}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="evidence">{flag ? flag.reason : entry.reason}</p>
+      )}
       {entry.kind === "leftover" && <LeftoverActions entry={entry} />}
       {entry.kind === "flag" && flag && <FlagActions flag={flag} />}
     </MarginRow>

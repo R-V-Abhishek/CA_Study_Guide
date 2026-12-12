@@ -16,11 +16,12 @@ import {
   SelectField,
   Skeleton,
   TextField,
+  TextLink,
   useToast,
   type PassNo,
 } from "../../ui";
 import { PlanFrame } from "./PlanFrame";
-import { Loaded, TextLink, useStudySettings } from "./shared";
+import { Loaded, useStudySettings } from "./shared";
 
 type ConceptNode = Schemas["ConceptNode"];
 type MarkResult = Schemas["MarkResult"];
@@ -227,7 +228,7 @@ function PaperTrees({
     const started = counts !== undefined && counts.done > 0;
     const busy = busyNode === node.id;
     return (
-      <span className="ml-3 inline-flex gap-2 align-baseline">
+      <span className="topic-actions">
         {!complete && (
           <Button
             size="sm"

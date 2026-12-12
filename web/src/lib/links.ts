@@ -48,3 +48,8 @@ export function dayHref(day: string): string {
 export function topicsHref(conceptId?: number): string {
   return conceptId === undefined ? "/plan/topics" : `/plan/topics?concept=${conceptId}`;
 }
+
+/** The plan's draft preview (F2; F12 polish). */
+export function draftHref(): string {
+  return "/plan/draft";
+}

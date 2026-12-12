@@ -1,4 +1,5 @@
 import { render } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import DesignGallery from "../../../src/pages/design/DesignGallery";
 import * as ui from "../../../src/ui";
@@ -11,7 +12,11 @@ describe("design gallery", () => {
     .map(([name]) => name);
 
   it("has a section for every component export", () => {
-    const { container } = render(<DesignGallery />);
+    const { container } = render(
+      <MemoryRouter>
+        <DesignGallery />
+      </MemoryRouter>,
+    );
     const headings = [...container.querySelectorAll(".gallery-section > h2")].map(
       (h) => h.textContent,
     );
@@ -22,7 +27,11 @@ describe("design gallery", () => {
   });
 
   it("renders real MathML", () => {
-    const { container } = render(<DesignGallery />);
+    const { container } = render(
+      <MemoryRouter>
+        <DesignGallery />
+      </MemoryRouter>,
+    );
     expect(container.querySelectorAll("math").length).toBeGreaterThanOrEqual(3);
   });
 });

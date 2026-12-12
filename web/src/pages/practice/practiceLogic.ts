@@ -1,4 +1,5 @@
 import type { Schemas } from "../../api/client";
+import { formatMonth } from "../../lib/format";
 import type { PracticeMode, PracticeTarget } from "../../lib/links";
 
 export type Grade = NonNullable<Schemas["AttemptIn"]["grade"]>;
@@ -77,4 +78,25 @@ export function choiceLetter(index: number): string {
 
 export function elapsedSeconds(startedMs: number, nowMs: number): number {
   return Math.max(0, Math.round((nowMs - startedMs) / 1000));
+}
+
+/** A document's attempt for display: `2025-11` as "Nov 2025"; anything else as written. */
+export function attemptLabel(attempt: string): string {
+  return /^\d{4}-\d{2}$/.test(attempt) ? formatMonth(attempt) : attempt;
+}
+
+/** Documents with at least one item to practise, and how many were left out. */
+export function splitPractisable<T extends { items: number }>(
+  docs: readonly T[],
+): { shown: T[]; hidden: T[] } {
+  return { shown: docs.filter((d) => d.items > 0), hidden: docs.filter((d) => d.items === 0) };
+}
+
+/** "1 question paper with no extracted questions is hidden." */
+export function hiddenLine(hidden: readonly { category: string }[]): string {
+  const papers = hidden.every((d) => d.category === "question_paper");
+  const noun = papers ? "question paper" : "document";
+  return hidden.length === 1
+    ? `1 ${noun} with no extracted questions is hidden.`
+    : `${hidden.length} ${noun}s with no extracted questions are hidden.`;
 }

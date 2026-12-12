@@ -4,12 +4,25 @@ import { Icon } from "./Icon";
 export type TreeProps = {
   /** Accessible name of the list, e.g. "Paper 2 chapters". */
   label: string;
+  /** Header labels over the rows' figure columns, e.g. "Topics studied" and "Exam weight". */
+  columns?: { progress?: string; aside?: string };
   children: ReactNode;
 };
 
-export function Tree({ label, children }: TreeProps) {
+export function Tree({ label, columns, children }: TreeProps) {
   return (
     <ul className="tree margin-grid" aria-label={label}>
+      {columns && (
+        <li className="tree-head margin-grid">
+          <div className="tree-row-line">
+            <span />
+            <span />
+            <span />
+            <span className="tree-progress">{columns.progress}</span>
+            <span className="tree-aside">{columns.aside}</span>
+          </div>
+        </li>
+      )}
       {children}
     </ul>
   );
@@ -32,6 +45,8 @@ export type TreeRowProps = {
   /** Right-hand figure, e.g. a weightage share. */
   aside?: ReactNode;
   badges?: ReactNode;
+  /** Controls for the row, e.g. "Practise": right-aligned before the figures, never run into the title. */
+  actions?: ReactNode;
   /** Child rows, rendered when expanded. */
   children?: ReactNode;
 };
@@ -46,6 +61,7 @@ export function TreeRow({
   progress,
   aside,
   badges,
+  actions,
   children,
 }: TreeRowProps) {
   const expandable = expanded !== undefined;
@@ -70,6 +86,7 @@ export function TreeRow({
           {title ?? name}
           {badges}
         </span>
+        <span className="tree-actions">{actions}</span>
         <span className="tree-progress">{progress}</span>
         <span className="tree-aside">{aside}</span>
       </div>

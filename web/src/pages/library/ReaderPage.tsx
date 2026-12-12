@@ -137,6 +137,8 @@ export function ReaderPage() {
   });
   // The page being looked at; reset when the item changes.
   const [shown, setShown] = useState<{ item: number; page: number } | null>(null);
+  // "Larger page": the source column takes 60% instead of about 45%.
+  const [larger, setLarger] = useState(false);
 
   if (!valid)
     return (
@@ -198,8 +200,13 @@ export function ReaderPage() {
           Next page
         </Button>
         <Link to={sourcePageHref(it.document.id, page)}>Open this page on its own</Link>
+        <Button size="sm" aria-pressed={larger} onClick={() => setLarger(!larger)}>
+          Larger page
+        </Button>
       </nav>
-      <ItemView item={it} showAnswer page={page} pageCount={pageCount} />
+      <div className="reader" data-larger={larger}>
+        <ItemView item={it} showAnswer answerHeading page={page} pageCount={pageCount} />
+      </div>
       {it.children.length > 0 && (
         <Panel title="Parts">
           {it.children.map((child) => (

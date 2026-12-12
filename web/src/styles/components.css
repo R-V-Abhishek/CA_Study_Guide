@@ -74,11 +74,14 @@
 .rail-spacer {
   flex: 1;
 }
-.rail-user {
-  margin: 8px 0 2px;
-  padding: 0 10px;
-  font-size: 14px;
-  color: var(--rail-text);
+.rail-links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+.rail-menu {
+  display: none;
 }
 .rail :focus-visible {
   outline-color: var(--rail-strong);
@@ -257,7 +260,7 @@
   grid-column: 2;
   grid-row: 1;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 92px 70px;
+  grid-template-columns: 28px minmax(0, 1fr) auto 92px 70px;
   gap: 8px;
   align-items: center;
   padding: 8px 0 8px calc(var(--level, 0) * 28px);
@@ -286,13 +289,73 @@ button.tree-toggle:hover {
 .tree-title {
   min-width: 0;
 }
+.tree-actions {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
 .tree-progress {
   text-align: right;
+}
+.tree-head .tree-row-line {
+  padding-block: 0 6px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.tree-head .tree-progress,
+.tree-head .tree-aside {
+  font-size: 13px;
+  line-height: 1.2;
 }
 .tree-aside {
   text-align: right;
   color: var(--secondary);
   font-size: 14px;
+}
+
+/* Short values get short fields (F12 polish R18). */
+.field input[type="number"],
+.field input[type="date"] {
+  max-width: 14rem;
+}
+
+/* ---------- text links, figure lists ---------- */
+.text-link {
+  color: var(--ledger);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.text-link-quiet {
+  text-decoration: none;
+}
+.text-link-quiet:hover,
+.text-link-quiet:focus-visible {
+  text-decoration: underline;
+}
+.stat-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.stat {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 8px;
+}
+.stat dd {
+  margin: 0;
+  min-width: 5ch;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stat dt {
+  color: var(--secondary);
 }
 
 /* ---------- fractions, badges ---------- */
@@ -333,6 +396,7 @@ button.tree-toggle:hover {
 /* ---------- buttons ---------- */
 .btn,
 .icon-btn {
+  white-space: nowrap;
   font: inherit;
   font-weight: 500;
   border-radius: var(--radius);
@@ -914,24 +978,48 @@ tbody th {
     grid-template-columns: 1fr;
   }
   .rail {
-    position: static;
+    position: sticky;
+    top: 0;
+    z-index: 10;
     height: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
+    padding: 8px 12px;
+  }
+  .rail-bar {
+    display: flex;
     align-items: center;
-    padding: 10px 12px;
+    justify-content: space-between;
+    gap: 12px;
   }
   .rail-brand {
     padding: 0 10px;
+    font-size: 18px;
+  }
+  .rail-menu {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--rail-active);
+    border-radius: var(--radius);
+    background: none;
+    color: var(--rail-strong);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .rail-links {
+    display: none;
+    padding: 8px 0 4px;
+  }
+  .rail[data-open="true"] .rail-links {
+    display: flex;
   }
   .rail-spacer {
-    display: none;
-  }
-  .rail-user {
-    margin: 0;
-  }
-  .rail-action {
-    width: auto;
+    display: block;
+    flex: none;
+    height: 1px;
+    margin: 6px 10px;
+    background: var(--rail-active);
   }
   .main {
     padding: 20px 16px 64px;
@@ -972,7 +1060,7 @@ tbody th {
     display: none;
   }
   .tree-row-line {
-    grid-template-columns: 28px minmax(0, 1fr) auto auto;
+    grid-template-columns: 28px minmax(0, 1fr) auto auto auto;
   }
   .split,
   .sheet-grid {

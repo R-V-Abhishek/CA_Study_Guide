@@ -93,8 +93,8 @@
 - **Small follow-ups (not blocking):**
   - a `page` filter on `/api/items` (the source page currently fetches up to 60 item details to find the items on a page)
   - Settings field anchors for the draft report's links
-  - `lib/links` helpers for `/plan/draft` and `/plan/calendar`
-  - a shared text-link style in `ui/`
+  - `lib/links` helpers for `/plan/draft` (done in F12 polish: `draftHref`) and `/plan/calendar`
+  - ~~a shared text-link style in `ui/`~~ done in F12 polish (`ui/TextLink`)
   - an untimed mock option (the server always sets a limit)
 - **Housekeeping:** the lane worktrees and branches were deleted on 2026-12-09 with the owner's OK.
 - **Unchanged carry-ins:** `authlib.jose` → `joserfc`; the v1 themed-chapter mapping.

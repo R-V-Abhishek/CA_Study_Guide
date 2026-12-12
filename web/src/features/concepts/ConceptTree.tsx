@@ -3,10 +3,14 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { api, unwrap, type Schemas } from "../../api/client";
 import { keys } from "../../api/keys";
+import { displayTitle } from "../../lib/format";
 import { conceptHref } from "../../lib/links";
 import { EmptyState, ProblemMessage, ProgressFraction, Skeleton, Tree, TreeRow } from "../../ui";
 
 export type ConceptNode = Schemas["ConceptNode"];
+
+/** What the two figure columns count (R10): first-read progress and the ICAI weightage share. */
+const COLUMNS = { progress: "Topics studied", aside: "Exam weight" };
 
 export type ConceptTreeProps = {
   paper: number;
@@ -76,8 +80,8 @@ export function ConceptTree({
     return (
       <TreeRow
         key={node.id}
-        name={node.title}
-        title={href ? <Link to={href}>{node.title}</Link> : node.title}
+        name={displayTitle(node.title)}
+        title={href ? <Link to={href}>{displayTitle(node.title)}</Link> : displayTitle(node.title)}
         level={level}
         {...(kids.length
           ? { expanded: expanded.has(node.id), onToggle: () => toggle(node.id) }
@@ -94,9 +98,9 @@ export function ConceptTree({
                 {node.items} {node.items === 1 ? "item" : "items"}
               </span>
             )}
-            {rowActions?.(node)}
           </>
         }
+        actions={rowActions?.(node)}
       >
         {kids.length > 0 && expanded.has(node.id) ? kids.map((kid) => row(kid, level + 1)) : null}
       </TreeRow>
@@ -105,5 +109,9 @@ export function ConceptTree({
   if (roots.length === 0) {
     return <EmptyState title="No topics yet">This paper has no concepts loaded.</EmptyState>;
   }
-  return <Tree label={label}>{roots.map((node) => row(node, 0))}</Tree>;
+  return (
+    <Tree label={label} columns={COLUMNS}>
+      {roots.map((node) => row(node, 0))}
+    </Tree>
+  );
 }

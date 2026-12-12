@@ -62,6 +62,20 @@ def _ref(ctx: store.Context, concept_id: int) -> ConceptRef:
     )
 
 
+def _chapter(ctx: store.Context, concept_id: int) -> ConceptRef | None:
+    """The nearest chapter at or above a concept, else the nearest module, else None (C2)."""
+    module: int | None = None
+    current: int | None = concept_id
+    while current is not None:
+        row = ctx.rows[current]
+        if row.kind == "chapter":
+            return _ref(ctx, current)
+        if row.kind == "module" and module is None:
+            module = current
+        current = row.parent_id
+    return _ref(ctx, module) if module is not None else None
+
+
 def _settings(db: Session, account_id: int) -> StudySettings:
     account = db.get(Account, account_id)
     assert account is not None
@@ -103,6 +117,7 @@ def _entry_out(
             rolled_over=entry.day != entry.planned_day,
             done=(entry.concept_id, entry.pass_no) in done_keys,
             pages=ctx.weight(entry.concept_id, entry.pass_no),
+            chapter=_chapter(ctx, entry.concept_id),
         )
     return PlanEntryOut(
         id=None,
@@ -114,6 +129,7 @@ def _entry_out(
         rolled_over=False,
         done=False,
         pages=entry.weight,
+        chapter=_chapter(ctx, entry.concept_id),
     )
 
 

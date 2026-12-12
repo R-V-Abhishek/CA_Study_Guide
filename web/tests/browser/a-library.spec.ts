@@ -77,8 +77,10 @@ test("documents filter by category", async ({ page }) => {
   const before = await page.getByText(/\d+ shown/).textContent();
   await page.getByLabel("Category").selectOption("rtp");
   await expect(page).toHaveURL(/category=rtp/);
-  await expect(page.getByText(/^RTP, \d+ items/).first()).toBeVisible();
-  expect(await page.getByText(/^(MTP|Study material), \d+ items/).count()).toBe(0);
+  const table = page.getByRole("table", { name: "Documents" });
+  const kinds = table.locator("tbody tr td:nth-child(2)");
+  await expect(kinds.first()).toHaveText("RTP");
+  await expect.poll(async () => [...new Set(await kinds.allInnerTexts())]).toEqual(["RTP"]);
   const after = await page.getByText(/\d+ shown/).textContent();
   expect(Number.parseInt(after ?? "0")).toBeGreaterThan(0);
   expect(Number.parseInt(after ?? "0")).toBeLessThanOrEqual(Number.parseInt(before ?? "0"));
@@ -91,7 +93,9 @@ test("the reader shows the answer, the highlighted block, and moves between page
   const errors = watchErrors(page);
   const item = await findItem(page.request, "Inventories are measured");
   await page.goto(`/library/items/${item.id}`);
-  await expect(page.getByText("Answer: B")).toBeVisible();
+  await expect(page.getByText("Correct option: B")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Answer" })).toBeVisible();
+  await expect(page.locator(".option-key")).toHaveText("Lower of cost and NRV"); // B, highlighted
   const image = page.getByRole("img", { name: /^Source page 1 of / });
   await expect(image).toBeVisible();
   await expect
@@ -149,9 +153,9 @@ test("search finds the 194J item by its key", async ({ page }) => {
   await page.getByLabel("Search the library").fill("194J");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/library\/search\?q=194J/);
-  const keys = page.locator(".item-row-keys .key-chip");
-  await expect(keys.first()).toBeVisible();
-  expect((await keys.allTextContents()).join(" ")).toContain("194J");
+  await expect(
+    page.getByText(/Found by citation: Section 194J, Income-tax Act 1961$/),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: /194J|Question|MCQ/ }).first()).toBeVisible();
 });
 

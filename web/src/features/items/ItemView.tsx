@@ -18,6 +18,8 @@ export type ItemViewProps = {
    * other kinds.
    */
   mcqOptions?: ReactNode;
+  /** Puts an "Answer" subheading above the shown answer (the reader; F12 polish R14). */
+  answerHeading?: boolean;
   /** Controls under the text: grade, flag, next. */
   actions?: ReactNode;
   /** The source page shown; defaults to the item's first page. */
@@ -39,6 +41,7 @@ export function ItemView({
   showAnswer,
   onShowAnswer,
   mcqOptions,
+  answerHeading = false,
   actions,
   page,
   pageCount,
@@ -71,9 +74,10 @@ export function ItemView({
             ))}
           </ol>
         ))}
+      {showAnswer && answerHeading && <h3 className="answer-heading">Answer</h3>}
       {showAnswer ? (
         item.kind === "mcq" && item.mcq_key ? (
-          <p>Answer: {item.mcq_key}</p>
+          <p>Correct option: {item.mcq_key}</p>
         ) : item.answer_text ? (
           <AnswerText text={item.answer_text} label="Answer" />
         ) : (

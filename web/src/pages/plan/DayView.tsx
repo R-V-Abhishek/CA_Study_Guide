@@ -3,10 +3,10 @@ import { useParams } from "react-router";
 import { meQuery } from "../../api/client";
 import { formatDay, formatWeekday } from "../../lib/format";
 import { dayHref } from "../../lib/links";
-import { EmptyState, MarginRow, Panel } from "../../ui";
+import { EmptyState, MarginRow, Panel, TextLink } from "../../ui";
 import { addDays, isIsoDay } from "./dates";
 import { PlanFrame } from "./PlanFrame";
-import { EntryLine, Loaded, MarkLine, RowShell, TextLink, useCalendar, VIA_NOTE } from "./shared";
+import { EntryLine, Loaded, MarkLine, RowShell, useCalendar, VIA_NOTE } from "./shared";
 
 function DayLedger({ day, today }: { day: string; today: string }) {
   const calendar = useCalendar(day, day);

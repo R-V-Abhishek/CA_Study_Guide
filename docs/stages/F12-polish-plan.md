@@ -1,6 +1,6 @@
 # F1/F2 polish — Today grouping and the look review fixes: detailed plan
 
-Status: **draft 2026-12-11; the owner chose the recommended option for P1–P4 on 2026-12-11** (P1 a, P2 a, P3 a, P4 a). Waiting for approval to build.
+Status: **built 2026-12-11 on branch `f12-polish`** (approved by the owner 2026-12-11; P1 a, P2 a, P3 a, P4 a). See the retro at the end. The Claude in Chrome pass on real data and the owner's look review (exit 10) are still to do.
 
 Inputs:
 - [F1-F2 retro](F1-F2-retro.md): F1 and F2 built; the owner's look review (exit 14) still pending; small follow-ups listed under "Open items"
@@ -133,3 +133,49 @@ A and B share no files, and both code only against C1–C7. The integrator merge
 - Lanes A and B: about half a day to a day each, in parallel.
 - Lane C, integration and screenshots: about half a day, plus your look review.
 - Branch: `f12-polish`, merged into `v2`.
+
+## Retro (2026-12-11)
+**Built:** L0 (`62a8c12`, `42cddda`), lane C (`6cb57ba`), lane A (`168afee`, merged `fcf6217`), lane B (`075d004`, merged `828db4e`), and integration fixes (`7de250a`, `355afde`, `eab47ac`).
+
+**Exit criteria**
+| # | State | Evidence |
+|---|---|---|
+| 1 | met | ruff, format and strict mypy clean. pytest 501. Vitest 126. lint, type-check, format, `check:api` and the build pass. Initial JS is 117 KB gzip. Playwright: 230 passed after both merges (7.7 min), then the affected specs again after each integration fix. See "Final run" below. |
+| 2 | met | `c-polish.spec`: paper and chapter headings, totals computed from `/api/calendar`, the "2 rolled over" line, no subheading for single entries |
+| 3 | met | `expectRowActionsOnFirstLine` on Today, Topics and Practice at 1440 and 1024 px. Practice links are named exactly "Practise". |
+| 4 | met | Weeks: one row per day plus the folded past line. The drag-edit specs pass in both browsers (a collapsed day is still a drop target). |
+| 5 | met | The Draft summary is a `StatList` (`dl`). The tree column header comes from L0. `formatNumber` is used throughout. |
+| 6 | met | The imported mock shows its v1 label and paper with no Resume. Start and "cannot be a mock" are tables with "Nov 2026" attempts. "Ind AS 116" lists concepts. Citations are printed with their Act and only when matched. |
+| 7 | met | The reader's source panel is sticky, "Larger page" changes the split, and "Answer" is a heading, while the MCQ key is still highlighted |
+| 8 | met | Specs assert there's no `INDAS:`, `stage R1`, `measured in B4`, `v1's` or raw check codes. The C6 test reads every check name from `castudy/extract/checks.py`. |
+| 9 | met | Axe passes on every changed page, light and dark, in both browsers. 375 px: no sideways scroll, and the menu rail works by keyboard (Escape and focus return). |
+| 10 | partly | Integrator screenshots of the merged build are in `data/spikes/F12-polish/build-shots/` (plus lane shots in `lane-a/` and `lane-b/`). The Claude in Chrome pass on the owner's real data (read only, 2026-12-12, 1440 px) covered Today, Calendar, Topics, Draft (preview only, not applied), Search, Library, Documents, Practice, Mocks, Attention and Settings, and found three issues, now fixed (see below). The window wouldn't resize, so 375 px rests on the Playwright specs. **Open:** the owner's look review. |
+| 11 | met | Browser tests use disposable databases. The agents ran only read-only queries against the dev DB (title, mock and check-code distributions). |
+| 12 | met | This retro, the README row, and the F1-F2 follow-up list (the shared text-link style is done) |
+
+**Deviations from the plan**
+- **P4:** the narrow-width menu is a disclosure (the links show in place under the bar) instead of a sheet with a focus trap. It has the same links, Escape returns focus to the button, and it closes on navigation, with less code and nothing to trap. WebKit doesn't focus a clicked button, so Escape is listened for on the document while the menu is open.
+- **R16:** Settings shows plain advice linking to the draft (`lib/links.draftHref`) instead of "the live fit from the last draft": no API keeps the last draft's result, and adding one was out of scope.
+- **U5:** the unit test uses invented titles in the same shape as the 16 real ALL CAPS ones; the real titles stay out of the repo. A local spike on the 16 real titles found that "Indian" needed keeping, and it was added. "India" and "Indian" are kept along with the acronyms.
+- **R14:** lane B first rendered the answer outside `ItemView`, which lost the MCQ key highlight. The integrator added `ItemView.answerHeading` instead. The MCQ line now reads "Correct option: B" everywhere.
+- **R3 and R13:** lane B also made "Papers that cannot be a mock" a table. That table still lists documents with 0 items (practice hides them); left as is.
+
+**Found at integration (none by the lanes' tests)**
+- **The reader's lost MCQ highlight:** fixed with `answerHeading`.
+- **The imported mock offered "Resume":** the seed lacked `finished_at`, unlike the importer. Imported mocks now never count as open.
+- **A bare "194J" printed six citations:** one for every default Act. Only matched keys are shown now, once each, with the Act.
+
+**Found on real data (Claude in Chrome, 2026-12-12; none by the tests or the seeded screenshots)**
+- **One-topic chapters had no heading on Today**, so "Drawbacks of Mutual Fund" (C8) and "International Working Capital Management" (C11) read as part of "Securitization" (C7), whose heading said 5 topics above 7 rows. C1's "no subheading for single entries" was wrong whenever a paper had several chapters. Now every chapter has a heading; only a paper's lone one-topic chapter goes without. `c-polish.spec` now asserts a one-topic chapter's heading.
+- **Mock history dates wrapped to two lines** ("30 Sep / 2026") beside one-line rows, so each year sat beside the next mock. `formatShortDate` drops the current year, and `b-polish.spec` counts the note's lines (it fails on the old page). Buttons no longer wrap ("Start / mock").
+- **Documents' margin notes ran to three lines** ("Paper 4, / Nov / 2026") and drifted away from their rows. Documents is now a table (Document, Kind, Paper, Attempt, Items, Pages), like Practice's.
+- **Not a bug:** question papers show 0 items because questions are filed under the suggested answers. Worth a word on the page later.
+
+**Lessons**
+- **The integrator's screenshot pass found three issues again** that 230 tests didn't, and the real-data pass found three more that the seed couldn't show (several chapters in one paper on one day, a run of dated rows, long document notes). Keep both passes in every stage. A seed shape should cover "many of them in a row", not just one of each.
+- **Lanes that can't edit a shared component will route around it.** Lane B reimplemented the answer block instead of asking. The brief should say "if a fix needs a shared prop, report it instead of reimplementing".
+- **Parallel lanes need their own browser-server ports** (`CASTUDY_BROWSER_PORT`): lane B's first full run reused lane A's server on 8765.
+- **The session ended mid-lane:** both lanes resumed from their uncommitted worktrees with no loss. Lanes should commit once early (a WIP commit on their branch) so a restart is cheaper.
+- **The running `caf2 serve` on :8000 must be restarted after an API change:** the integrator's attempt to stop it was blocked, so the owner restarts it before the real-data pass.
+
+**Final run** after the real-data fixes (2026-12-12): format, lint, type-check, `check:api`, Vitest 128, build, size and `build:test` all exit 0. Playwright **230 passed** (7.8 min, Chromium and WebKit), exit 0. No backend change since pytest 501. An earlier run on `eab47ac` also passed 230. No disposable containers were left behind (only `castudy2-db-1` and v1's `ca_study_guide-db-1` running).

@@ -127,6 +127,8 @@ def test_draft_preview_apply_and_redraft_keeps_manual(client: TestClient, seed: 
     preview = client.post("/api/plan/draft", json={}).json()
     assert preview["applied"] is False and preview["pages_per_day"] == 4
     assert preview["entries"] and all(e["id"] is None for e in preview["entries"])
+    chapters = {e["concept"]["path"]: e["chapter"] for e in preview["entries"]}
+    assert chapters[T1]["path"] == C1 and chapters[T1]["kind"] == "chapter"  # C2
     assert (
         client.get("/api/plan", params={"from": "2026-12-01", "to": EXAM}).json()["entries"] == []
     )
@@ -135,6 +137,9 @@ def test_draft_preview_apply_and_redraft_keeps_manual(client: TestClient, seed: 
     assert {e["pass_no"] for e in applied["entries"]} == {1, 2, 3, 4}
     planned = client.get("/api/plan", params={"from": "2026-12-01", "to": EXAM}).json()["entries"]
     assert len(planned) == len(applied["entries"])
+    assert all(
+        e["chapter"] and e["concept"]["path"].startswith(e["chapter"]["path"]) for e in planned
+    )
 
     first = planned[0]
     moved_day = (TODAY + timedelta(days=20)).isoformat()

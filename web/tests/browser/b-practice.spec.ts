@@ -36,7 +36,7 @@ test("practise an MCQ and a descriptive item, and open the source page", async (
       seen.mcq = true;
       await options.getByRole("button", { name: /^A\./ }).click(); // the key of the seeded MCQ
       await expect(page.getByRole("status").filter({ hasText: "Correct." })).toBeVisible();
-      await expect(page.getByText("Answer: A")).toBeVisible();
+      await expect(page.getByText("Correct option: A")).toBeVisible();
     } else {
       seen.descriptive = true;
       await expect(page.getByRole("group", { name: "How did you do?" })).toHaveCount(0);
@@ -120,7 +120,7 @@ test("the chooser offers topics and documents", async ({ page }) => {
   await expect(practise).toHaveAttribute("href", /mode=weak$/);
   const tree = page.getByRole("list", { name: "Paper 1 chapters" });
   await expect(tree).toBeVisible();
-  const rows = tree.getByRole("link", { name: /^Practise / });
+  const rows = tree.getByRole("link", { name: "Practise", exact: true });
   expect(await rows.count()).toBeGreaterThan(0);
   await expect(page.getByRole("link", { name: "Practise all of Paper 1" })).toHaveAttribute(
     "href",

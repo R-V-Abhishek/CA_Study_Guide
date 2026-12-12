@@ -94,3 +94,34 @@ export async function expectOneMarginColumn(page: Page, atLeast = 1): Promise<vo
   expect(edges.length).toBeGreaterThanOrEqual(atLeast);
   expect(new Set(edges).size).toBe(1);
 }
+
+/** The browser seed's account with a grouped plan for today and an imported v1 mock (F12 L0). */
+export const POLISH_SUBJECT = "dev|polish";
+
+/**
+ * Row shape as a test (F12 polish C7): in every row matched by `rows`, the actions sit on the
+ * title's first line, however long the title. `title` and `actions` are selectors inside a
+ * row. Checks at least `atLeast` rows (U10).
+ */
+export async function expectRowActionsOnFirstLine(
+  page: Page,
+  selectors: { rows: string; title: string; actions: string },
+  atLeast = 1,
+): Promise<void> {
+  const misses = await page.evaluate(({ rows, title, actions }) => {
+    const found = [...document.querySelectorAll(rows)];
+    const off = found.flatMap((row) => {
+      const titleEl = row.querySelector(title);
+      const actionsEl = row.querySelector(actions);
+      if (!titleEl || !actionsEl) return [`missing title or actions in: ${row.textContent}`];
+      const first = titleEl.getClientRects()[0];
+      const box = actionsEl.getBoundingClientRect();
+      if (!first || box.height === 0) return [`not rendered: ${row.textContent}`];
+      const titleMid = first.top + first.height / 2;
+      return box.top <= titleMid && box.bottom >= titleMid ? [] : [row.textContent ?? ""];
+    });
+    return { count: found.length, off };
+  }, selectors);
+  expect(misses.count).toBeGreaterThanOrEqual(atLeast);
+  expect(misses.off).toEqual([]);
+}

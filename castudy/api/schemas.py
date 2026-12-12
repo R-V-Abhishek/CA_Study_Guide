@@ -341,6 +341,13 @@ class Mock(Schema):
     answers: list[AttemptOut]
 
 
+class ImportedMock(Schema):
+    """How v1 named an imported mock (API 1.3.0)."""
+
+    label: str
+    paper: int | None
+
+
 class MockSummary(Schema):
     """A mock in the history list; `document` is None for mocks imported from v1."""
 
@@ -352,6 +359,7 @@ class MockSummary(Schema):
     finished_at: datetime | None
     max_marks: Decimal | None
     score: Decimal | None
+    imported: ImportedMock | None  # API 1.3.0: set only for mocks imported from v1
 
 
 class MockList(Schema):
@@ -486,6 +494,9 @@ class PlanEntryOut(Schema):
     rolled_over: bool  # day <> planned_day
     done: bool  # the pass is logged for this concept
     pages: int  # planned pages: a revision pass counts a share of a first read
+    # API 1.3.0: the nearest chapter at or above the concept (a module where the paper has no
+    # chapters above it); None for a paper-level entry. Today groups entries by it.
+    chapter: ConceptRef | None
 
 
 class PlanEntryPatch(Schema):

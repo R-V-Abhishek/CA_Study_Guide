@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from castudy.concepts.store import load_items, save_citations
 from castudy.db.models import (
+    Concept,
     Document,
     Flag,
     Item,
@@ -357,3 +358,18 @@ def test_backfill_citations_without_retagging(engine: Engine, seed: Seed) -> Non
             select(func.count()).select_from(Item).where(Item.tag_signature.is_not(None))
         )
         assert tagged == 0  # tag signatures untouched: no tagger version bump
+
+
+def test_concepts_found_by_a_cited_key(client: TestClient, engine: Engine, cited: Seed) -> None:
+    """C5: a key-only query ("Ind AS 115") finds concepts whose title cites it."""
+    target = cited.concepts["P1/M1/C2"]
+    with Session(engine) as session:
+        concept = session.get(Concept, target)
+        assert concept is not None
+        concept.title = "IND AS 115 REVENUE FROM CONTRACTS WITH CUSTOMERS"
+        session.commit()
+    body = client.get(f"{API}/search", params={"q": "Ind AS 115"}).json()
+    assert body["words"] == [] and [c["id"] for c in body["concepts"]] == [target]
+    assert client.get(f"{API}/search", params={"q": "Ind AS 11"}).json()["concepts"] == []
+    in_p4 = client.get(f"{API}/search", params={"q": "Ind AS 115", "paper": 4}).json()
+    assert in_p4["concepts"] == []

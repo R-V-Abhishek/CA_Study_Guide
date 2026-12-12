@@ -1176,6 +1176,32 @@
         "title": "FlagPatch",
         "type": "object"
       },
+      "ImportedMock": {
+        "description": "How v1 named an imported mock (API 1.3.0).",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "paper": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper"
+          }
+        },
+        "required": [
+          "label",
+          "paper"
+        ],
+        "title": "ImportedMock",
+        "type": "object"
+      },
       "IngestStatus": {
         "properties": {
           "attention": {
@@ -2202,6 +2228,16 @@
             "title": "Id",
             "type": "integer"
           },
+          "imported": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportedMock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "max_marks": {
             "anyOf": [
               {
@@ -2249,7 +2285,8 @@
           "deadline",
           "finished_at",
           "max_marks",
-          "score"
+          "score",
+          "imported"
         ],
         "title": "MockSummary",
         "type": "object"
@@ -2650,6 +2687,16 @@
       },
       "PlanEntryOut": {
         "properties": {
+          "chapter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConceptRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "concept": {
             "$ref": "#/components/schemas/ConceptRef"
           },
@@ -2714,7 +2761,8 @@
           "origin",
           "rolled_over",
           "done",
-          "pages"
+          "pages",
+          "chapter"
         ],
         "title": "PlanEntryOut",
         "type": "object"
@@ -3481,7 +3529,7 @@
   },
   "info": {
     "title": "CA Study Guide 2.0",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "openapi": "3.1.0",
   "paths": {

@@ -3,6 +3,14 @@ import type { Schemas } from "../../api/client";
 export type MockQuestion = Schemas["MockQuestion"];
 export type ChoiceGroup = Schemas["ChoiceGroupOut"];
 
+/** A mock's name in the history: its document, or an imported mock's v1 label and paper. */
+export function mockTitle(mock: Pick<Schemas["MockSummary"], "document" | "imported">): string {
+  if (mock.document !== null) return mock.document.title;
+  if (mock.imported === null) return "Imported mock";
+  const { label, paper } = mock.imported;
+  return paper === null ? label : `${label}, Paper ${paper}`;
+}
+
 /** Whole seconds left until the deadline (never negative); null for an untimed mock. */
 export function secondsLeft(deadline: string | null, nowMs: number): number | null {
   if (deadline === null) return null;

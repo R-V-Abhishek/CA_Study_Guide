@@ -8,11 +8,15 @@ Kept apart from `seed_library` because the API tests assert its exact counts. Ad
   (the S2 answer-layout cases);
 - a second leftover with a best guess, so each browser of a run can tag one (the database is
   shared by Chromium and WebKit);
-- `item_citation` rows, as `caf2 tag` leaves them, so section-key search finds items.
+- `item_citation` rows, as `caf2 tag` leaves them, so section-key search finds items;
+- F12 polish: a question paper with no items (Practice hides it), and the account
+  `POLISH_SUBJECT` with a v1-imported mock and today's plan across two papers and three
+  chapters, two of its entries rolled over from yesterday (the Today grouping).
 
 No ICAI text: every page and answer is invented.
 """
 
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -20,10 +24,21 @@ import pymupdf
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from castudy.api.context import OWNER_TIMEZONE
 from castudy.concepts.store import load_items, save_citations
-from castudy.db.models import Document, Item, SourceItem
+from castudy.db.models import Account, Document, Item, MockSession, PlanEntry, SourceItem
 from castudy.store.blob_store import BlobStore
-from castudy.testing.api import Seed, _item, seed_library
+from castudy.testing.api import Seed, _document, _item, seed_library
+
+POLISH_SUBJECT = "dev|polish"
+# (path, pass, rolled over from yesterday): today's plan for POLISH_SUBJECT.
+POLISH_PLAN = (
+    ("P1/M1/C1/U1/T1", 1, True),
+    ("P1/M1/C1/U1/T2", 1, True),
+    ("P1/M1/C1/U2", 1, False),
+    ("P1/M1/C2/T1", 1, False),
+    ("P4/M1/C1/T1", 1, False),
+)
 
 # Lines are drawn at these PDF-point positions; block refs below point at them.
 LINE_Y = (96.0, 140.0, 184.0)
@@ -52,6 +67,7 @@ def _pdf(title: str, pages: int) -> bytes:
 def seed_browser(session: Session, blob_root: Path) -> Seed:
     """Write the seed and its blobs; the caller commits."""
     seed = seed_library(session)
+    _document(session, seed, "qp-p1", category="question_paper", paper=1, attempt="2025-11")
     store = BlobStore(blob_root)
     rows = session.execute(
         select(Document, SourceItem).join(SourceItem, SourceItem.id == Document.source_item_id)
@@ -78,7 +94,42 @@ def seed_browser(session: Session, blob_root: Path) -> Seed:
           answer="Remeasure the lease liability at the effective date of the modification.",
           tag_status="leftover",
           tag_note="lexical margin 0.04 < 0.10: P1/M1/C2 vs P1/M1/C1")  # fmt: skip
+    _seed_polish_account(session, seed)
     session.flush()
     save_citations(session, load_items(session))
     session.flush()
     return seed
+
+
+def _seed_polish_account(session: Session, seed: Seed) -> None:
+    """POLISH_SUBJECT: an imported v1 mock and today's grouped plan (F12 polish L0)."""
+    account = Account(auth_subject=POLISH_SUBJECT, display_name="Polish")
+    session.add(account)
+    session.flush()
+    taken = datetime.now(OWNER_TIMEZONE) - timedelta(days=72)
+    session.add(
+        MockSession(
+            account_id=account.id,
+            document_id=None,
+            started_at=taken,
+            finished_at=taken,  # the v1 importer sets both to the day it was taken
+            max_marks=Decimal("100"),
+            score=Decimal("65"),
+            composition={
+                "v1": {"label": "MTP Series 1 (Sep 2026)", "paper": "P4", "attempt": None,
+                       "notes": ""}
+            },
+        )
+    )  # fmt: skip
+    today = datetime.now(OWNER_TIMEZONE).date()
+    for path, pass_no, rolled in POLISH_PLAN:
+        session.add(
+            PlanEntry(
+                account_id=account.id,
+                concept_id=seed.concepts[path],
+                pass_no=pass_no,
+                day=today,
+                planned_day=today - timedelta(days=1) if rolled else today,
+                origin="auto",
+            )
+        )

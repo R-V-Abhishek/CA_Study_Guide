@@ -36,6 +36,7 @@ export {
 } from "./Layout";
 export { ProgressFraction, type ProgressFractionProps } from "./ProgressFraction";
 export { SplitPane, type SplitPaneProps } from "./SplitPane";
+export { StatList, type StatListProps } from "./StatList";
 export {
   EmptyState,
   KeyboardShortcut,
@@ -48,6 +49,7 @@ export {
 } from "./States";
 export { Table, type TableColumn, type TableProps, type TableRow } from "./Table";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs";
+export { TextLink, type TextLinkProps } from "./TextLink";
 export {
   Toast,
   ToastProvider,

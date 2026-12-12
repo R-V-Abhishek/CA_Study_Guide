@@ -37,7 +37,7 @@ describe("ItemView", () => {
   it("shows the outdated reason and marks the key option once the answer is shown", () => {
     render(<ItemView item={base} showAnswer />);
     expect(screen.getByText("Superseded by a later amendment")).toBeTruthy();
-    expect(screen.getByText("Answer: B")).toBeTruthy();
+    expect(screen.getByText("Correct option: B")).toBeTruthy();
     const key = screen.getByText("Lower of cost and NRV");
     expect(key.className).toContain("option-key");
     expect(screen.getByText("Cost").className).not.toContain("option-key");
@@ -45,7 +45,7 @@ describe("ItemView", () => {
 
   it("hides the key option while the answer is hidden", () => {
     render(<ItemView item={base} showAnswer={false} />);
-    expect(screen.queryByText("Answer: B")).toBeNull();
+    expect(screen.queryByText("Correct option: B")).toBeNull();
     expect(screen.getByText("Lower of cost and NRV").className).not.toContain("option-key");
   });
 });

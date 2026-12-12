@@ -35,6 +35,7 @@ import {
   Skeleton,
   SourceCite,
   SplitPane,
+  StatList,
   Table,
   Tabs,
   TermGrid,
@@ -43,6 +44,7 @@ import {
   ToastProvider,
   Tree,
   TreeRow,
+  TextLink,
   useToast,
   WeightBar,
   WorkedExample,
@@ -378,11 +380,20 @@ function TreeSections() {
   return (
     <>
       <Section name="Tree" note="A list of rows whose margin notes sit in the page margin.">
-        <Tree label="Sample chapters">
+        <Tree
+          label="Sample chapters"
+          columns={{ progress: "Topics studied", aside: "Exam weight" }}
+        >
           <TreeRow
             name="Chapter 1 Basics"
             margin="Pass 1"
             progress={<ProgressFraction done={3} total={8} unit="topics" />}
+            aside="4%"
+            actions={
+              <TextLink to="/design" quiet>
+                Practise
+              </TextLink>
+            }
           />
           <TreeRow
             name="Chapter 2 Ratios"
@@ -772,6 +783,26 @@ export default function DesignGallery() {
           </Demo>
         </Section>
         <TabsSection />
+        <Section name="TextLink" note="In prose, underlined; quiet in dense rows until hover.">
+          <Demo label="Prose and quiet">
+            <p>
+              Read the <TextLink to="/design">source page</TextLink> first.
+            </p>
+            <TextLink to="/design" quiet>
+              Practise
+            </TextLink>
+          </Demo>
+        </Section>
+        <Section name="StatList" note="Each figure with what it counts, on one line.">
+          <StatList
+            label="Sample summary"
+            items={[
+              { value: "143", label: "study days before the exam" },
+              { value: "160", label: "pages a day of capacity" },
+              { value: "5,268", label: "entries covering 16,109 pages" },
+            ]}
+          />
+        </Section>
         <Section
           name="SplitPane"
           note="Extracted text beside its source page; stacks below 900 px."
