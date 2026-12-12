@@ -103,11 +103,20 @@ Throughout, `HOST` means `cafdeploy@caf-home` over the tailnet.
     ```
     (Copy `scripts/v1_export.py` to the host first if you need it; the usage is in `docs/api/v1-export.md`.)
 
+    v1 has two active users since 2026-11, so pass `--user-id 1` (you; the second account is not migrated). The export can run inside v1's running web container, as its read-only backup role, with no new container:
+    ```sh
+    # from the laptop
+    ssh HOST 'umask 077; f=/srv/castudy2/data/inbox/v1-export.json; docker exec -i caf-web-1 sh -c \
+      '"'"'exec python3 - --database-url "$BACKUP_DATABASE_URL" --user-id 1 --out -'"'"' > $f.tmp && mv $f.tmp $f' \
+      < scripts/v1_export.py
+    ```
+
 14. **[agent, cafdeploy]** Import it. This is safe to repeat. The built-in verifier compares every row; it must report `0` mismatches.
     ```sh
     cd /opt/castudy2/current
     docker compose -p castudy2 --env-file /etc/castudy2/compose.env -f compose.yml --profile tools \
-      run --rm admin import-v1 /srv/castudy2/data/inbox/v1-export.json --dry-run
+      run --rm admin import-v1 /srv/castudy2/data/inbox/v1-export.json --dry-run \
+      --report /srv/castudy2/data/inbox/import-report-dry-run.json
     docker compose -p castudy2 --env-file /etc/castudy2/compose.env -f compose.yml --profile tools \
       run --rm admin import-v1 /srv/castudy2/data/inbox/v1-export.json \
       --report /srv/castudy2/data/inbox/import-report.json
