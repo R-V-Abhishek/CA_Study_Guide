@@ -48,7 +48,7 @@ v2 serves `https://caf-home.tailf901d2.ts.net` since **2026-12-12 16:38 UTC (22:
 - **v1's plaintext backups are unreadable to `cafdeploy`** (uid 10001, 0700). The runbook's `ls` there showed nothing, so `activate` was given the encrypted backup instead, which it already accepted.
 
 ## Follow-ups
-- **Owner:** run runbook step 21 (staging off).
+- Runbook step 21 done by the owner on 2026-12-12: the `:8443` listener is off, and only `/` on 443 → v2 remains.
 - Redact the query string of `/api/auth/callback` in access logs (exit 12 finding).
 - Snapshots made in the image are named `…-nogit`: pass the release revision from the receipt.
 - Image headroom is 3 MB under the 600 MB limit. Look at the 409 MB layer (Python dependencies) before it grows.
