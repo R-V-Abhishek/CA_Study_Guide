@@ -179,3 +179,15 @@ A and B share no files, and both code only against C1–C7. The integrator merge
 - **The running `caf2 serve` on :8000 must be restarted after an API change:** the integrator's attempt to stop it was blocked, so the owner restarts it before the real-data pass.
 
 **Final run** after the real-data fixes (2026-12-12): format, lint, type-check, `check:api`, Vitest 128, build, size and `build:test` all exit 0. Playwright **230 passed** (7.8 min, Chromium and WebKit), exit 0. No backend change since pytest 501. An earlier run on `eab47ac` also passed 230. No disposable containers were left behind (only `castudy2-db-1` and v1's `ca_study_guide-db-1` running).
+
+**Follow-ups found while doing F1-F2 exit 12 on real data (2026-12-12)**
+- **Fixed now (`6070cf9`):** after answering an MCQ in practice, every option looked the same, because disabled buttons lost the chosen style. The chosen option and the key are now marked ("your answer", "correct"), and the key is stated once.
+- **Open, worth a small stage before or alongside D1:**
+  - **A mock shows the source page from the Suggested Answers PDF beside each question,** which can reveal answers under exam conditions. Hide the page during a running mock, or show the question paper's page instead.
+  - **Clicking a question in a running mock doesn't bring it into view:** it sits below a list of about 30 rows.
+  - **Some mock labels read "QMCQ 13"** in the running mock but "MCQ 13" in the result.
+  - **Some MTP document titles are garbled** ("Series â€" I"): UTF-8 read as Latin-1 where the titles were captured.
+  - **Once a topic is marked on Today, "Practise" jumps sideways** into the button's slot.
+  - **Question papers list "0 items"** because questions are filed under the suggested answers. Say so on the page.
+  - **"no marks" wraps in the mock's margin.**
+
