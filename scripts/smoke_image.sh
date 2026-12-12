@@ -30,7 +30,7 @@ EXPECTED_API="${2:-$(docker image inspect "$IMAGE" --format '{{ index .Config.La
 chmod 777 "$DATA"
 docker network create "$NET" >/dev/null
 docker run -d --name "$DB" --network "$NET" --network-alias db \
-  -e POSTGRES_USER=castudy -e POSTGRES_DB=castudy -e "POSTGRES_PASSWORD=$PW" postgres:16-bookworm >/dev/null
+  -e POSTGRES_USER=castudy -e POSTGRES_DB=castudy -e "POSTGRES_PASSWORD=$PW" postgres:16.16-bookworm >/dev/null
 for _ in $(seq 1 60); do
   docker exec "$DB" pg_isready -h 127.0.0.1 -U castudy -d castudy >/dev/null 2>&1 && break
   sleep 1

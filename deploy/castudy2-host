@@ -316,7 +316,7 @@ scratch_steps() { # snapshot name
     url=postgresql+psycopg://castudy:$pw@$SCRATCH_CTR:5432/castudy
     run docker network create --internal "$SCRATCH_NET" || return 1
     run docker run -d --name "$SCRATCH_CTR" --network "$SCRATCH_NET" -e POSTGRES_USER=castudy \
-        -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=castudy --tmpfs /var/lib/postgresql/data postgres:16 || return 1
+        -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=castudy --tmpfs /var/lib/postgresql/data postgres:16.16-bookworm || return 1
     if [[ $DRY != 1 ]]; then
         for ((i = 0; i < 60; i++)); do
             docker exec "$SCRATCH_CTR" pg_isready -U castudy -d castudy >/dev/null 2>&1 && break

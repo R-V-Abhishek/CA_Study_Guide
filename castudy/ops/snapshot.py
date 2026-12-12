@@ -116,6 +116,21 @@ def _counts(conn: Connection) -> dict[str, int]:
     }
 
 
+def _server_version(conn: Connection) -> int:
+    return int(conn.execute(text("SHOW server_version_num")).scalar_one())
+
+
+def _check_server(conn: Connection, manifest: dict[str, Any]) -> None:
+    """A dump restores only into a server at least as new as its source: a newer minor
+    release can carry catalogue options (e.g. per-column `attoptions`) an older one rejects."""
+    source = manifest.get("server_version_num")
+    if source is not None and _server_version(conn) < int(source):
+        raise SnapshotError(
+            f"Target PostgreSQL {_server_version(conn)} is older than the snapshot's source "
+            f"{source}; restore into PostgreSQL {source} or newer"
+        )
+
+
 def _alembic_head(conn: Connection) -> str:
     heads = conn.execute(text(f"SELECT version_num FROM {SCHEMA}.alembic_version")).scalars().all()
     if len(heads) != 1:
@@ -248,6 +263,7 @@ def create_snapshot(database_url: str, blob_root: Path, out_parent: Path) -> Pat
                     raise SnapshotError(f"Schema {SCHEMA} does not exist in the database")
                 counts = _counts(conn)
                 head = _alembic_head(conn)
+                server = _server_version(conn)
                 # The exporting transaction stays open until pg_dump has finished.
                 _run(
                     [
@@ -267,6 +283,7 @@ def create_snapshot(database_url: str, blob_root: Path, out_parent: Path) -> Pat
             "created": created.isoformat().replace("+00:00", "Z"),
             "git_commit": commit,
             "alembic_head": head,
+            "server_version_num": server,
             "tables": counts,
             "db_dump_sha256": _sha256_file(work / DUMP_NAME),
             "blobs": {
@@ -359,6 +376,7 @@ def verify_snapshot(snapshot: Path, restore_into: str | None = None) -> dict[str
         engine = create_engine(restore_into)
         try:
             with engine.connect() as conn:
+                _check_server(conn, manifest)
                 if _schema_exists(conn):
                     raise SnapshotError(f"Schema {SCHEMA} already exists in the --restore-into DB")
         finally:
@@ -386,6 +404,7 @@ def restore_snapshot(
     engine = create_engine(database_url)
     try:
         with engine.connect() as conn:
+            _check_server(conn, manifest)
             if _schema_exists(conn):
                 counts = {t: n for t, n in _counts(conn).items() if t != "alembic_version"}
                 rows = sum(counts.values())

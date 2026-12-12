@@ -88,6 +88,7 @@ def test_create_layout_and_manifest(snap: Path, seeded: Engine) -> None:
     manifest = json.loads((snap / "manifest.json").read_text())
     assert manifest["format"] == 1
     assert manifest["alembic_head"] == snapshot._alembic_head(seeded.connect())
+    assert manifest["server_version_num"] >= 160000
     assert manifest["tables"]["account"] == 1
     assert manifest["tables"]["alembic_version"] == 1
     assert manifest["tables"]["item"] > 0
@@ -166,6 +167,20 @@ def test_restore_yes_replaces_populated_schema_without_accounts(
         snapshot.restore_snapshot(snap, target_url, tmp_path / "b")
     snapshot.restore_snapshot(snap, target_url, tmp_path / "b", yes=True)
     assert _facts(target_url) == _facts(database_url)
+
+
+def test_restore_and_trial_refuse_an_older_server(
+    snap: Path, target_url: str, tmp_path: Path
+) -> None:
+    _edit_manifest(snap, lambda m: m.update(server_version_num=999999))
+    with pytest.raises(SnapshotError, match="older than the snapshot's source"):
+        snapshot.restore_snapshot(snap, target_url, tmp_path / "b")
+    with pytest.raises(SnapshotError, match="older than the snapshot's source"):
+        snapshot.verify_snapshot(snap, restore_into=target_url)
+    engine = create_engine(target_url)
+    with engine.connect() as conn:
+        assert not snapshot._schema_exists(conn)
+    engine.dispose()
 
 
 def test_restore_refuses_head_mismatch(
