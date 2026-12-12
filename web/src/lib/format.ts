@@ -123,3 +123,9 @@ export function displayTitle(title: string): string {
 export function formatDate(timestamp: string | Date): string {
   return formatDateTime(timestamp).split(",")[0]!;
 }
+
+/** `formatDate` without the year when it is the year of `now`, e.g. `30 Sep`; fits one margin line. */
+export function formatShortDate(timestamp: string | Date, now: Date = new Date()): string {
+  const date = formatDate(timestamp);
+  return date.endsWith(` ${formatDate(now).slice(-4)}`) ? date.slice(0, -5) : date;
+}

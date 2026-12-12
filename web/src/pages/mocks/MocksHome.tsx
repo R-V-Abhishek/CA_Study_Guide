@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { api, invalidate, unwrap, type Schemas } from "../../api/client";
 import { keys, STALE_AFTER } from "../../api/keys";
 import { useCursorList } from "../../api/useCursorList";
-import { formatDate, formatNumber } from "../../lib/format";
+import { formatNumber, formatShortDate } from "../../lib/format";
 import { mockHref, practiceHref } from "../../lib/links";
 import {
   Button,
@@ -256,7 +256,7 @@ function History() {
           {[...open, ...finished].map((mock) => {
             const title = mockTitle(mock);
             return (
-              <MarginRow key={mock.id} note={formatDate(mock.started_at)}>
+              <MarginRow key={mock.id} note={formatShortDate(mock.started_at)}>
                 <div className="flex flex-wrap items-baseline gap-x-3">
                   <span>{title}</span>
                   {isOpen(mock) ? (

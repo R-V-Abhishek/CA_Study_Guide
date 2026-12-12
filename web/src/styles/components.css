@@ -396,6 +396,7 @@ button.tree-toggle:hover {
 /* ---------- buttons ---------- */
 .btn,
 .icon-btn {
+  white-space: nowrap;
   font: inherit;
   font-weight: 500;
   border-radius: var(--radius);

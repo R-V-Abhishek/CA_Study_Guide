@@ -7,14 +7,15 @@ import { documentHref } from "../../lib/links";
 import {
   Button,
   EmptyState,
-  MarginRow,
   Page,
   Panel,
   ProblemMessage,
   SelectField,
   Skeleton,
+  Table,
   TextField,
 } from "../../ui";
+import { formatNumber } from "../../lib/format";
 import { attemptLabel } from "../practice/practiceLogic";
 import { categoryLabel, PAPERS } from "./labels";
 
@@ -95,22 +96,31 @@ export function DocumentsPage() {
         {!list.isPending && list.error === null && list.items.length === 0 && (
           <EmptyState title="No documents match these filters" />
         )}
-        {list.items.map((doc) => (
-          <MarginRow
-            key={doc.id}
-            note={[
-              doc.paper ? `Paper ${doc.paper}` : null,
-              doc.attempt ? attemptLabel(doc.attempt) : null,
-            ]
-              .filter(Boolean)
-              .join(", ")}
-          >
-            <Link to={documentHref(doc.id)}>{doc.title}</Link>{" "}
-            <span className="item-row-concept">
-              {categoryLabel(doc.category)}, {doc.items} items, {doc.page_count} pages
-            </span>
-          </MarginRow>
-        ))}
+        {list.items.length > 0 && (
+          <Table
+            caption="Documents"
+            captionHidden
+            columns={[
+              { key: "document", header: "Document" },
+              { key: "kind", header: "Kind" },
+              { key: "paper", header: "Paper" },
+              { key: "attempt", header: "Attempt" },
+              { key: "items", header: "Items", align: "end" },
+              { key: "pages", header: "Pages", align: "end" },
+            ]}
+            rows={list.items.map((doc) => ({
+              key: doc.id,
+              cells: {
+                document: <Link to={documentHref(doc.id)}>{doc.title}</Link>,
+                kind: categoryLabel(doc.category),
+                paper: doc.paper ? `Paper ${doc.paper}` : "",
+                attempt: doc.attempt ? attemptLabel(doc.attempt) : "",
+                items: formatNumber(doc.items),
+                pages: formatNumber(doc.page_count),
+              },
+            }))}
+          />
+        )}
         {list.hasMore && (
           <Button busy={list.isFetchingMore} onClick={list.loadMore}>
             Show more documents

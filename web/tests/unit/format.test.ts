@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   displayTitle,
   formatDate,
+  formatShortDate,
   formatMonth,
   formatDateTime,
   formatDay,
@@ -60,5 +61,15 @@ describe("format", () => {
     );
     expect(displayTitle("TDS")).toBe("TDS"); // too short to be a printed heading
     expect(displayTitle("Revenue under Ind AS 115")).toBe("Revenue under Ind AS 115");
+  });
+});
+
+describe("formatShortDate", () => {
+  const now = new Date("2026-12-12T06:00:00Z");
+  test("drops the year of now", () => {
+    expect(formatShortDate("2026-09-30T06:00:00Z", now)).toBe("30 Sep");
+  });
+  test("keeps any other year", () => {
+    expect(formatShortDate("2025-09-30T06:00:00Z", now)).toBe("30 Sep 2025");
   });
 });

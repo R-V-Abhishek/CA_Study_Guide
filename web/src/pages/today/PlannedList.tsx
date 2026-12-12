@@ -64,17 +64,21 @@ function EntryRow({ entry, actions }: { entry: PlanEntry; actions: ReactNode }) 
 
 function ChapterSection({
   group,
+  alone,
   open,
   onToggle,
   actions,
 }: {
   group: ChapterGroup;
+  /** The only chapter planned for its paper today: the paper heading already names it. */
+  alone: boolean;
   open: boolean;
   onToggle: () => void;
   actions: (entry: PlanEntry) => ReactNode;
 }) {
-  // A chapter with one topic, or none at all, needs no subheading of its own.
-  const heading = group.chapter !== null && group.entries.length > 1;
+  // Every chapter gets a subheading, so a one-topic chapter never reads as part of the chapter
+  // above it. Only a paper's lone one-topic chapter goes without, under the paper heading.
+  const heading = group.chapter !== null && !(alone && group.entries.length === 1);
   const rolled = group.rolledOver.length;
   const title = group.chapter ? displayTitle(group.chapter.title) : "";
   return (
@@ -137,6 +141,7 @@ function PaperSection({
           <ChapterSection
             key={chapter.key}
             group={chapter}
+            alone={group.chapters.length === 1}
             open={!collapsed.has(chapter.key)}
             onToggle={() => toggle(chapter.key)}
             actions={actions}

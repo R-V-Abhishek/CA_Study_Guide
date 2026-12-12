@@ -190,6 +190,18 @@ test.describe("as the polish account (read only)", () => {
     await expect(history.getByRole("link", { name: /Resume/ })).toHaveCount(0); // a v1 score
     expect(await history.innerText()).not.toContain("00:00");
     expect(await history.innerText()).not.toContain("Imported from v1");
+    // Each date note fits beside its own one-line row instead of spilling into the next.
+    const notes = history.locator(".margin-cell").filter({ hasText: /\d/ });
+    expect(await notes.count()).toBeGreaterThan(0);
+    for (const note of await notes.all()) {
+      const lines = await note.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+        return tops.size;
+      });
+      expect(lines).toBe(1);
+    }
     const start = page.getByRole("table", { name: "Papers you can start as a mock" });
     await expect(start.getByRole("columnheader", { name: "Paper" })).toBeVisible();
     await expect(start.getByRole("columnheader", { name: "Attempt" })).toBeVisible();

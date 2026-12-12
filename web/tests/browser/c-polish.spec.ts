@@ -66,7 +66,7 @@ test("Today groups the plan by paper and chapter, with totals from the calendar"
   const sum = day.planned.reduce((total, e) => total + e.pages, 0);
   expect(sum).toBe(day.planned_pages);
 
-  // A chapter subheading for P1/M1/C1 with its three topics; one-entry groups have none.
+  // A chapter subheading for P1/M1/C1 with its three topics.
   const c1 = day.planned.filter((e) => e.chapter?.path === "P1/M1/C1");
   expect(c1).toHaveLength(3);
   const c1Pages = c1.reduce((total, e) => total + e.pages, 0);
@@ -78,12 +78,27 @@ test("Today groups the plan by paper and chapter, with totals from the calendar"
   expect(rolled).toHaveLength(2);
   const from = formatDay(rolled[0]!.planned_day, { year: false });
   await expect(subhead).toContainText(`2 rolled over from ${from}`);
-  const crowded = new Set(
+  // Every chapter has a subheading, one-topic chapters included, unless it is the only
+  // chapter planned for its paper and has one topic (the paper heading names it).
+  const headed = new Set(
     day.planned
-      .map((e) => e.chapter?.id)
-      .filter((id) => day.planned.filter((e) => e.chapter?.id === id).length > 1),
+      .filter((e) => {
+        const paper = day.planned.filter((p) => p.concept.paper === e.concept.paper);
+        const chapters = new Set(paper.map((p) => p.chapter?.id));
+        const same = paper.filter((p) => p.chapter?.id === e.chapter?.id);
+        return e.chapter !== null && (chapters.size > 1 || same.length > 1);
+      })
+      .map((e) => e.chapter!.id),
   );
-  await expect(page.getByRole("heading", { level: 4 })).toHaveCount(crowded.size);
+  expect(headed.size).toBeGreaterThan(1);
+  await expect(page.getByRole("heading", { level: 4 })).toHaveCount(headed.size);
+  const c2 = day.planned.find((e) => e.chapter?.path === "P1/M1/C2");
+  expect(c2).toBeDefined();
+  const c2Head = page.getByRole("heading", { level: 4, name: displayTitle(c2!.chapter!.title) });
+  await expect(c2Head).toBeVisible();
+  await expect(
+    c2Head.locator("xpath=ancestor::*[contains(@class,'today-subhead')][1]"),
+  ).toContainText("1 topic");
   // Each rolled-over row keeps a short marker, not the repeated date.
   await expect(page.getByText("rolled over", { exact: true })).toHaveCount(2);
   await expect(page.getByText(`rolled over from ${from}`, { exact: true })).toHaveCount(0);

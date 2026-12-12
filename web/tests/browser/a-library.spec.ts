@@ -77,8 +77,10 @@ test("documents filter by category", async ({ page }) => {
   const before = await page.getByText(/\d+ shown/).textContent();
   await page.getByLabel("Category").selectOption("rtp");
   await expect(page).toHaveURL(/category=rtp/);
-  await expect(page.getByText(/^RTP, \d+ items/).first()).toBeVisible();
-  expect(await page.getByText(/^(MTP|Study material), \d+ items/).count()).toBe(0);
+  const table = page.getByRole("table", { name: "Documents" });
+  const kinds = table.locator("tbody tr td:nth-child(2)");
+  await expect(kinds.first()).toHaveText("RTP");
+  await expect.poll(async () => [...new Set(await kinds.allInnerTexts())]).toEqual(["RTP"]);
   const after = await page.getByText(/\d+ shown/).textContent();
   expect(Number.parseInt(after ?? "0")).toBeGreaterThan(0);
   expect(Number.parseInt(after ?? "0")).toBeLessThanOrEqual(Number.parseInt(before ?? "0"));
