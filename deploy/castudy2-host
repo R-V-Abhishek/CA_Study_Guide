@@ -114,7 +114,7 @@ cmd_prepare() {
     for u in castudy2.service castudy2-backup.service castudy2-backup.timer; do
         [[ -f $units/$u ]] || die "missing unit file $units/$u (copy the whole deploy/ kit)"
     done
-    log "Creating v2 directories (v1's /srv/caf, /opt/caf and /etc/caf are not touched)."
+    log "Creating v2 directories (nothing of v1 is touched)."
     run install -d -m 0750 -o "$RUN_USER" -g "$RUN_USER" "$ROOT" "$ROOT/data" "$ROOT/data/blobs" "$ROOT/data/cache" \
         "$ROOT/data/inbox" "$BACKUPS" "$OPT" "$OPT/releases"
     # postgres:16 runs as uid 999 and needs to own its data directory (its entrypoint also chowns it).
@@ -228,7 +228,10 @@ cmd_restore() {
         'exec caf2 snapshot restore "$1" --database-url "$CASTUDY_DATABASE_URL" --blob-root "$2"' _ \
         "$CONT_BACKUPS/$name" "$CONT_BLOBS"
     run compose --profile tools run --rm -T admin db upgrade
-    rset --arg n "$name" --arg at "$(now)" '.restore={snapshot:$n, at:$at} | del(.recovery)'
+    # The snapshot carries the laptop's sign-in state; drop it so no copied session works in production.
+    run compose exec -T db psql -U castudy -d castudy -v ON_ERROR_STOP=1 \
+        -c 'DELETE FROM castudy.auth_session; DELETE FROM castudy.login_transaction;'
+    rset --arg n "$name" --arg at "$(now)" '.restore={snapshot:$n, at:$at, sessions_cleared:true} | del(.recovery)'
     log "Restored. Next: start."
 }
 
