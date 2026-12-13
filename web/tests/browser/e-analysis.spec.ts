@@ -1,30 +1,11 @@
 // A1 lane E: the exam analysis in the browser.
 //
-// Two groups:
-//  - "degrades": runs on any backend. Before lanes A-C are merged the endpoints answer 501 and the
-//    views must say so quietly; after, they must render or say "not analysed yet".
-//  - "@a1-backend" (exit 7): needs the analysed seed listed below, so it only runs when
-//    A1_BACKEND=1. The integrator runs it after the merge with:
-//      A1_BACKEND=1 pnpm test:browser --grep @a1-backend
-//
-// Seed the browser server needs for "@a1-backend" (castudy/testing/browser_seed.py, then
-// `analyse` the seed so `generated_at` is set); ids are discovered through the API, never fixed:
-//  1. Paper 2: at least two exam attempts (suggested-answer documents, `attempt` set) with
-//     `exam_slot` rows Q1 and Q2 (Q1 compulsory), each with an `exam_mark` attributing marks to a
-//     chapter, and `item_id` pointing at a published top-level item with blocks on a page.
-//  2. A second chapter in paper 2 so the heatmap has two rows (one asked once, one twice).
-//  3. One `examiner_comment` (paper 2) with `item_id` = a slot's item, `number` "Q1", `text` and
-//     `topic_phrase` set, `page_start` on the exam document.
-//  4. One MTP item (document category mtp, paper 2, reachable by `practice?document=`) with an
-//     `item_link` kind asked_in_exam whose other item is that exam item (score >= 0.3).
-//  5. An `ingest_run` row for the analysis, so `generated_at` is not null on every response.
-//  6. Marks at risk: any paper-2 chapter with `exam_mark` rows gives expected marks > 0; the signed
-//     in subject needs no attempts (mastery 0).
+// "degrades" checks the shell and the states; "exit 7" runs against the analysed paper-2 seed
+// (castudy/testing/analysis_seed.py: two exam attempts, a comment file, an MTP that reproduces
+// one exam question, built with the real `analyse` code). Ids are found through the API.
 import { getJson } from "./b-helpers";
 import { expect, expectOneMarginColumn, signIn, test, type SignedIn } from "./fixtures";
 import type { Page } from "@playwright/test";
-
-const needsBackend = process.env.A1_BACKEND !== "1";
 
 test.describe("degrades", () => {
   let me: SignedIn;
@@ -69,12 +50,27 @@ test.describe("degrades", () => {
   });
 });
 
-async function firstExamItem(page: Page): Promise<{ id: number }> {
-  const slots = await getJson<{ rows: { cells: { item_id: number }[] }[] }>(
+/** The paper-2 MTP document and its item that was asked in an exam. */
+async function askedMtpItem(page: Page): Promise<{ document: number; item: number }> {
+  const documents = await getJson<{
+    items: { id: number; category: string; paper: number | null }[];
+  }>(page.request, "/api/documents?limit=200");
+  const mtp = documents.items.find((d) => d.category === "mtp" && d.paper === 2);
+  expect(mtp, "an MTP document for paper 2").toBeDefined();
+  const items = await getJson<{ items: { id: number }[] }>(
     page.request,
-    "/api/analysis/papers/2/slots",
+    `/api/items?document=${mtp!.id}&limit=200`,
   );
-  return { id: slots.rows[0]!.cells[0]!.item_id };
+  for (const it of items.items) {
+    const links = await getJson<{ links: { kind: string }[] }>(
+      page.request,
+      `/api/items/${it.id}/exam-links`,
+    );
+    if (links.links.some((l) => l.kind === "asked_in_exam")) {
+      return { document: mtp!.id, item: it.id };
+    }
+  }
+  throw new Error("no MTP item is asked in an exam");
 }
 
 /** Practise through a document's questions until the one with this id shows. */
@@ -98,9 +94,7 @@ async function walkTo(page: Page, itemId: number, limit = 40): Promise<void> {
   throw new Error(`item ${itemId} never came up in ${limit} questions`);
 }
 
-test.describe("exit 7 on real data @a1-backend", () => {
-  test.skip(needsBackend, "needs the analysed A1 seed (A1_BACKEND=1)");
-
+test.describe("exit 7 on real data", () => {
   test.beforeEach(async ({ page }, info) => {
     await signIn(page.request, `dev|a1-exit7-${info.project.name}`, "A1 exit 7");
   });
@@ -111,7 +105,7 @@ test.describe("exit 7 on real data @a1-backend", () => {
     await expect(grid).toBeVisible();
     await expect(page.getByText(/n = \d+ attempts?\. Mark rule v\d+, built/)).toBeVisible();
     await expect(grid.getByText("Q1", { exact: true })).toBeVisible();
-    await expect(grid.getByText("compulsory")).toBeVisible();
+    await expect(grid.getByText("compulsory", { exact: true }).first()).toBeVisible();
     await expectOneMarginColumn(page);
 
     await grid
@@ -141,49 +135,29 @@ test.describe("exit 7 on real data @a1-backend", () => {
     await expect(page.getByText("Paper 6 has no chapter view.")).toBeVisible();
   });
 
-  test("an examiner's comment beside a practice question", async ({ page }) => {
-    const exam = await firstExamItem(page);
-    const item = await getJson<{ document: { id: number } }>(page.request, `/api/items/${exam.id}`);
-    await page.goto(`/practice/session?document=${item.document.id}&mode=any`);
-    await walkTo(page, exam.id);
-    await expect(page.getByRole("heading", { level: 2, name: "Examiner's comments" })).toHaveCount(
-      0,
-    );
+  test("an examiner's comment beside a practice question, after the answer", async ({ page }) => {
+    const { document, item } = await askedMtpItem(page);
+    await page.goto(`/practice/session?document=${document}&mode=any`);
+    await walkTo(page, item);
+    await expect(page.getByText(/^Asked in exam: /)).toBeVisible();
+    await expect(page.getByRole("region", { name: "Examiner's comments" })).toHaveCount(0);
     const options = page.getByRole("group", { name: "Choose an answer" });
     if (await options.isVisible()) await options.getByRole("button").first().click();
     else await page.getByRole("button", { name: "Show answer" }).click();
     const panel = page.getByRole("region", { name: "Examiner's comments" });
     await expect(panel).toBeVisible();
+    await expect(panel.getByText(/ignored the scoping/)).toBeVisible();
     await expect(panel.getByRole("link", { name: /^Source page \d+$/ })).toBeVisible();
   });
 
   test("'Asked in exam' on an MTP question, with the comment shown through it", async ({
     page,
   }) => {
-    const documents = await getJson<{
-      items: { id: number; category: string; paper: number | null }[];
-    }>(page.request, "/api/documents?limit=200");
-    const mtp = documents.items.find((d) => d.category === "mtp" && d.paper === 2);
-    expect(mtp, "an MTP document for paper 2").toBeDefined();
-    const items = await getJson<{ items: { id: number }[] }>(
-      page.request,
-      `/api/items?document=${mtp!.id}&limit=200`,
-    );
-    let asked: number | null = null;
-    for (const it of items.items) {
-      const links = await getJson<{ links: { kind: string }[] }>(
-        page.request,
-        `/api/items/${it.id}/exam-links`,
-      );
-      if (links.links.some((l) => l.kind === "asked_in_exam")) {
-        asked = it.id;
-        break;
-      }
-    }
-    expect(asked, "an MTP item asked in an exam").not.toBeNull();
-    await page.goto(`/library/items/${asked}`);
+    const { item } = await askedMtpItem(page);
+    await page.goto(`/library/items/${item}`);
     await expect(page.getByText(/^Asked in exam: /)).toBeVisible();
     await expect(page.getByRole("region", { name: "Examiner's comments" })).toBeVisible();
+    await expect(page.getByText(/Shown through the exam question/)).toBeVisible();
     await page.getByRole("link", { name: "Open that question" }).first().click();
     await expect(page).toHaveURL(/\/library\/items\/\d+$/);
   });
