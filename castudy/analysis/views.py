@@ -197,6 +197,12 @@ def _derived_marks(exam_bp: bp.Blueprint, leaf_marks: dict[int, Decimal]) -> Dec
     return total or None
 
 
+def _part_order(label: str) -> tuple[int, str, bool]:
+    """Sort key for part labels: length first so "(b)" < "(aa)", then text, "alt" last."""
+    base, _, alt = label.partition(" ")
+    return (len(base), base, bool(alt))
+
+
 def slot_map(db: Session, paper: int) -> SlotMap:
     data = load_paper(db, paper)
     under = _descendants(data)
@@ -256,11 +262,14 @@ def slot_map(db: Session, paper: int) -> SlotMap:
         )
         if marks is None and complete:
             marks = _derived_marks(blueprints[slot.attempt], leaf_marks)
-        parts = [
-            data.items[c].number
-            for c in under[slot.item_id]
-            if data.items[c].parent_item_id == slot.item_id and data.items[c].kind != "mcq"
-        ]
+        parts = sorted(  # paper order by printed label: "(a)" < "(b)" < "(c)" < "(c) alt"
+            (
+                data.items[c].number
+                for c in under[slot.item_id]
+                if data.items[c].parent_item_id == slot.item_id and data.items[c].kind != "mcq"
+            ),
+            key=_part_order,
+        )
         cell = SlotCell(
             attempt=slot.attempt,
             item_id=slot.item_id,

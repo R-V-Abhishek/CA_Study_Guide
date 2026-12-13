@@ -133,3 +133,10 @@ def test_children_that_carry_marks_keep_them() -> None:
     root = _tree((1, None, "Q", "10", None), (2, 1, "(a)", "6", None), (3, 1, "(b)", None, None))
     got = {leaf.item_id: leaf.marks for leaf in leaf_marks(root)}
     assert got == {2: Decimal(6), 3: None}
+
+
+def test_parts_sort_in_paper_order() -> None:
+    from castudy.analysis.views import _part_order
+
+    labels = ["(c) alt", "(b)", "(c)", "(a)", "(b) alt"]
+    assert sorted(labels, key=_part_order) == ["(a)", "(b)", "(b) alt", "(c)", "(c) alt"]
