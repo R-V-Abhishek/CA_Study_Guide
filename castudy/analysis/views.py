@@ -122,7 +122,8 @@ def load_paper(db: Session, paper: int) -> PaperData:
             ExamAttempt(
                 attempt=exam.attempt,
                 document=document_ref(document, source),
-                descriptive_only=exam.attempt in DESCRIPTIVE_ONLY_ATTEMPTS,
+                # the missing May 2024 MCQ booklet is a P1-P5 matter; P6 has no MCQs (S1)
+                descriptive_only=paper != P6 and exam.attempt in DESCRIPTIVE_ONLY_ATTEMPTS,
             )
         )
     slots = list(
@@ -280,9 +281,8 @@ def slot_map(db: Session, paper: int) -> SlotMap:
             has_or=any(f.alt_set is not None for f in facts) or slot.or_group is not None,
             chapters=[] if paper == P6 else chapters,
             source_papers=[p for p, _ in sources.most_common()] if paper == P6 else [],
-            unattributed_marks=(
-                set_marks_total(facts) if paper == P6 else stats.unattributed(facts)
-            ),
+            # O4: P6 has no chapter level, so nothing is "unattributed" there
+            unattributed_marks=ZERO if paper == P6 else stats.unattributed(facts),
             pages=PageSpan(document_id=slot.document_id, start=item.page_start, end=item.page_end),
         )
         rows[slot.number].append(cell)
@@ -435,7 +435,7 @@ def chapter_analysis(db: Session, paper: int) -> ChapterAnalysis:
             chapter_level=False,
             chapters=[],
             sections=[],
-            unattributed_marks=set_marks_total(data.facts),
+            unattributed_marks=ZERO,  # O4: no chapter level
             **common,  # type: ignore[arg-type]
         )
     chapters = chapter_inputs(db, paper, data.facts)

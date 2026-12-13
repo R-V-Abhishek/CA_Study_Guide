@@ -5,6 +5,7 @@ from collections import defaultdict
 
 from fastapi import APIRouter
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from castudy.analysis.common import RULE_VERSION, exam_papers, last_generated_at
 from castudy.api.analysis import PaperNo
@@ -143,6 +144,18 @@ def paper_overlap(paper: PaperNo, db: Db, account: CurrentAccount) -> OverlapAna
     )
 
 
+def full_number(db: Session, item: Item) -> str:
+    """The printed number with its parents: "Q3(a)", "Q5(c) alt", "CS II MCQ 4"."""
+    number = item.number
+    parent_id = item.parent_item_id
+    while parent_id is not None:
+        parent = db.get_one(Item, parent_id)
+        joiner = "" if number.startswith("(") else " "
+        number = f"{parent.number}{joiner}{number}"
+        parent_id = parent.parent_item_id
+    return number
+
+
 @router.get("/items/{item_id}/exam-links", response_model=ExamLinks)
 def item_exam_links(item_id: int, db: Db, account: CurrentAccount) -> ExamLinks:
     """Analysis 8: exam questions this item reproduces, or practice items reproducing it."""
@@ -166,7 +179,7 @@ def item_exam_links(item_id: int, db: Db, account: CurrentAccount) -> ExamLinks:
             direction="exam" if link.item_id == item_id else "practice",
             score=link.score,
             item_id=other.id,
-            number=other.number,
+            number=full_number(db, other),
             document=document_ref(document, source),
         )
         for link, other, document, source in found

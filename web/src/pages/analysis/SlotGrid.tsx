@@ -9,7 +9,7 @@ type SlotMap = Schemas["SlotMap"];
 type SlotRow = Schemas["SlotRow"];
 type SlotCell = Schemas["SlotCell"];
 
-function Cell({ row, cell }: { row: SlotRow; cell: SlotCell }) {
+function Cell({ row, cell, paper }: { row: SlotRow; cell: SlotCell; paper: number }) {
   const when = attemptLabel(cell.attempt);
   return (
     <div className="slot-cell">
@@ -34,7 +34,9 @@ function Cell({ row, cell }: { row: SlotRow; cell: SlotCell }) {
           ))}
         </p>
       ) : (
-        <p className="text-secondary">No chapter attributed</p>
+        <p className="text-secondary">
+          {paper === 6 ? "No source paper cited" : "No chapter attributed"}
+        </p>
       )}
       <p className="slot-facts text-secondary">{cellFacts(cell).join(" · ")}</p>
       <p className="slot-links">
@@ -82,7 +84,11 @@ export function SlotGrid({ data }: { data: SlotMap }) {
           const cell = row.cells.find((c) => c.attempt === a.attempt);
           return [
             `a:${a.attempt}`,
-            cell ? <Cell row={row} cell={cell} /> : <span className="text-secondary">&mdash;</span>,
+            cell ? (
+              <Cell row={row} cell={cell} paper={data.paper} />
+            ) : (
+              <span className="text-secondary">&mdash;</span>
+            ),
           ];
         }),
       ),

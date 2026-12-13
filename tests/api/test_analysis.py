@@ -133,7 +133,7 @@ def test_p6_has_no_chapter_level_but_names_its_source_papers(
     assert chapters["chapter_level"] is False and chapters["chapters"] == []
     cell = client.get(f"{API}/papers/6/slots").json()["rows"][0]["cells"][0]
     assert cell["chapters"] == [] and cell["source_papers"] == [1, 3, 4]
-    assert cell["unattributed_marks"] == "16.00"
+    assert cell["unattributed_marks"] == "0"  # O4: no chapter level, nothing unattributed
     assert "Paper 1" in client.get(f"{API}/papers/6/slots").json()["rows"][0]["summary"]
 
 

@@ -52,9 +52,16 @@ def exam_paper(session: Session, paper: int, attempt: str) -> int:
     return doc.id
 
 
-def exam_item(session: Session, document: int, number: str, text: str = "Question text") -> int:
+def exam_item(
+    session: Session,
+    document: int,
+    number: str,
+    text: str = "Question text",
+    parent: int | None = None,
+) -> int:
     item = Item(
         document_id=document,
+        parent_item_id=parent,
         kind="question",
         number=number,
         ordinal=next(_ids),
@@ -106,7 +113,7 @@ def test_item_exam_links_both_directions(client: TestClient, engine: Engine, see
     with Session(engine) as s:
         doc_a = exam_paper(s, 1, "2026-05")
         doc_b = exam_paper(s, 1, "2026-11")
-        first = exam_item(s, doc_a, "Q3(a)")
+        first = exam_item(s, doc_a, "(a)", parent=exam_item(s, doc_a, "Q3"))
         later = exam_item(s, doc_b, "Q4")
         practice = seed.items["mtp_q1"]
         link(s, practice, first, "asked_in_exam", 0.8)
