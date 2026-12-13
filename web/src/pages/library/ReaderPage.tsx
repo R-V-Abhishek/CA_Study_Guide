@@ -15,6 +15,7 @@ import {
   Skeleton,
   useToast,
 } from "../../ui";
+import { ExamPanels } from "../analysis/ItemPanels";
 import { LinksList } from "./LinksList";
 import { Notes } from "./Notes";
 import { TextAreaField } from "./TextAreaField";
@@ -220,6 +221,7 @@ export function ReaderPage() {
           ))}
         </Panel>
       )}
+      <ExamPanels itemId={it.id} />
       <TagsPanel item={it} />
       {it.links.length > 0 && (
         <Panel title="Corrigenda and updates">

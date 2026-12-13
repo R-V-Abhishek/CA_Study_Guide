@@ -11,6 +11,7 @@ import {
   type PracticeMode,
   type PracticeTarget,
 } from "../../lib/links";
+import { ExamLinksPanel, ExaminerCommentsPanel } from "../analysis/ItemPanels";
 import { Button, CheckboxField, EmptyState, Page, ProblemMessage, Skeleton } from "../../ui";
 import {
   choiceLetter,
@@ -129,6 +130,9 @@ function Round({
         <Link to={sourcePageHref(item.document.id, item.pages.start)}>Open the source page</Link>
         <Link to={itemHref(item.id)}>Read this question in the library</Link>
       </div>
+      {/* Held back until the answer is shown: the examiner's comments discuss the answer. */}
+      <ExamLinksPanel itemId={item.id} />
+      {(isMcq ? done !== null : revealed) && <ExaminerCommentsPanel itemId={item.id} />}
     </>
   );
 }

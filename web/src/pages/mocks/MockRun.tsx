@@ -17,6 +17,7 @@ import {
   Skeleton,
   Table,
 } from "../../ui";
+import { MockAnalytics } from "../analysis/MockAnalytics";
 import { choiceLetter, GRADES, type Grade } from "../practice/practiceLogic";
 import {
   choiceNote,
@@ -226,6 +227,7 @@ function ResultView({ mock }: { mock: Mock }) {
           marks
         </p>
       </Panel>
+      <MockAnalytics mockId={mock.id} />
       {result.isPending ? (
         <Skeleton label="Loading marks per question" variant="rows" />
       ) : result.isError ? (

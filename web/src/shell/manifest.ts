@@ -5,9 +5,17 @@
  */
 import type { IconName } from "../ui/Icon";
 
-export type RouteOwner = "F0" | "F1" | "F2" | "R1";
+export type RouteOwner = "F0" | "F1" | "F2" | "R1" | "A1";
 export type RouteId =
-  "today" | "plan" | "library" | "practice" | "mocks" | "revise" | "attention" | "settings";
+  | "today"
+  | "plan"
+  | "library"
+  | "practice"
+  | "mocks"
+  | "analysis"
+  | "revise"
+  | "attention"
+  | "settings";
 
 export type ManifestEntry = {
   id: RouteId;
@@ -39,6 +47,14 @@ export const MANIFEST: readonly ManifestEntry[] = [
     place: "main",
   },
   { id: "mocks", path: "/mocks", label: "Mocks", icon: "mocks", owner: "F1", place: "main" },
+  {
+    id: "analysis",
+    path: "/analysis",
+    label: "Analysis",
+    icon: "analysis",
+    owner: "A1",
+    place: "main",
+  },
   { id: "revise", path: "/revise", label: "Revise", icon: "revise", owner: "R1", place: "main" },
   {
     id: "attention",
