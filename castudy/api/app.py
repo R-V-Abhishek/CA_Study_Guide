@@ -6,8 +6,11 @@ from fastapi import FastAPI
 from sqlalchemy import Engine, create_engine
 
 from castudy.api import (
+    analysis,
     attention,
     auth,
+    exam_links,
+    examiner,
     health,
     library,
     notes,
@@ -17,9 +20,10 @@ from castudy.api import (
     study,
     web,
 )
+from castudy.api.logs import install_access_log_filter
 from castudy.settings import Settings, get_settings
 
-API_VERSION = "1.4.0"  # bump with every contract change; the snapshot test enforces it
+API_VERSION = "1.5.0"  # bump with every contract change; the snapshot test enforces it
 ROUTERS = (
     health.router,
     auth.router,
@@ -29,12 +33,16 @@ ROUTERS = (
     attention.router,
     notes.router,
     study.router,
+    analysis.router,
+    exam_links.router,
+    examiner.router,
 )
 
 
 def create_app(settings: Settings | None = None, engine: Engine | None = None) -> FastAPI:
     settings = settings or get_settings()
     auth.validate_auth_configuration(settings)
+    install_access_log_filter()
     app = FastAPI(
         title="CA Study Guide 2.0",
         version=API_VERSION,

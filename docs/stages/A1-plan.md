@@ -1,6 +1,6 @@
 # A1 Exam analysis: plan
 
-Status: **draft 2026-12-13.** The owner decided O1–O3 on 2026-12-13 (below). Spikes S1, S2 and S4 ran the same day and S3 followed (results below). The plan **awaits owner approval** and decisions O4–O7.
+Status: **approved 2026-12-13.** The owner decided O1–O3 on 2026-12-13 (below). Spikes S1, S2 and S4 ran the same day and S3 followed (results below). The owner approved the plan the same day and took the recommended option for O4–O7.
 
 ## Why this stage
 Students asked for an analysis of past CA Final papers: which question number covered which topic, for how many marks, and how that pattern moves between attempts. With that they can rank topics by how much they are actually examined, not only by ICAI's declared weightage. The owner also asked for a researched set of further analyses that help exam preparation. A1 builds them as deterministic computations over data we already hold.
@@ -112,6 +112,16 @@ All of them are deterministic. Counts, n and disclosed rules are shown, never pr
 
    Every response carries `n`, `rule_version` and `generated_at`. `docs/api/openapi.json` is regenerated and frozen.
 
+### L0 as frozen (2026-12-13, branch `a1-exam-analysis`)
+Refinements made while freezing, all within the plan's intent:
+- **Exam papers** are the suggested-answer files (`category suggested_answer`, `role answer`) with `extract_status` ok or attention: 36 files, 6 per paper (`castudy/analysis/common.py: exam_papers`).
+- **`item_link.kind`** also takes `similar` (0.15–0.3, S3). `item_id` is the later item (MTP, RTP, study material or a later exam), `other_item_id` the exam question it reproduces.
+- **Examiner comments** are parsed from the `document_page` text already held (10 files, 201 pages), inside `caf2 analyse`. `caf2 extract` needs no change.
+- **A ninth endpoint**, `GET /api/analysis/papers/{paper}/comments?chapter=`, serves "common mistakes" per chapter (lane C).
+- **Shared code:** `castudy/analysis/common.py` (rule versions, `exam_papers`, report types) and `castudy/analysis/run.py` (orchestration and `ingest_run`) belong to the integrator. Each lane fills one `rebuild_*` function, which replaces its own rows for the given papers and never commits.
+- **Routers:** `castudy/api/analysis.py` (lane A), `exam_links.py` (B) and `examiner.py` (C). They answer `501 not_built` until filled.
+- **D1 follow-up:** `castudy/api/logs.py` redacts the `/api/auth/callback` query in uvicorn's access log.
+
 ## Lanes (after L0)
 | Lane | Owns | Model |
 |---|---|---|
@@ -166,18 +176,18 @@ A, B and C run in parallel on L0. D needs A's attribution report and C's topic p
 | ICAI says patterns change | over-reliance | every page says "history, not a forecast" | — | no |
 | Image headroom (3 MB) | a failed release | no new Python dependency; stdlib shingles | look at the 409 MB layer first | no |
 
-## Owner decisions still open
-- **O4 P6 (IBS):** IBS cases are multidisciplinary.
-  - (a, recommended) The P6 slot map shows the case → the source papers it draws on, from citation keys (Ind AS → FR, SA → Audit, sections → DT/IDT). No chapter heatmap.
+## Owner decisions O4–O7 (2026-12-13: the recommended option for each)
+- **O4 P6 (IBS): (a).** IBS cases are multidisciplinary.
+  - (a, chosen) The P6 slot map shows the case → the source papers it draws on, from citation keys (Ind AS → FR, SA → Audit, sections → DT/IDT). No chapter heatmap.
   - (b) Leave P6 out of A1.
-- **O5 ABC cutoffs:**
-  - (a, recommended) 50 / 30 / 20 of cumulative mean marks
+- **O5 ABC cutoffs: (a).**
+  - (a, chosen) 50 / 30 / 20 of cumulative mean marks
   - (b) thirds by rank
-- **O6 Marks at risk on Today:**
-  - (a, recommended) a compact "highest value next" card on Today, with the full list on the analysis page
+- **O6 Marks at risk on Today: (a).**
+  - (a, chosen) a compact "highest value next" card on Today, with the full list on the analysis page
   - (b) the analysis page only
-- **O7 Planner blend:**
-  - (a, recommended) not in A1. Revisit after R1, with the A1 numbers in hand.
+- **O7 Planner blend: (a).**
+  - (a, chosen) not in A1. Revisit after R1, with the A1 numbers in hand.
   - (b) add an opt-in setting that blends observed exam share 50/50 with declared weightage in `castudy/study/planner.py`
 
 ## Exit criteria

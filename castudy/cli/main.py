@@ -496,6 +496,42 @@ def tag(
         typer.echo(f"  previous run overall: {outcome.previous}")
 
 
+@app.command()
+def analyse(
+    paper: Annotated[
+        list[int] | None, typer.Option("--paper", min=1, max=6, help="Only this paper.")
+    ] = None,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Compute and report, then roll back.")
+    ] = False,
+) -> None:
+    """Rebuild the exam analysis tables (slots, marks, links, comments) in one transaction."""
+    from castudy.analysis.common import ANALYSE_TRIGGER
+    from castudy.analysis.run import run_analyse
+
+    trigger = " ".join(
+        [
+            ANALYSE_TRIGGER,
+            *(f"--paper {p}" for p in paper or ()),
+            *(["--dry-run"] if dry_run else []),
+        ]
+    )
+    with _session(get_settings().database_url) as session:
+        outcome = run_analyse(
+            session, papers=frozenset(paper) if paper else None, dry_run=dry_run, trigger=trigger
+        )
+    head = "Dry run (rolled back)" if outcome.run_id is None else f"Run {outcome.run_id}"
+    typer.echo(f"{head}: rule_version {outcome.report['rule_version']}")
+    for number, row in outcome.report["papers"].items():
+        typer.echo(
+            f"  P{number}: {row['attempts']} attempts, {row['slots']} slots,"
+            f" {row['leaves']} leaves,"
+            f" {row['attributed_pct']}% of marks attributed, {row['not_counted']} not counted;"
+            f" links {row['links']}; comments {row['comments']['comments']}"
+            f" ({row['comments']['question_level']} at question level)"
+        )
+
+
 @labels_app.command("check")
 def golden_labels_check() -> None:
     """Validate the committed golden labels against the stored concept tree."""
