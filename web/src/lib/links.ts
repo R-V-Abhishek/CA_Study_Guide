@@ -53,3 +53,20 @@ export function topicsHref(conceptId?: number): string {
 export function draftHref(): string {
   return "/plan/draft";
 }
+
+export type AnalysisView =
+  | "slots"
+  | "heatmap"
+  | "declared"
+  | "abc"
+  | "types"
+  | "skip"
+  | "provisions"
+  | "overlap"
+  | "mistakes";
+
+/** The exam analysis: the marks-at-risk list, or one paper's views (A1, lane E). */
+export function analysisHref(paper?: number, view?: AnalysisView): string {
+  if (paper === undefined) return "/analysis";
+  return view === undefined ? `/analysis/${paper}` : `/analysis/${paper}?view=${view}`;
+}

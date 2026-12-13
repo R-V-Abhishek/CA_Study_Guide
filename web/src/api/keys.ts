@@ -33,6 +33,18 @@ export const keys = {
   plan: (from: string, to: string) => ["plan", from, to] as const,
   progress: () => ["progress"] as const,
   revisionQueue: () => ["revision-queue"] as const,
+
+  // A1: exam analysis (lane E). Each paper's views share the ["analysis", "paper", n] prefix.
+  analysisSlots: (paper: number) => ["analysis", "paper", paper, "slots"] as const,
+  analysisChapters: (paper: number) => ["analysis", "paper", paper, "chapters"] as const,
+  analysisProvisions: (paper: number) => ["analysis", "paper", paper, "provisions"] as const,
+  analysisOverlap: (paper: number) => ["analysis", "paper", paper, "overlap"] as const,
+  analysisComments: (paper: number, chapter: number | null) =>
+    ["analysis", "paper", paper, "comments", chapter] as const,
+  analysisRisk: () => ["analysis", "risk"] as const,
+  analysisMock: (id: number) => ["analysis", "mock", id] as const,
+  examLinks: (item: number) => ["analysis", "item", item, "links"] as const,
+  examinerComments: (item: number) => ["analysis", "item", item, "comments"] as const,
 } as const;
 
 /**
@@ -41,9 +53,16 @@ export const keys = {
  */
 export const STALE_AFTER = {
   /** A mark, unmark, plan move or applied draft. */
-  study: [["calendar"], ["plan"], ["progress"], ["revision-queue"], ["concepts"]],
+  study: [
+    ["calendar"],
+    ["plan"],
+    ["progress"],
+    ["revision-queue"],
+    ["concepts"],
+    ["analysis", "risk"],
+  ],
   /** A practice attempt or a mock answer or finish. */
-  attempt: [["weak-areas"], ["practice"], ["items"], ["mocks"]],
+  attempt: [["weak-areas"], ["practice"], ["items"], ["mocks"], ["analysis", "risk"]],
   /** A manual tag, a flag raised or resolved, or a note. */
   content: [["attention"], ["items"], ["status"], ["concepts"], ["notes"]],
 } as const satisfies Record<string, readonly (readonly string[])[]>;

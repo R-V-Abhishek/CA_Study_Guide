@@ -4,6 +4,7 @@ export type IconName =
   | "library"
   | "practice"
   | "mocks"
+  | "analysis"
   | "revise"
   | "attention"
   | "settings"
@@ -25,6 +26,7 @@ const PATHS: Record<IconName, string> = {
   library: "M5 4h5v16H5zM14 4l4 1-3 15-4-1z",
   practice: "M5 12l4 4 10-10",
   mocks: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2",
+  analysis: "M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6M20 16v-9",
   revise: "M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4",
   attention: "M12 4l9 16H3zM12 10v4M12 17v1",
   settings: "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4",
