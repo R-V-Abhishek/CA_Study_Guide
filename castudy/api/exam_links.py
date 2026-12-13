@@ -134,7 +134,7 @@ def paper_overlap(paper: PaperNo, db: Db, account: CurrentAccount) -> OverlapAna
             )
         )
     return OverlapAnalysis(
-        n=len(rows),
+        n=len(attempts),  # exam attempts held for the paper (contract 4)
         rule_version=RULE_VERSION,
         generated_at=last_generated_at(db),
         paper=paper,
@@ -172,7 +172,7 @@ def item_exam_links(item_id: int, db: Db, account: CurrentAccount) -> ExamLinks:
         for link, other, document, source in found
     ]
     return ExamLinks(
-        n=len(links),
+        n=len({link.document.attempt for link in links if link.document.attempt}),
         rule_version=RULE_VERSION,
         generated_at=last_generated_at(db),
         item_id=item_id,

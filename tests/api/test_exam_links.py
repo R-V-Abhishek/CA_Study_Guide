@@ -172,7 +172,8 @@ def test_overlap_by_chapter(client: TestClient, engine: Engine, seed: Seed) -> N
     body = client.get(f"{API}/analysis/papers/1/overlap").json()
     assert body["paper"] == 1 and body["rule_version"] == RULE_VERSION
     rows = {(r["attempt"], r["source"]): r for r in body["rows"]}
-    assert body["n"] == len(rows) == 2  # the seed holds RTP and MTP for 2026-11 only
+    assert body["n"] == 2  # exam attempts held for the paper (contract 4)
+    assert len(rows) == 2  # the seed holds RTP and MTP for 2026-11 only
     rtp = rows["2026-11", "rtp"]  # covers C1, which the November exam did not examine
     assert (rtp["covered"], rtp["examined"], rtp["share"]) == (1, 0, 0.0)
     assert rtp["base_rate"] == pytest.approx(0.5)  # C1 was examined in 1 of 2 attempts
