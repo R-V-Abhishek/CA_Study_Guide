@@ -201,6 +201,13 @@ def slot_map(db: Session, paper: int) -> SlotMap:
     data = load_paper(db, paper)
     under = _descendants(data)
     leaves = _leaf_ids(data)
+    unmarked = set(
+        db.scalars(
+            select(ExamMark.item_id)
+            .join(ExamSlot, ExamSlot.id == ExamMark.slot_id)
+            .where(ExamSlot.paper == paper, ExamMark.marks.is_(None))
+        )
+    )
     facts_by_slot: dict[int, list[MarkFact]] = defaultdict(list)
     for fact in data.facts:
         facts_by_slot[fact.slot_id].append(fact)
@@ -241,7 +248,13 @@ def slot_map(db: Session, paper: int) -> SlotMap:
                     sources[target] += 1
         leaf_marks = {f.item_id: f.marks for f in facts}
         marks = slot.marks
-        if marks is None:
+        # Derive a total only when every leaf is counted and marked: a partial sum (a leaf
+        # under review, or one whose printed marks extraction missed) would understate it.
+        complete = bool(facts) and not any(f.item_id in unmarked for f in facts)
+        complete = complete and not any(
+            data.items[c].status == "attention" for c in under[slot.item_id] if c in leaves
+        )
+        if marks is None and complete:
             marks = _derived_marks(blueprints[slot.attempt], leaf_marks)
         parts = [
             data.items[c].number

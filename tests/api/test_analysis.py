@@ -237,3 +237,27 @@ def test_mock_is_private_and_imported_mocks_have_no_analytics(
     assert client.get(f"{API}/mocks/999999").status_code == 404
     response = client.get(f"{API}/mocks/{imported_id}")
     assert response.status_code == 409 and response.json()["code"] == "imported_mock"
+
+
+def test_cell_total_is_withheld_when_a_part_lacks_marks(client: TestClient, engine: Engine) -> None:
+    """A part whose printed marks extraction missed, or one under review, would make the
+    derived total too small (P3 2025-09 Q2 read 5 of 14): the cell shows no total then."""
+    with Session(engine) as session:
+        ids = add_concepts(session)
+        paper = [
+            Q("Q1", marks="10", children=[Q("(a)", tag="C1"), Q("(b)", tag="C2")]),
+            Q("Q2", children=[Q("(a)", marks="5", tag="C1"), Q("(b)", tag="C2")]),
+            Q(
+                "Q3",
+                children=[
+                    Q("(a)", marks="5", tag="C1"),
+                    Q("(b)", marks="9", tag="C3", status="attention"),
+                ],
+            ),
+        ]
+        add_exam(session, ids, attempt="2025-09", items=paper, choices=CHOICE)
+        run_analyse(session, papers=frozenset({1}), dry_run=False, trigger=ANALYSE_TRIGGER)
+    rows = {r["number"]: r for r in client.get(f"{API}/papers/1/slots").json()["rows"]}
+    assert rows["Q1"]["cells"][0]["marks"] == "10.00"  # printed
+    assert rows["Q2"]["cells"][0]["marks"] is None  # (b) has no marks
+    assert rows["Q3"]["cells"][0]["marks"] is None  # (b) is under review
