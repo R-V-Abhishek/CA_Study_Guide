@@ -28,6 +28,7 @@ from castudy.api.context import OWNER_TIMEZONE
 from castudy.concepts.store import load_items, save_citations
 from castudy.db.models import Account, Document, Item, MockSession, PlanEntry, SourceItem
 from castudy.store.blob_store import BlobStore
+from castudy.testing.analysis_seed import analyse_seed, seed_exam_analysis
 from castudy.testing.api import Seed, _document, _item, seed_library
 
 POLISH_SUBJECT = "dev|polish"
@@ -67,6 +68,7 @@ def _pdf(title: str, pages: int) -> bytes:
 def seed_browser(session: Session, blob_root: Path) -> Seed:
     """Write the seed and its blobs; the caller commits."""
     seed = seed_library(session)
+    seed_exam_analysis(session, seed)
     _document(session, seed, "qp-p1", category="question_paper", paper=1, attempt="2025-11")
     store = BlobStore(blob_root)
     rows = session.execute(
@@ -98,6 +100,7 @@ def seed_browser(session: Session, blob_root: Path) -> Seed:
     session.flush()
     save_citations(session, load_items(session))
     session.flush()
+    analyse_seed(session)  # the A1 tables for paper 2, built by the real code
     return seed
 
 
