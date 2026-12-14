@@ -221,17 +221,15 @@ def add_sheet(
         drafted_by="test-drafter",
         verified_by="test-verifier",
         source_signature=("0" * 64) if stale else source_signature(texts),
-        checks={
-            "sections": [
-                {
-                    "number": str(n),
-                    "title": f"Section {n}",
-                    "subtitle": f"About part {n}",
-                    "cites": [{"document_id": world.material["A"], "page": 3 * n - 2}],
-                }
-                for n in range(1, sections + 1)
-            ]
-        },
+        sections=[
+            {
+                "number": str(n),
+                "title": f"Section {n}",
+                "subtitle": f"About part {n}",
+                "cites": [{"document_id": world.material["A"], "page": 3 * n - 2}],
+            }
+            for n in range(1, sections + 1)
+        ],
         omitted=omitted or [],
         drafted_at=now,
         published_at=now if status == "published" else None,

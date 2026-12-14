@@ -3,10 +3,9 @@
 Only `published` sheets are served. The blocks are what the drafter wrote; the exam strip,
 "Examiner said" and the weightage are composed here from A1's tables, never drafted.
 
-Section metadata (number, title, subtitle, cites) has no table of its own: `caf2 sheets load`
-stores it as `sheet.checks["sections"]`, a list of `{number, title, subtitle, cites:
-[{document_id, page}]}`. Without it a section is rebuilt from its blocks (number, a generic
-title, the union of the block cites).
+Section metadata (number, title, subtitle, cites) lives in `sheet.sections`, a list of
+`{number, title, subtitle, cites: [{document_id, page}]}` that `caf2 sheets load` fills. Without
+it a section is rebuilt from its blocks (number, a generic title, the union of the block cites).
 """
 
 import hashlib
@@ -143,9 +142,8 @@ def _cite_out(
 def _section_meta(
     sheet: Sheet, blocks: list[SheetBlock], cites: dict[int, list[Page]]
 ) -> list[dict[str, Any]]:
-    stored = sheet.checks.get("sections")
-    if isinstance(stored, list) and stored:
-        return [dict(s) for s in stored]
+    if sheet.sections:
+        return [dict(s) for s in sheet.sections]
     numbers = sorted({b.section_no for b in blocks})
     return [
         {
