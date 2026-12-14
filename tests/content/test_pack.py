@@ -190,6 +190,14 @@ def add_sheet(session: Session, *, status: str = "published") -> Sheet:
         verified_by="model-b",
         source_signature=SIGNATURE,
         checks={"K1": "ok"},
+        sections=[
+            {
+                "number": "1",
+                "title": "One",
+                "subtitle": "Sub",
+                "cites": [{"document_id": unit, "page": 3}],
+            }
+        ],
         omitted=[{"topic_id": concepts[TOPIC], "reason": "image only"}],
         published_at=datetime(2026, 12, 14, tzinfo=UTC),
     )
@@ -261,6 +269,7 @@ def test_sheets_round_trip_into_a_database_with_other_ids(
     hook = sheet.blocks[1].body
     assert "exam_item_ids" not in hook
     assert "document_id" not in pack.model_dump_json()
+    assert sheet.sections[0]["cites"] == [{"document_sha256": P1_U1, "page": 3}]
     assert sheet.blocks[0].body["terms"][0]["cites"] == [{"document_sha256": P1_U1, "page": 1}]
     assert hook["exam_item_keys"][0] == {"document_sha256": sha("mtp-p1"), "numbers": ["2", "(b)"]}
     assert sheet.blocks[2].body["comment_keys"] == [
@@ -277,6 +286,14 @@ def test_sheets_round_trip_into_a_database_with_other_ids(
     tconcepts = concept_ids(target, EDITION)
     stored = target.scalars(select(Sheet)).one()
     assert stored.concept_id == tconcepts[UNIT] != seed.concepts[UNIT]
+    assert stored.sections == [
+        {
+            "number": "1",
+            "title": "One",
+            "subtitle": "Sub",
+            "cites": [{"document_id": doc_ids(target)["unit"], "page": 3}],
+        }
+    ]
     assert stored.omitted == [{"topic_id": tconcepts[TOPIC], "reason": "image only"}]
     assert (stored.title, stored.status, stored.drafted_by, stored.verified_by) == (
         "Invented unit",

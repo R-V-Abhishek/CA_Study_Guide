@@ -12,6 +12,7 @@ it replaces. Version 1 packs (manual tags only) still import.
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -97,6 +98,8 @@ class PackSheet(_Strict):
     source_signature: str
     checks: dict[str, Any]
     omitted: tuple[PackOmitted, ...]
+    # [{number, title, subtitle, cites}]; cite document ids travel as `document_sha256`
+    sections: tuple[dict[str, Any], ...] = ()
     drafted_at: datetime
     verified_at: datetime | None
     published_at: datetime | None
@@ -180,6 +183,15 @@ def _swap_documents(value: Any, rename: Callable[[Any], tuple[str, Any]], key: s
     return value
 
 
+def _to_document_id(
+    documents: dict[str, int], missing: list[str], where: str, sha_: str
+) -> tuple[str, Any]:
+    found = documents.get(sha_)
+    if found is None:
+        missing.append(f"{where}: no document {sha_[:12]}")
+    return "document_id", found
+
+
 def _export_body(
     body: dict[str, Any],
     items: ItemKeys,
@@ -252,6 +264,10 @@ def _export_sheets(db: Session, items: ItemKeys) -> tuple[PackSheet, ...]:
                 verified_by=sheet.verified_by,
                 source_signature=sheet.source_signature,
                 checks=sheet.checks,
+                sections=tuple(
+                    _swap_documents(sec, lambda i: ("document_sha256", shas[i]), "document_id")
+                    for sec in sheet.sections
+                ),
                 omitted=tuple(
                     PackOmitted(topic=concepts[o["topic_id"]], reason=o["reason"])
                     for o in sheet.omitted
@@ -339,6 +355,7 @@ class _Resolved:
     sheet: PackSheet
     concept_id: int
     omitted: list[dict[str, Any]]
+    sections: list[dict[str, Any]]
     blocks: list[tuple[PackBlock, dict[str, Any], list[tuple[int, int]]]]  # block, body, cites
 
 
@@ -377,21 +394,25 @@ def _import_sheets(
             topic_id = concept(gap.topic, "omitted topic")
             if topic_id is not None:
                 omitted.append({"topic_id": topic_id, "reason": gap.reason})
+        sections = [
+            _swap_documents(
+                sec,
+                partial(_to_document_id, documents, missing, f"{label} section"),
+                "document_sha256",
+            )
+            for sec in sheet.sections
+        ]
         blocks = []
         for block in sheet.blocks:
             where = f"{label} block {block.ordinal}"
-
-            def to_document_id(sha_: str, where: str = where) -> tuple[str, Any]:
-                found_doc = documents.get(sha_)
-                if found_doc is None:
-                    missing.append(f"{where}: no document {sha_[:12]}")
-                return "document_id", found_doc
 
             # the item and comment keys carry `document_sha256` too: set them aside first
             body = dict(block.body)
             item_keys = body.pop("exam_item_keys", None)
             comment_keys = body.pop("comment_keys", None)
-            body = _swap_documents(body, to_document_id, "document_sha256")
+            body = _swap_documents(
+                body, partial(_to_document_id, documents, missing, where), "document_sha256"
+            )
             if item_keys is not None:
                 item_ids = []
                 for raw in item_keys:
@@ -427,7 +448,7 @@ def _import_sheets(
                     cites.append((cited, cite.page_no))
             blocks.append((block, body, sorted(cites)))
         if concept_id is not None:
-            resolved.append(_Resolved(sheet, concept_id, omitted, blocks))
+            resolved.append(_Resolved(sheet, concept_id, omitted, sections, blocks))
     if missing:
         return
     for done in resolved:
@@ -459,6 +480,7 @@ def _apply_sheet(db: Session, entry: _Resolved, report: ImportReport) -> None:
     if existing is not None:
         if (
             existing.source_signature == pack_sheet.source_signature
+            and existing.sections == entry.sections
             and _stored_blocks(db, existing.id) == wanted
         ):
             report.sheets_unchanged += 1
@@ -485,6 +507,7 @@ def _apply_sheet(db: Session, entry: _Resolved, report: ImportReport) -> None:
     sheet.source_signature = pack_sheet.source_signature
     sheet.checks = pack_sheet.checks
     sheet.omitted = entry.omitted
+    sheet.sections = entry.sections
     sheet.drafted_at = pack_sheet.drafted_at
     sheet.verified_at = pack_sheet.verified_at
     sheet.published_at = pack_sheet.published_at
