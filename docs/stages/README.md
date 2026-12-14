@@ -15,7 +15,7 @@ The design is in [../2.0-plan.md](../2.0-plan.md). The protocol every stage foll
 | F12 polish (look review fixes, Today grouping) | [F12-polish-plan](F12-polish-plan.md) | [retro in the plan](F12-polish-plan.md#retro-2026-12-11) | built 2026-12-11 on `f12-polish`; API 1.3.0; 18 look-review findings fixed; Today grouped by paper and chapter; pytest 501, Vitest 128, Playwright 230; real-data Chrome pass done 2026-12-12 (3 fixes); merged into `v2` 2026-12-12 (`a65b38e`) |
 | D1 Cutover | [D1-plan](D1-plan.md) | [D1-retro](D1-retro.md) | done 2026-12-12; v2 release 0.1.2 serves `https://caf-home.tailf901d2.ts.net` since 22:08 IST; v1 stopped, data kept; recovery verified before activation; v1 import 0 mismatches; first backup verified and encrypted; staging turned off (runbook step 21) |
 | A1 Exam analysis | [A1-plan](A1-plan.md) | [A1-retro](A1-retro.md) | built 2026-12-13 on `a1-exam-analysis`; API 1.5.0, migration 0006, `caf2 analyse`; 100% of P1–P5 exam marks attributed (131 owner-approved manual tags), link precision 1.00 at ≥ 0.3, 379 examiner's comments; pytest 625, Vitest 171, Playwright 248; real-data browser pass done; release to caf-home awaits the owner |
-| R1 Revision sheets (AFM first) | — | — | after A1 (owner, 2026-12-13; earlier order F1/F2 → D1 → R1 from 2026-12-08); the one labelled LLM-drafted content class (owner decision 2026-12-08) |
+| R1 Revision sheets (FR first) | [R1-plan](R1-plan.md) | — | plan drafted 2026-12-14, spikes S1–S6 done; awaits owner decisions O1–O4 and approval. Owner 2026-12-14: FR replaces AFM as first paper, one sheet per unit (45), release together with A1 |
 
 Update this table at the end of every stage.
 
