@@ -16,7 +16,7 @@ Every `castudy2-host` command accepts `--dry-run`. `HOST` means `cafdeploy@caf-h
    gh run watch "$(gh run list --workflow release-bundle.yml -L 1 --json databaseId -q '.[0].databaseId')"
    gh run download <run id> -D data/releases/<v>
    ```
-2. **[agent, laptop]** Export the content pack: the dev-made content caf-home can't rebuild, such as manual tags (and later revision sheets).
+2. **[agent, laptop]** Export the content pack: the dev-made content caf-home can't rebuild, manual tags and the published revision sheets.
    ```sh
    uv run caf2 content export --out data/packs/content-<v>.json
    ```
@@ -45,7 +45,7 @@ Every `castudy2-host` command accepts `--dry-run`. `HOST` means `cafdeploy@caf-h
    ```
 
 ## C. Content
-7. **[agent, cafdeploy]** Import the content pack: check it first, then apply it. A tag you have picked yourself on caf-home is kept, never overwritten. An unresolved key fails the import, which then changes nothing.
+7. **[agent, cafdeploy]** Import the content pack: check it first, then apply it. The pack carries manual tags and published sheets. A tag you have picked yourself on caf-home is kept, never overwritten. A sheet already there with the same source signature and blocks is left as it is; a different one is replaced by the pack's, and the block flags on it are dropped (the report counts them). Your attempts, logs, plans, notes and item flags are never touched. An unresolved key (a missing concept, document, item or examiner comment) fails the import, lists every such key and changes nothing. The report shows tags and sheets: applied, unchanged, replaced, unresolved.
    ```sh
    mkdir -p /srv/castudy2/backups/packs && mv ~/incoming/content-<v>.json /srv/castudy2/backups/packs/
    /opt/castudy2/current/castudy2-host content-import --check /srv/castudy2/backups/packs/content-<v>.json
