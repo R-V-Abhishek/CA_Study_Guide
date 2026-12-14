@@ -9,6 +9,7 @@ only: never accounts, attempts, logs, plans or notes, and only the flags hanging
 it replaces. Version 1 packs (manual tags only) still import.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -163,10 +164,31 @@ def _item_numbers(db: Session) -> ItemKeys:
     return {item_id: (sha, chain(item_id)) for item_id, (sha, _, _) in rows.items()}
 
 
+def _swap_documents(value: Any, rename: Callable[[Any], tuple[str, Any]], key: str) -> Any:
+    """Rewrite `key` in every dict nested anywhere in a body (cites, terms[].cites, ...)."""
+    if isinstance(value, dict):
+        out: dict[str, Any] = {}
+        for name, inner in value.items():
+            if name == key:
+                new_name, new_value = rename(inner)
+                out[new_name] = new_value
+            else:
+                out[name] = _swap_documents(inner, rename, key)
+        return out
+    if isinstance(value, list):
+        return [_swap_documents(v, rename, key) for v in value]
+    return value
+
+
 def _export_body(
-    body: dict[str, Any], items: ItemKeys, comments: dict[int, CommentKey]
+    body: dict[str, Any],
+    items: ItemKeys,
+    comments: dict[int, CommentKey],
+    shas: dict[int, str],
 ) -> dict[str, Any]:
-    out = dict(body)
+    out: dict[str, Any] = _swap_documents(
+        body, lambda i: ("document_sha256", shas[i]), "document_id"
+    )
     if "exam_item_ids" in out:
         out["exam_item_keys"] = [
             ItemKey(document_sha256=items[i][0], numbers=items[i][1]).model_dump(mode="json")
@@ -206,7 +228,7 @@ def _export_sheets(db: Session, items: ItemKeys) -> tuple[PackSheet, ...]:
                 ordinal=b.ordinal,
                 section_no=b.section_no,
                 kind=b.kind,
-                body=_export_body(b.body, items, comments),
+                body=_export_body(b.body, items, comments, shas),
                 verify=b.verify,
                 cites=tuple(
                     sorted(cites.get(b.id, []), key=lambda c: (c.document_sha256, c.page_no))
@@ -357,11 +379,22 @@ def _import_sheets(
                 omitted.append({"topic_id": topic_id, "reason": gap.reason})
         blocks = []
         for block in sheet.blocks:
-            body = dict(block.body)
             where = f"{label} block {block.ordinal}"
-            if "exam_item_keys" in body:
+
+            def to_document_id(sha_: str, where: str = where) -> tuple[str, Any]:
+                found_doc = documents.get(sha_)
+                if found_doc is None:
+                    missing.append(f"{where}: no document {sha_[:12]}")
+                return "document_id", found_doc
+
+            # the item and comment keys carry `document_sha256` too: set them aside first
+            body = dict(block.body)
+            item_keys = body.pop("exam_item_keys", None)
+            comment_keys = body.pop("comment_keys", None)
+            body = _swap_documents(body, to_document_id, "document_sha256")
+            if item_keys is not None:
                 item_ids = []
-                for raw in body.pop("exam_item_keys"):
+                for raw in item_keys:
                     item_key = ItemKey.model_validate(raw)
                     item_id = items.get((item_key.document_sha256, item_key.numbers))
                     if item_id is None:
@@ -372,9 +405,9 @@ def _import_sheets(
                     else:
                         item_ids.append(item_id)
                 body["exam_item_ids"] = item_ids
-            if "comment_keys" in body:
+            if comment_keys is not None:
                 found_ids = []
-                for raw in body.pop("comment_keys"):
+                for raw in comment_keys:
                     comment_key = CommentKey.model_validate(raw)
                     found = comment_ids.get((comment_key.document_sha256, comment_key.number), [])
                     name = f"{comment_key.document_sha256[:12]}:{comment_key.number}"

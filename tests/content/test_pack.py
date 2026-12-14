@@ -178,6 +178,7 @@ def add_sheet(session: Session, *, status: str = "published") -> Sheet:
     concepts = concept_ids(session, EDITION)
     items = item_ids(session)
     comment = add_comment(session, "Q2")
+    unit = doc_ids(session)["unit"]
     sheet = Sheet(
         concept_id=concepts[UNIT],
         paper=1,
@@ -195,7 +196,19 @@ def add_sheet(session: Session, *, status: str = "published") -> Sheet:
     session.add(sheet)
     session.flush()
     blocks = [
-        (1, 1, "key_idea", {"text": "Invented idea."}, None),
+        (
+            1,
+            1,
+            "terms",
+            {
+                "label": "Terms",
+                "terms": [
+                    {"term": "A", "definition": "x", "cites": [{"document_id": unit, "page": 1}]}
+                ],
+                "cites": [{"document_id": unit, "page": 2}],
+            },
+            None,
+        ),
         (
             2,
             1,
@@ -247,6 +260,8 @@ def test_sheets_round_trip_into_a_database_with_other_ids(
     assert sheet.omitted[0].topic.path == TOPIC
     hook = sheet.blocks[1].body
     assert "exam_item_ids" not in hook
+    assert "document_id" not in pack.model_dump_json()
+    assert sheet.blocks[0].body["terms"][0]["cites"] == [{"document_sha256": P1_U1, "page": 1}]
     assert hook["exam_item_keys"][0] == {"document_sha256": sha("mtp-p1"), "numbers": ["2", "(b)"]}
     assert sheet.blocks[2].body["comment_keys"] == [
         {"document_sha256": sha("mtp-p1"), "number": "Q2"}
@@ -274,6 +289,10 @@ def test_sheets_round_trip_into_a_database_with_other_ids(
     titems = item_ids(target)
     assert titems["q2b"] != seed.items["mtp_q2b"]
     blocks = target.scalars(select(SheetBlock).order_by(SheetBlock.ordinal)).all()
+    tunit = doc_ids(target)["unit"]
+    assert tunit != doc_ids(session)["unit"]
+    assert blocks[0].body["terms"][0]["cites"] == [{"document_id": tunit, "page": 1}]
+    assert blocks[0].body["cites"] == [{"document_id": tunit, "page": 2}]
     assert blocks[1].body["exam_item_ids"] == [titems["q2b"], titems["q1"]]
     assert blocks[2].body["comment_ids"] == [target.scalars(select(ExaminerComment.id)).one()]
     cites = target.execute(select(SheetCite.document_id, SheetCite.page_no)).all()
