@@ -45,6 +45,10 @@ export const keys = {
   analysisMock: (id: number) => ["analysis", "mock", id] as const,
   examLinks: (item: number) => ["analysis", "item", item, "links"] as const,
   examinerComments: (item: number) => ["analysis", "item", item, "comments"] as const,
+
+  // R1: revision sheets (lane C)
+  sheets: (paper: number | null) => ["sheets", "list", paper] as const,
+  sheet: (id: number) => ["sheets", id] as const,
 } as const;
 
 /**

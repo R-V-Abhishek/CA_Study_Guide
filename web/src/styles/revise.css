@@ -1,0 +1,221 @@
+/* /revise: the sheet list, the sheet view with its source panel, and the print stylesheet (R1). */
+.sheet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 0 0 16px;
+}
+.chip {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  text-decoration: none;
+}
+.chip:hover,
+.chip[aria-current="true"] {
+  background: var(--ledger-surface);
+  border-color: var(--ledger);
+}
+.chip[aria-current="true"] {
+  font-weight: 600;
+}
+
+.sheet-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.sheet-layout[data-source="open"] {
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+}
+.sheet-main {
+  min-width: 0;
+}
+.sheet-head {
+  margin-bottom: 12px;
+}
+.sheet-head .drafted {
+  margin: 0 0 6px;
+}
+.sheet-provenance {
+  margin: 0;
+  font-size: 14px;
+}
+.sheet-stale {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--margin);
+  background: var(--subtle);
+}
+.sheet-tools {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 16px;
+}
+.sheet-tools .sheet-chips {
+  margin: 0;
+  flex: 1 1 320px;
+}
+.sheet-actions {
+  display: flex;
+  gap: 8px;
+}
+.sheet-summary {
+  margin-bottom: 20px;
+}
+.sheet-summary-title {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.sheet-weight {
+  margin-top: 8px;
+}
+.sheet-weight p {
+  margin: 0 0 6px;
+}
+.sheet-section {
+  scroll-margin-top: 72px;
+}
+
+.sheet-source {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 12px;
+  background: var(--surface);
+  border-top: 2px solid var(--ink);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.sheet-source-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sheet-source-title {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 900px) {
+  .sheet-layout[data-source="open"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sheet-tools {
+    position: static;
+  }
+  .sheet-source {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    max-height: 62vh;
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--ink);
+    box-shadow: 0 -8px 24px color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+}
+
+/* ---------- print: the sheet alone, in light ink on white, nothing interactive ---------- */
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    --paper: #fff !important;
+    --surface: #fff !important;
+    --subtle: #f1f1f1 !important;
+    --ink: #000 !important;
+    --secondary: #333 !important;
+    --border: #999 !important;
+    --rule: #ccc !important;
+    --ledger: #1a2a80 !important;
+    --ledger-surface: #eef0fb !important;
+    --margin: #a02a1e !important;
+    --hook: #7a4707 !important;
+    --hook-surface: #f7ead6 !important;
+  }
+  @page {
+    margin: 14mm;
+  }
+  body {
+    background: #fff;
+    font-size: 11pt;
+  }
+  .rail,
+  .skip-link,
+  .sheet-tools,
+  .sheet-source,
+  .sheet-block-head .btn,
+  .toast-region,
+  .main::before {
+    display: none !important;
+  }
+  .app {
+    display: block;
+  }
+  .main {
+    padding: 0;
+    min-height: 0;
+  }
+  .page {
+    display: block;
+  }
+  .sheet-layout,
+  .sheet-layout[data-source="open"] {
+    display: block;
+  }
+  .sheet-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sheet-section {
+    border-top: 2px solid #000;
+    padding: 8px 0;
+    margin-bottom: 14px;
+  }
+  .sheet-block,
+  .callout,
+  .hook,
+  .examiner,
+  .exam-strip,
+  .worked,
+  .table-wrap tr {
+    break-inside: avoid;
+  }
+  .sheet-section h2,
+  .sheet-block h3 {
+    break-after: avoid;
+  }
+  .hook,
+  .callout,
+  .weight-fill,
+  .weight-range {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .table-wrap {
+    overflow: visible;
+  }
+  /* Recall mode never hides anything on paper. */
+  .recall > span {
+    filter: none;
+  }
+  .recall {
+    border: 0;
+    background: none;
+  }
+  a.cite {
+    text-decoration: none;
+  }
+}

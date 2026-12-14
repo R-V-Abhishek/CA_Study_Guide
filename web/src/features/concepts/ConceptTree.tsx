@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { api, unwrap, type Schemas } from "../../api/client";
 import { keys } from "../../api/keys";
 import { displayTitle } from "../../lib/format";
-import { conceptHref } from "../../lib/links";
+import { conceptHref, sheetHref } from "../../lib/links";
 import { EmptyState, ProblemMessage, ProgressFraction, Skeleton, Tree, TreeRow } from "../../ui";
 
 export type ConceptNode = Schemas["ConceptNode"];
@@ -93,6 +93,11 @@ export function ConceptTree({
         aside={node.weightage?.share ? `${node.weightage.share}%` : undefined}
         badges={
           <>
+            {node.sheet_id != null && (
+              <Link className="tree-count" to={sheetHref(node.sheet_id)}>
+                Revision sheet<span className="sr-only"> for {displayTitle(node.title)}</span>
+              </Link>
+            )}
             {node.items > 0 && (
               <span className="tree-count">
                 {node.items} {node.items === 1 ? "item" : "items"}

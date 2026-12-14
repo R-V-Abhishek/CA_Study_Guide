@@ -21,6 +21,16 @@ export function documentHref(documentId: number): string {
   return `/library/documents/${documentId}`;
 }
 
+/** A revision sheet; `section` scrolls to one of its numbered sections (R1, lane C). */
+export function sheetHref(sheetId: number, section?: string): string {
+  return section === undefined ? `/revise/${sheetId}` : `/revise/${sheetId}#section-${section}`;
+}
+
+/** The revision sheets of one paper (R1, lane C). */
+export function reviseHref(paper?: number): string {
+  return paper === undefined ? "/revise" : `/revise?paper=${paper}`;
+}
+
 export type PracticeMode = "unattempted" | "weak" | "any";
 export type PracticeTarget = { concept: number } | { document: number };
 

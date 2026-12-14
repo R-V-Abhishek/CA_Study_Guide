@@ -18,15 +18,22 @@ import {
   ConfirmDialog,
   Dialog,
   EmptyState,
+  Entries,
   ExamHook,
+  ExamStrip,
+  ExaminerSaid,
   Flow,
   Formula,
   Icon,
   IconButton,
+  KeyIdea,
   KeyboardShortcut,
   MarginRow,
+  MemoryAid,
   Page,
   Panel,
+  Pitfall,
+  Printed,
   ProblemMessage,
   ProgressFraction,
   SelectField,
@@ -577,6 +584,16 @@ function SheetSections() {
               ]}
             />
           </SheetBlock>
+          <SheetBlock title="Recall mode: tap a definition to show it" wide>
+            <TermGrid
+              label="Key terms in recall mode"
+              recall
+              terms={[
+                { term: "Principal", definition: "The amount borrowed or invested at the start." },
+                { term: "Rate", definition: "Interest per period, as a percentage." },
+              ]}
+            />
+          </SheetBlock>
         </SheetSection>
       </Section>
       <Section name="ComparisonTable">
@@ -655,6 +672,92 @@ function SheetSections() {
             />
           </SheetBlock>
         </SheetSection>
+      </Section>
+      <Section
+        name="Entries"
+        note="A journal entry: debits at the margin, credits indented with To."
+      >
+        <SheetSection number="4.11" title="Journal entries" citation="Invented example, p. 4.14">
+          <SheetBlock title="Record a sale" wide>
+            <Entries
+              caption="Record a sale for cash"
+              lines={[
+                { side: "dr", account: "Cash", amount: "11,664" },
+                { side: "cr", account: "Sales", amount: "11,664" },
+              ]}
+              narration="Sale for cash"
+              cite={<SourceCite documentId={9001} page={14} label="p. 4.14" />}
+            />
+          </SheetBlock>
+        </SheetSection>
+      </Section>
+      <Section name="KeyIdea">
+        <SheetSection number="4.12" title="Key idea" citation="Invented example, p. 4.2">
+          <SheetBlock title="Callout" wide>
+            <KeyIdea cite={<SourceCite documentId={9001} page={14} label="p. 4.2" />}>
+              Interest is earned on the balance, not only on the amount first paid in.
+            </KeyIdea>
+          </SheetBlock>
+        </SheetSection>
+      </Section>
+      <Section name="Pitfall">
+        <SheetSection number="4.13" title="Pitfall" citation="Invented example, p. 4.3">
+          <SheetBlock title="Callout" wide>
+            <Pitfall cite={<SourceCite documentId={9001} page={14} label="p. 4.3" />}>
+              Using the nominal rate where the effective rate is asked.
+            </Pitfall>
+          </SheetBlock>
+        </SheetSection>
+      </Section>
+      <Section name="MemoryAid" note="Not in the source, so it is always labelled Memory aid.">
+        <SheetSection number="4.14" title="Memory aid" citation="Invented example">
+          <SheetBlock title="Mnemonic" wide>
+            <MemoryAid form="mnemonic" encodes="Encodes block 4.1.">
+              Pay, Rate, Time: the three things compound interest needs.
+            </MemoryAid>
+          </SheetBlock>
+          <SheetBlock title="Analogy" wide>
+            <MemoryAid form="analogy">
+              A snowball: each roll picks up more snow than the last.
+            </MemoryAid>
+          </SheetBlock>
+        </SheetSection>
+      </Section>
+      <Section name="Printed">
+        <SheetSection number="4.15" title="Printed differently" citation="Invented example, p. 4.5">
+          <SheetBlock title="Source and standard" wide>
+            <Printed
+              printed="Interest = Rate x Principal / Time"
+              standard="Interest = Principal x Rate x Time"
+              cite={<SourceCite documentId={9001} page={15} label="p. 4.5" />}
+            />
+          </SheetBlock>
+        </SheetSection>
+      </Section>
+      <Section name="ExamStrip">
+        <SheetSection number="4.16" title="Exam strip" citation="Invented example">
+          <SheetBlock title="Asked" wide>
+            <ExamStrip
+              attempts={2}
+              ofAttempts={6}
+              marks="14"
+              questions={[
+                { key: 1, label: "Q4(b)", attempt: "May 2026", marks: "8", href: "/design" },
+                { key: 2, label: "Q2(a)", attempt: "Nov 2025", marks: "6", href: "/design" },
+              ]}
+            />
+          </SheetBlock>
+          <SheetBlock title="Not asked" wide>
+            <ExamStrip attempts={0} ofAttempts={6} marks="0" questions={[]} scope="section 2" />
+          </SheetBlock>
+        </SheetSection>
+      </Section>
+      <Section name="ExaminerSaid" note="Verbatim, with a link to its question.">
+        <ExaminerSaid
+          text="Invented comment: candidates compared the two rates but did not state which applied."
+          source="Q4(b), May 2026"
+          href="/design"
+        />
       </Section>
       <Section name="ExamHook" note="Amber, used only on revision sheets.">
         <SheetSection number="4.10" title="Exam hook" citation="Invented example, p. 4.13">
