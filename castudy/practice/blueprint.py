@@ -77,6 +77,8 @@ def build(questions: list[Q], groups: list[Group]) -> Blueprint:
     by_id = {q.item_id: q for q in questions}
     roots: list[Q] = []
     for q in questions:
+        q.children.clear()  # building twice on one list must not duplicate children
+    for q in questions:
         if q.parent_item_id is None:
             roots.append(q)
         else:

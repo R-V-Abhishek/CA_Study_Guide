@@ -150,7 +150,7 @@ def load_paper(db: Session, paper: int) -> PaperData:
             .join(Item, Item.id == ExamMark.item_id)
             .where(ExamSlot.paper == paper)
             .order_by(ExamSlot.attempt, ExamSlot.ordinal, Item.ordinal)
-        ).tuples()
+        )
     ]
     items = {
         i.id: i
@@ -226,7 +226,7 @@ def slot_map(db: Session, paper: int) -> SlotMap:
             select(ItemCitation.item_id, ItemCitation.key).where(
                 ItemCitation.item_id.in_(list(data.items))
             )
-        ).tuples():
+        ):
             citations[item_id].append(key)
     blueprints = {
         e.attempt: bp.load_blueprint(db, db.get_one(Document, e.document_id)) for e in data.exams
@@ -476,7 +476,7 @@ def provision_analysis(db: Session, paper: int) -> ProvisionAnalysis:
             select(ItemCitation.item_id, ItemCitation.key).where(
                 ItemCitation.item_id.in_(list(data.items))
             )
-        ).tuples():
+        ):
             if not key.startswith("ACT:") and key.partition(":")[0] in PROVISION_LABELS:
                 keys[item_id].add(key)
     provisions: dict[str, tuple[Decimal, set[str], set[int]]] = defaultdict(

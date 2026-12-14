@@ -63,3 +63,18 @@ A1 is built and integrated on branch `a1-exam-analysis`. Plan, spikes and owner 
 - **Small code debts:** SQLAlchemy `.tuples()` deprecation warnings (`common.exam_papers` and others); `practice.blueprint.build` mutates shared `Q.children` when called twice on one list.
 - **O7 (planner blend):** revisit after R1 with these numbers.
 - **Release:** cut and deploy by the runbook when the owner says so.
+
+## Follow-up status (2026-12-14, branch `a1-followups`)
+- **Merged:** `a1-exam-analysis` into `v2` (`79125fb`).
+- **Lane D disagreements:** the owner chose to skip the review. The 98 tags stay as they are.
+- **Done:**
+  - API test fixtures clear `CASTUDY_*` variables (except `CASTUDY_ROUTE_COVERAGE`)
+  - the `.tuples()` calls are removed
+  - `blueprint.build` resets `children` (regression test added)
+  - contract 4 now states `n` for item-level endpoints
+  - the image bakes `CASTUDY_REVISION`, so snapshots taken there are named after the release commit, not `nogit` (D1 follow-up)
+- **Extraction gaps, re-checked on the dev DB:**
+  - **P3 2025-09 Q2(b), Q2(c) and Q4(a):** not a gap. Those parts have sub-parts (i)/(ii) with marks, and the slot map now shows their totals.
+  - **P2 2026-05 CS II and P3 2024-11 CS II:** these totals are withheld by design. Each contains an attention MCQ with no key (contract 2).
+  - **P2 2024-11 Q4 and P2 2026-01 Q5:** a stray "(b)" inside a data table defeats part splitting, so neither gets parts or marks. These are **left in Attention**. Fixing them means changing B2's QP segmenter and re-extracting on caf-home as well, for two 14-mark questions whose marks show on the source page. Revisit if more cases turn up.
+- **P2 provisions view:** AFM has one citation rule in all (P1 has 79), because AFM questions rarely cite a standard. An empty view is the expected result.

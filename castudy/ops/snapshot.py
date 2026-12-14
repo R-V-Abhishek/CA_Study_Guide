@@ -83,6 +83,10 @@ def _run(argv: list[str], env: dict[str, str], what: str) -> None:
 
 
 def _git_commit() -> str | None:
+    """HEAD of the checkout, or in the image (no .git) the release revision it was built from."""
+    baked = os.environ.get("CASTUDY_REVISION", "")
+    if re.fullmatch(r"[0-9a-f]{40}", baked):
+        return baked
     try:
         result = subprocess.run(
             ["git", "rev-parse", "HEAD"],

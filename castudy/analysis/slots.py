@@ -87,9 +87,7 @@ def _rebuild_document(
             select(ItemConcept.item_id, ItemConcept.concept_id).where(
                 ItemConcept.item_id.in_([r.id for r in rows]), ItemConcept.is_primary
             )
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     nodes = [
         Node(

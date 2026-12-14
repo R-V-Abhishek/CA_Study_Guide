@@ -34,6 +34,14 @@ def seed(engine: Engine) -> Seed:
     return result
 
 
+@pytest.fixture(autouse=True)
+def _hermetic_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Settings read CASTUDY_* variables even without .env; a developer's shell must not leak in."""
+    for name in list(os.environ):
+        if name.startswith("CASTUDY_") and name != "CASTUDY_ROUTE_COVERAGE":
+            monkeypatch.delenv(name)
+
+
 @pytest.fixture
 def api_settings(database_url: str, tmp_path: Path) -> Settings:
     return Settings(  # type: ignore[call-arg]
