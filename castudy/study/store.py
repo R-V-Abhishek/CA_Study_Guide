@@ -1,7 +1,7 @@
 """Database access for study tracking: the concept context, the log and rollover."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
@@ -10,7 +10,7 @@ from sqlalchemy import exists as sql_exists
 from sqlalchemy.orm import Session
 
 from castudy.concepts.models import EDITION
-from castudy.db.models import Concept, Note, PlanEntry, StudyLog
+from castudy.db.models import Concept, Note, PlanEntry, Sheet, StudyLog
 from castudy.study.planner import (
     Missed,
     Unit,
@@ -43,6 +43,7 @@ class Row:
 class Context:
     tree: StudyTree  # live concepts only
     rows: dict[int, Row]  # every concept of the edition, vanished ones included
+    sheet_ids: dict[int, int] = field(default_factory=dict)  # concept id -> published sheet id
 
     def weight(self, concept_id: int, pass_no: int) -> int:
         """Planned pages for one pass of a concept (`planner.pass_weight`)."""
@@ -76,7 +77,13 @@ def load_context(db: Session) -> Context:
         for r in rows.values()
         if r.ordinal < VANISHED_ORDINAL
     )
-    return Context(tree, rows)
+    sheet_ids = {
+        concept_id: sheet_id
+        for concept_id, sheet_id in db.execute(
+            select(Sheet.concept_id, Sheet.id).where(Sheet.status == "published")
+        )
+    }
+    return Context(tree, rows, sheet_ids)
 
 
 def load_log(db: Session, account_id: int) -> list[StudyLog]:
