@@ -603,13 +603,21 @@ class Note(Base):
 
 
 class Flag(Base):
-    """A student report that an item is wrong; resolved items keep their history."""
+    """A student report that an item or sheet block is wrong; resolved flags keep their history."""
 
     __tablename__ = "flag"
+    __table_args__ = (
+        CheckConstraint("(item_id IS NULL) <> (sheet_block_id IS NULL)", name="exactly_one_target"),
+    )
 
     id: Mapped[int] = _id()
     account_id: Mapped[int] = mapped_column(ForeignKey("account.id", ondelete="CASCADE"))
-    item_id: Mapped[int] = mapped_column(ForeignKey("item.id", ondelete="RESTRICT"), index=True)
+    item_id: Mapped[int | None] = mapped_column(
+        ForeignKey("item.id", ondelete="RESTRICT"), index=True
+    )
+    sheet_block_id: Mapped[int | None] = mapped_column(  # R1: 0007
+        ForeignKey("sheet_block.id", ondelete="CASCADE"), index=True
+    )
     reason: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = _created()
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -743,3 +751,88 @@ class ExaminerComment(Base):
     page_start: Mapped[int] = mapped_column(Integer)
     page_end: Mapped[int] = mapped_column(Integer)
     topic_phrase: Mapped[str | None] = mapped_column(Text)
+
+
+# --------------------------------------------------------------------------- revision sheets (R1)
+
+SHEET_STATUSES = ("draft", "checked", "verified", "published", "withdrawn")
+SHEET_BLOCK_KINDS = (
+    "terms",
+    "table",
+    "flow",
+    "formula",
+    "example",
+    "entries",
+    "key_idea",
+    "pitfall",
+    "hook",
+    "memory_aid",
+    "printed",
+)
+
+
+class Sheet(Base):
+    """One drafted revision sheet for a unit (R1 contract 1). Not derived: `caf2 analyse` never
+    touches it; only `caf2 sheets load` and `caf2 content import` write it."""
+
+    __tablename__ = "sheet"
+    __table_args__ = (
+        CheckConstraint(f"paper {PAPERS}", name="paper_range"),
+        CheckConstraint(f"status {_in(SHEET_STATUSES)}", name="status_known"),
+        CheckConstraint(f"edition {MONTH_CHECK}", name="edition_format"),
+        CheckConstraint(f"source_signature {SHA256_CHECK}", name="signature_format"),
+        CheckConstraint("format_version >= 1", name="format_version_positive"),
+        CheckConstraint(
+            "status <> 'published' OR published_at IS NOT NULL", name="published_has_time"
+        ),
+    )
+
+    id: Mapped[int] = _id()
+    concept_id: Mapped[int] = mapped_column(
+        ForeignKey("concept.id", ondelete="RESTRICT"), unique=True
+    )
+    paper: Mapped[int] = mapped_column(SmallInteger)
+    edition: Mapped[str] = mapped_column(String(64))
+    title: Mapped[str] = mapped_column(Text)
+    format_version: Mapped[int] = mapped_column(SmallInteger)
+    status: Mapped[str] = mapped_column(String(16), server_default="draft")
+    drafted_by: Mapped[str | None] = mapped_column(String(64))  # model id
+    verified_by: Mapped[str | None] = mapped_column(String(64))
+    source_signature: Mapped[str] = mapped_column(String(64))  # SHA-256 over the cited pages' text
+    checks: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    omitted: Mapped[list[Any]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    drafted_at: Mapped[datetime] = _created()
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SheetBlock(Base):
+    __tablename__ = "sheet_block"
+    __table_args__ = (
+        UniqueConstraint("sheet_id", "ordinal"),
+        CheckConstraint(f"kind {_in(SHEET_BLOCK_KINDS)}", name="kind_known"),
+        CheckConstraint("section_no >= 1 AND ordinal >= 1", name="positions_positive"),
+    )
+
+    id: Mapped[int] = _id()
+    sheet_id: Mapped[int] = mapped_column(ForeignKey("sheet.id", ondelete="CASCADE"))
+    ordinal: Mapped[int] = mapped_column(Integer)  # 1-based, across the whole sheet
+    section_no: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(16))
+    body: Mapped[dict[str, Any]] = mapped_column(JSONB)  # validated per kind by castudy.sheets
+    verify: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # verdict, note, model
+
+
+class SheetCite(Base):
+    """A block's citation. It points at `document`, not `document_page`: re-extraction replaces
+    page rows, and K2 confirms the page exists."""
+
+    __tablename__ = "sheet_cite"
+
+    block_id: Mapped[int] = mapped_column(
+        ForeignKey("sheet_block.id", ondelete="CASCADE"), primary_key=True
+    )
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("document.id", ondelete="RESTRICT"), primary_key=True, index=True
+    )
+    page_no: Mapped[int] = mapped_column(Integer, primary_key=True)

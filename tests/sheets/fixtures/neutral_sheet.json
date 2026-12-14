@@ -1,0 +1,44 @@
+{
+  "concept_id": 1,
+  "title": "Neutral demo unit",
+  "format_version": 1,
+  "sections": [
+    {
+      "number": "1",
+      "title": "Widgets",
+      "subtitle": "What a widget is and how it is counted",
+      "cites": [{"document_id": 1, "page": 1}],
+      "blocks": [
+        {"kind": "key_idea", "text": "A **widget** is counted once, when it is made.", "cites": [{"document_id": 1, "page": 1}]},
+        {"kind": "memory_aid", "form": "mnemonic", "text": "**M**ake, **M**ark, **M**ove.", "encodes": "1.1"},
+        {"kind": "terms", "label": "Key terms", "terms": [
+          {"term": "Widget", "definition": "A small made item.", "cites": [{"document_id": 1, "page": 1}]}
+        ]},
+        {"kind": "table", "caption": "Two kinds", "row_header": "Kind", "columns": ["Made by", "Counted when"],
+         "rows": [
+           {"label": "Hand", "cells": ["A person", "Finished"]},
+           {"label": "Machine", "cells": ["A press", "Ejected"]}
+         ], "cites": [{"document_id": 1, "page": 2}]},
+        {"kind": "flow", "label": "Counting", "layout": "decision", "steps": [
+          {"id": "a", "text": "Is it finished?", "children": [
+            {"id": "b", "text": "Count it", "edge": "Yes"},
+            {"id": "c", "text": "Leave it", "edge": "No"}
+          ]}
+        ], "cites": [{"document_id": 1, "page": 2}]},
+        {"kind": "formula", "label": "Rate", "tex": "\\text{Rate}=\\frac{\\text{Widgets}}{\\text{Hours}}",
+         "where": [{"symbol": "\\text{Hours}", "meaning": "Time worked"}], "cites": [{"document_id": 1, "page": 3}]},
+        {"kind": "example", "title": "Rate of a shift", "given": "40 widgets in 8 hours.",
+         "grid": {"columns": ["Widgets", "Hours"], "rows": [["40", "8"]]},
+         "steps": ["Rate = 40 / 8"], "answer": "5 widgets an hour", "cites": [{"document_id": 1, "page": 3}]},
+        {"kind": "entries", "caption": "Record a sale", "lines": [
+          {"side": "dr", "account": "Cash", "amount": "100"},
+          {"side": "cr", "account": "Sales", "amount": "100"}
+        ], "narration": "Sale for cash", "cites": [{"document_id": 1, "page": 4}]},
+        {"kind": "pitfall", "text": "Do not count a widget twice.", "cites": [{"document_id": 1, "page": 4}], "comment_ids": [1]},
+        {"kind": "hook", "text": "Asked as a short question on the rate.", "cites": [{"document_id": 1, "page": 3}], "exam_item_ids": [1]},
+        {"kind": "printed", "printed": "Rate = Hours / Widgets", "standard": "Rate = Widgets / Hours", "cites": [{"document_id": 1, "page": 3}]}
+      ]
+    }
+  ],
+  "omitted": [{"topic_id": 2, "reason": "Image-only pages"}]
+}

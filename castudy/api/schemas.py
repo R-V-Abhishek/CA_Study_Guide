@@ -142,6 +142,7 @@ class ConceptNode(Schema):
     weightage: Weightage | None  # chapters only
     items: int  # published items whose primary tag is in this subtree
     progress: list[PassProgress]  # always four entries, pass 1-4
+    sheet_id: int | None = None  # API 1.6.0: the unit's published revision sheet, else null
 
 
 class ConceptTree(Schema):
@@ -393,7 +394,8 @@ class FlagIn(Schema):
 
 class FlagOut(Schema):
     id: int
-    item_id: int
+    item_id: int | None  # exactly one of item_id and sheet_block_id (API 1.6.0)
+    sheet_block_id: int | None = None
     reason: str
     created_at: datetime
     resolved_at: datetime | None
@@ -497,6 +499,7 @@ class PlanEntryOut(Schema):
     # API 1.3.0: the nearest chapter at or above the concept (a module where the paper has no
     # chapters above it); None for a paper-level entry. Today groups entries by it.
     chapter: ConceptRef | None
+    sheet_id: int | None = None  # API 1.6.0: the concept's published revision sheet, else null
 
 
 class PlanEntryPatch(Schema):
@@ -554,6 +557,7 @@ class RevisionDue(Schema):
     previous_done: date
     overdue_days: int  # 0 when due today or later
     compressed: bool  # the interval was shortened to fit before the exam
+    sheet_id: int | None = None  # API 1.6.0: the concept's published revision sheet, else null
 
 
 class RevisionQueue(Schema):
@@ -875,3 +879,121 @@ class ExaminerCommentOut(Schema):
 class ExaminerComments(AnalysisOut):
     item_id: int | None  # null on the per-paper list
     comments: list[ExaminerCommentOut]
+
+
+# --------------------------------------------------------------------------- revision sheets (R1)
+# API 1.6.0. Only `published` sheets are served. Sheets are drafted at development time and
+# labelled as drafted; the exam strip, "Examiner said" and the weightage are composed from A1's
+# data, never drafted. Every response carries `format_version` and `generated_at`.
+
+SheetBlockKind = Literal[
+    "terms",
+    "table",
+    "flow",
+    "formula",
+    "example",
+    "entries",
+    "key_idea",
+    "pitfall",
+    "hook",
+    "memory_aid",
+    "printed",
+]
+SheetStatus = Literal["draft", "checked", "verified", "published", "withdrawn"]
+
+
+class SheetCiteOut(Schema):
+    document_id: int
+    page: int  # file page, 1-based
+    folio: str | None  # the printed page number ("8.55"); null where it can't be derived (S6)
+
+
+class ExamQuestionRef(Schema):
+    item_id: int
+    attempt: str
+    label: str  # "Q4(b)"
+    marks: Decimal
+
+
+class ExamStrip(Schema):
+    """How often the unit (or section) was examined: A1 `exam_mark`, rolled up to the unit."""
+
+    attempts: int  # attempts that asked it
+    of_attempts: int  # attempts held for the paper
+    marks: Decimal
+    questions: list[ExamQuestionRef]  # newest first
+
+
+class ExaminerSaid(Schema):
+    comment_id: int
+    attempt: str
+    label: str | None  # "Q1(a)"; null at paper level
+    text: str  # ICAI's words, shown verbatim
+    item_id: int | None
+
+
+class SheetWeightage(Schema):
+    section: str | None  # the chapter's ICAI section, "I"
+    low: Decimal | None
+    high: Decimal | None
+    observed_share: Decimal | None  # percent of the paper's attributed marks, over `n` attempts
+    n: int
+
+
+class SheetBlockOut(Schema):
+    id: int
+    ordinal: int
+    kind: SheetBlockKind
+    body: dict[str, Any]  # the block as drafted (castudy.sheets.schema), plus `mathml` on formulas
+    cites: list[SheetCiteOut]
+
+
+class SheetSectionOut(Schema):
+    number: str
+    title: str
+    subtitle: str
+    cites: list[SheetCiteOut]
+    blocks: list[SheetBlockOut]
+    exam: ExamStrip | None  # null when no mark resolves to this section
+
+
+class SheetOmitted(Schema):
+    topic: ConceptRef | None
+    reason: str
+
+
+class SheetListEntry(Schema):
+    id: int
+    concept: ConceptRef
+    title: str
+    status: SheetStatus
+    blocks: int
+    exam_marks: Decimal
+    exam_attempts: int
+    updated_at: datetime
+
+
+class SheetList(Schema):
+    paper: int | None
+    format_version: int
+    generated_at: datetime
+    entries: list[SheetListEntry]
+
+
+class SheetOut(Schema):
+    id: int
+    concept: ConceptRef
+    title: str
+    status: SheetStatus
+    format_version: int
+    generated_at: datetime
+    drafted_by: str | None
+    verified_by: str | None
+    published_at: datetime | None
+    stale: bool  # the cited pages changed since the sheet was drafted
+    exam: ExamStrip
+    resolved_to_unit: bool  # false: the strip falls back to chapter level (O2)
+    examiner_said: list[ExaminerSaid]
+    weightage: SheetWeightage | None
+    sections: list[SheetSectionOut]
+    omitted: list[SheetOmitted]

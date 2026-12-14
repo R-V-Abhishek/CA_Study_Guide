@@ -809,6 +809,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/sheets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Sheets
+     * @description The published units with their status, block count, exam marks and attempts.
+     */
+    get: operations["list_sheets_api_sheets_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/sheets/blocks/{block_id}/flags": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Flag Block
+     * @description Report a block as wrong; a later development pass redrafts it.
+     */
+    post: operations["flag_block_api_sheets_blocks__block_id__flags_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/sheets/{sheet_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Sheet
+     * @description Sections, blocks, citations, the exam strip, "Examiner said" and the weightage.
+     */
+    get: operations["get_sheet_api_sheets__sheet_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/status": {
     parameters: {
       query?: never;
@@ -1133,6 +1193,8 @@ export interface components {
       path: string;
       /** Progress */
       progress: components["schemas"]["PassProgress"][];
+      /** Sheet Id */
+      sheet_id?: number | null;
       /** Title */
       title: string;
       weightage: components["schemas"]["Weightage"] | null;
@@ -1166,6 +1228,8 @@ export interface components {
       path: string;
       /** Progress */
       progress: components["schemas"]["PassProgress"][];
+      /** Sheet Id */
+      sheet_id?: number | null;
       /** Title */
       title: string;
       weightage: components["schemas"]["Weightage"] | null;
@@ -1329,6 +1393,31 @@ export interface components {
       /** Rule Version */
       rule_version: number;
     };
+    /** ExamQuestionRef */
+    ExamQuestionRef: {
+      /** Attempt */
+      attempt: string;
+      /** Item Id */
+      item_id: number;
+      /** Label */
+      label: string;
+      /** Marks */
+      marks: string;
+    };
+    /**
+     * ExamStrip
+     * @description How often the unit (or section) was examined: A1 `exam_mark`, rolled up to the unit.
+     */
+    ExamStrip: {
+      /** Attempts */
+      attempts: number;
+      /** Marks */
+      marks: string;
+      /** Of Attempts */
+      of_attempts: number;
+      /** Questions */
+      questions: components["schemas"]["ExamQuestionRef"][];
+    };
     /** ExaminerCommentOut */
     ExaminerCommentOut: {
       /** Attempt */
@@ -1362,6 +1451,19 @@ export interface components {
       /** Rule Version */
       rule_version: number;
     };
+    /** ExaminerSaid */
+    ExaminerSaid: {
+      /** Attempt */
+      attempt: string;
+      /** Comment Id */
+      comment_id: number;
+      /** Item Id */
+      item_id: number | null;
+      /** Label */
+      label: string | null;
+      /** Text */
+      text: string;
+    };
     /**
      * FieldError
      * @description One request validation error; `loc` is the path to the field, e.g. ["body", "papers"].
@@ -1389,11 +1491,13 @@ export interface components {
       /** Id */
       id: number;
       /** Item Id */
-      item_id: number;
+      item_id: number | null;
       /** Reason */
       reason: string;
       /** Resolved At */
       resolved_at: string | null;
+      /** Sheet Block Id */
+      sheet_block_id?: number | null;
     };
     /** FlagPatch */
     FlagPatch: {
@@ -2002,6 +2106,8 @@ export interface components {
       planned_day: string;
       /** Rolled Over */
       rolled_over: boolean;
+      /** Sheet Id */
+      sheet_id?: number | null;
     };
     /** PlanEntryPatch */
     PlanEntryPatch: {
@@ -2112,6 +2218,8 @@ export interface components {
        * Format: date
        */
       previous_done: string;
+      /** Sheet Id */
+      sheet_id?: number | null;
     };
     /** RevisionQueue */
     RevisionQueue: {
@@ -2161,6 +2269,153 @@ export interface components {
       outside: boolean;
       /** Section */
       section: string;
+    };
+    /** SheetBlockOut */
+    SheetBlockOut: {
+      /** Body */
+      body: {
+        [key: string]: unknown;
+      };
+      /** Cites */
+      cites: components["schemas"]["SheetCiteOut"][];
+      /** Id */
+      id: number;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind:
+        | "terms"
+        | "table"
+        | "flow"
+        | "formula"
+        | "example"
+        | "entries"
+        | "key_idea"
+        | "pitfall"
+        | "hook"
+        | "memory_aid"
+        | "printed";
+      /** Ordinal */
+      ordinal: number;
+    };
+    /** SheetCiteOut */
+    SheetCiteOut: {
+      /** Document Id */
+      document_id: number;
+      /** Folio */
+      folio: string | null;
+      /** Page */
+      page: number;
+    };
+    /** SheetList */
+    SheetList: {
+      /** Entries */
+      entries: components["schemas"]["SheetListEntry"][];
+      /** Format Version */
+      format_version: number;
+      /**
+       * Generated At
+       * Format: date-time
+       */
+      generated_at: string;
+      /** Paper */
+      paper: number | null;
+    };
+    /** SheetListEntry */
+    SheetListEntry: {
+      /** Blocks */
+      blocks: number;
+      concept: components["schemas"]["ConceptRef"];
+      /** Exam Attempts */
+      exam_attempts: number;
+      /** Exam Marks */
+      exam_marks: string;
+      /** Id */
+      id: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "checked" | "verified" | "published" | "withdrawn";
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** SheetOmitted */
+    SheetOmitted: {
+      /** Reason */
+      reason: string;
+      topic: components["schemas"]["ConceptRef"] | null;
+    };
+    /** SheetOut */
+    SheetOut: {
+      concept: components["schemas"]["ConceptRef"];
+      /** Drafted By */
+      drafted_by: string | null;
+      exam: components["schemas"]["ExamStrip"];
+      /** Examiner Said */
+      examiner_said: components["schemas"]["ExaminerSaid"][];
+      /** Format Version */
+      format_version: number;
+      /**
+       * Generated At
+       * Format: date-time
+       */
+      generated_at: string;
+      /** Id */
+      id: number;
+      /** Omitted */
+      omitted: components["schemas"]["SheetOmitted"][];
+      /** Published At */
+      published_at: string | null;
+      /** Resolved To Unit */
+      resolved_to_unit: boolean;
+      /** Sections */
+      sections: components["schemas"]["SheetSectionOut"][];
+      /** Stale */
+      stale: boolean;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "checked" | "verified" | "published" | "withdrawn";
+      /** Title */
+      title: string;
+      /** Verified By */
+      verified_by: string | null;
+      weightage: components["schemas"]["SheetWeightage"] | null;
+    };
+    /** SheetSectionOut */
+    SheetSectionOut: {
+      /** Blocks */
+      blocks: components["schemas"]["SheetBlockOut"][];
+      /** Cites */
+      cites: components["schemas"]["SheetCiteOut"][];
+      exam: components["schemas"]["ExamStrip"] | null;
+      /** Number */
+      number: string;
+      /** Subtitle */
+      subtitle: string;
+      /** Title */
+      title: string;
+    };
+    /** SheetWeightage */
+    SheetWeightage: {
+      /** High */
+      high: string | null;
+      /** Low */
+      low: string | null;
+      /** N */
+      n: number;
+      /** Observed Share */
+      observed_share: string | null;
+      /** Section */
+      section: string | null;
     };
     /** SkipRisk */
     SkipRisk: {
@@ -4457,6 +4712,130 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StudySettings-Output"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  list_sheets_api_sheets_get: {
+    parameters: {
+      query?: {
+        paper?: number | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SheetList"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  flag_block_api_sheets_blocks__block_id__flags_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        block_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FlagIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FlagOut"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  get_sheet_api_sheets__sheet_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sheet_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SheetOut"];
         };
       };
       /** @description Validation error */
