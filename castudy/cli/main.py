@@ -681,14 +681,14 @@ def import_v1_command(
 def content_export(
     out: Annotated[Path, typer.Option("--out", help="Pack file to write (keep it out of git).")],
 ) -> None:
-    """Write the content a target database cannot rebuild (manual primary tags) by natural keys."""
+    """Write what a target cannot rebuild (manual tags, published sheets) by natural keys."""
     from castudy.content.pack import export_pack
 
     with _session(get_settings().database_url) as session:
         pack = export_pack(session)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(pack.model_dump_json(indent=1))
-    typer.echo(f"Wrote {out}: {len(pack.manual_tags)} manual tags")
+    typer.echo(f"Wrote {out}: {len(pack.manual_tags)} manual tags, {len(pack.sheets)} sheets")
 
 
 @content_app.command("import")
@@ -707,19 +707,25 @@ def content_import(
     started = datetime.now(UTC)
     with _session(get_settings().database_url) as session:
         report = import_pack(session, pack)
-        tags = report.as_json()["manual_tags"]
+        out = report.as_json()
+        tags, sheets = out["manual_tags"], out["sheets"]
         typer.echo(
             f"manual tags: {tags['applied']} applied, {tags['unchanged']} unchanged,"
             f" {len(tags['kept_target'])} kept (target has its own pick),"
             f" {len(tags['unresolved'])} unresolved"
         )
+        typer.echo(
+            f"sheets: {sheets['applied']} applied, {sheets['unchanged']} unchanged,"
+            f" {sheets['replaced']} replaced ({sheets['flags_dropped']} block flags dropped),"
+            f" {len(sheets['unresolved'])} unresolved"
+        )
         for line in tags["kept_target"]:
             typer.echo(f"  kept: {line}")
-        for line in tags["unresolved"]:
+        for line in (*tags["unresolved"], *sheets["unresolved"]):
             typer.echo(f"  unresolved: {line}", err=True)
-        if report.unresolved or dry_run:
+        if report.failed or dry_run:
             session.rollback()
-            if report.unresolved and not dry_run:
+            if report.failed and not dry_run:
                 record_import(session, report, started, status="failed")
                 session.commit()
                 raise typer.Exit(1)
