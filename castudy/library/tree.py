@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from castudy.api.schemas import ConceptNode, PassProgress, Weightage
-from castudy.db.models import Concept, Item, ItemConcept, StudyLog
+from castudy.db.models import Concept, Item, ItemConcept, Sheet, StudyLog
 from castudy.study.tree import PASSES, Node, StudyTree, leaf_progress
 
 
@@ -68,6 +68,14 @@ def load_paper_tree(db: Session, account_id: int, paper: int) -> PaperTree | Non
     ).all()
     progress = leaf_progress(tree, done)
     order = list(tree.walk())
+    sheet_ids = {
+        concept_id: sheet_id
+        for concept_id, sheet_id in db.execute(
+            select(Sheet.concept_id, Sheet.id).where(
+                Sheet.status == "published", Sheet.concept_id.in_(list(rows))
+            )
+        )
+    }
     nodes = {
         node_id: ConceptNode(
             id=c.id,
@@ -87,6 +95,7 @@ def load_paper_tree(db: Session, account_id: int, paper: int) -> PaperTree | Non
                 PassProgress(pass_no=p, done=progress[c.id][p][0], total=progress[c.id][p][1])  # type: ignore[arg-type]
                 for p in PASSES
             ],
+            sheet_id=sheet_ids.get(c.id),
         )
         for node_id in order
         for c in (rows[node_id],)

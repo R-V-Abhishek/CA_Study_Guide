@@ -118,6 +118,7 @@ def _entry_out(
             done=(entry.concept_id, entry.pass_no) in done_keys,
             pages=ctx.weight(entry.concept_id, entry.pass_no),
             chapter=_chapter(ctx, entry.concept_id),
+            sheet_id=ctx.sheet_ids.get(entry.concept_id),
         )
     return PlanEntryOut(
         id=None,
@@ -130,6 +131,7 @@ def _entry_out(
         done=False,
         pages=entry.weight,
         chapter=_chapter(ctx, entry.concept_id),
+        sheet_id=ctx.sheet_ids.get(entry.concept_id),
     )
 
 
@@ -395,6 +397,7 @@ def revision_queue(db: Db, account: CurrentAccount, today: Today) -> RevisionQue
                 previous_done=d.previous_done,
                 overdue_days=d.overdue_days,
                 compressed=d.compressed,
+                sheet_id=ctx.sheet_ids.get(d.concept_id),
             )
             for d in queue
         ]
