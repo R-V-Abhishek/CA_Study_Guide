@@ -20,16 +20,18 @@ Every `castudy2-host` command accepts `--dry-run`. `HOST` means `cafdeploy@caf-h
    ```sh
    uv run caf2 content export --out data/packs/content-<v>.json
    ```
-3. **[agent, laptop]** Copy both to caf-home over the tailnet. Never use GitHub for this, because the pack holds ICAI-derived data.
+3. **[agent, laptop]** Copy both to caf-home over the tailnet, and refresh the kit's host tool from the tag. Never use GitHub for the pack, because it holds ICAI-derived data. `load` installs the copy of `castudy2-host` it runs from, not one from the bundle. So a release with a newer host tool must be loaded from the refreshed kit (found during 0.2.0).
    ```sh
    scp data/releases/<v>/castudy2-<v>-linux-amd64.tar.gz* HOST:~/incoming/
    scp data/packs/content-<v>.json HOST:~/incoming/
+   git show castudy2-v<v>:deploy/castudy2-host > /tmp/castudy2-host && scp /tmp/castudy2-host HOST:~/castudy2-kit/castudy2-host
    ```
+   If `deploy/systemd/` changed, the units need the owner's sudo (D1 runbook step 5).
 
 ## B. Load and switch
 4. **[agent, cafdeploy]** Verify and load the bundle. The previous release stays under `/opt/castudy2/releases/`.
    ```sh
-   /opt/castudy2/current/castudy2-host load ~/incoming/castudy2-<v>-linux-amd64.tar.gz
+   ~/castudy2-kit/castudy2-host load ~/incoming/castudy2-<v>-linux-amd64.tar.gz
    ```
    It prints a `CASTUDY2_IMAGE=...` line.
 5. **[you, sudo]** Put that line into the settings file, replacing the old `CASTUDY2_IMAGE` line. Change nothing else.
@@ -75,4 +77,4 @@ Rows written by the newer release's own tables go away with its migrations. Manu
 | Version | Date | What | Migration |
 |---|---|---|---|
 | 0.1.2 | 2026-12-12 | D1 cutover | 0005_study_api |
-| 0.2.0 | 2026-12-14 | A1 exam analysis (API 1.5.0) and the A1 follow-ups | 0006_exam_analysis |
+| 0.2.0 | 2026-12-14 | A1 exam analysis (API 1.5.0) and the A1 follow-ups. Upgraded 03:13 UTC, backup `castudy2-snapshot-20261214T031259Z-88034e4`; pack: 131 manual tags applied; analyse run 47 | 0006_exam_analysis |

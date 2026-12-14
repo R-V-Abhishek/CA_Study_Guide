@@ -41,7 +41,7 @@ A1 is built and integrated on branch `a1-exam-analysis`. Plan, spikes and owner 
 | 7 Browser pass, real data | **Met.** Headless Chromium against `caf2 serve` on the dev DB, with a temporary dev account (deleted afterwards). The P2 slot grid cell led to its source page (document 180, page 1). MTP item 11799 shows "Asked in exam: Nov 2024 Q3(a)" and "Sep 2025 Q2(b)", with two examiner's comments shown through them. Marks at risk appear on Today and in full. No console errors. The pass found and fixed: link badges showing only "(a)", and P6 labelled "unattributed" and "descriptive only". The exit-7 Playwright specs run on seeded data on both engines. |
 | 8 No ICAI text in git | **Met.** 8-word shingles of every line this stage added (33,658) against all comment and item texts in the DB: 0 matches. |
 | 9 Docs | This retro, the README row and the 2.0 plan. |
-| 10 Release | **Open:** waits for the owner's word. No dependency changed (`pyproject.toml`, `uv.lock` and the web lockfile are untouched), so the 3 MB image headroom is unaffected. |
+| 10 Release | **Met 2026-12-14:** release 0.2.0 on caf-home by the [upgrade runbook](../owner/upgrade-runbook.md): a verified, encrypted backup first, migration 0006, then the content pack (131 manual tags, 0 conflicts) and `analyse`. The results match dev: P1–P5 at 100%, 379 comments. Before that it waited for the owner's word. No dependency changed (`pyproject.toml`, `uv.lock` and the web lockfile are untouched), so the 3 MB image headroom is unaffected. |
 
 ## What went well
 - With frozen contracts, three backend lanes ran in parallel and merged with no conflicts. Each merge passed every check first time.
