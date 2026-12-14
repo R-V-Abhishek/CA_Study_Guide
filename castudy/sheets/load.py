@@ -13,7 +13,6 @@ Re-loading a sheet whose blocks have not changed keeps its blocks, and so its fl
 blocks are replaced in one transaction (flags on them cascade away; the loader warns how many).
 """
 
-import hashlib
 import math
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -48,6 +47,7 @@ from castudy.sheets.checks import (
     run_checks,
 )
 from castudy.sheets.schema import FORMAT_VERSION
+from castudy.sheets.views import source_signature
 
 GOLDEN_SHARE = 0.10  # the integrator checks at least this share of the blocks
 PUBLISH_PRINTED = frozenset({"ok", "printed_error"})
@@ -124,10 +124,7 @@ def _comparable(body: dict[str, Any]) -> dict[str, Any]:
 
 def _signature(session: Session, pages: set[tuple[int, int]]) -> str:
     rows = page_rows(session, pages)
-    digest = hashlib.sha256()
-    for key in sorted(rows):
-        digest.update(f"{key[0]}:{key[1]}\n{rows[key].text}\n".encode())
-    return digest.hexdigest()
+    return source_signature({key: row.text for key, row in rows.items()})
 
 
 def _stored_verdicts(sheet: Sheet, blocks: list[SheetBlock], refs: list[BlockRef]) -> Verdicts:

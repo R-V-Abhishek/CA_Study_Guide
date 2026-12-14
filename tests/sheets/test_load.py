@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 from castudy.db.models import Account, Flag, Sheet, SheetBlock, SheetCite
 from castudy.sheets.checks import Verdicts, block_refs, parse_sheet
 from castudy.sheets.load import LoadError, decide, load_sheet, render_status, status_rows
-from tests.sheets.unit_seed import Seed, add_unit, block, sheet_for
 from tests.sheets.test_checks import check, needs_temml
+from tests.sheets.unit_seed import Seed, add_unit, block, sheet_for
 
 
 @pytest.fixture
