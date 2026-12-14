@@ -490,6 +490,75 @@ cmd_backup() {
     log "Backup $name verified (encrypted: $encrypted)."
 }
 
+# --- upgrade / content ---------------------------------------------------------------------------
+
+# A loaded release replaces the running one: a verified backup first, then the migrations, then start.
+cmd_upgrade() {
+    is_root && die "'upgrade' runs as $RUN_USER, not root"
+    need_tools jq docker
+    [[ -f $ENVFILE ]] || die "$ENVFILE is missing"
+    [[ -L $OPT/current || $DRY == 1 ]] || die "no release loaded: run load first"
+    [[ -n $(rget .restore.at) ]] || die "nothing installed yet: the first install uses restore, not upgrade"
+    local want_img want_id have_id
+    want_img=$(sed -n 's/^CASTUDY2_IMAGE=//p' "$ENVFILE" | tail -n 1)
+    want_id=$(rget .image_id)
+    if [[ $DRY != 1 ]]; then
+        have_id=$(docker image inspect --format '{{.Id}}' "$want_img") || die "CASTUDY2_IMAGE=$want_img is not a loaded image"
+        [[ $have_id == "$want_id" ]] || die "CASTUDY2_IMAGE points at $have_id, but the loaded release is $want_id: set CASTUDY2_IMAGE first"
+    fi
+    log "Backing up before the upgrade."
+    cmd_backup
+    take_lock 0
+    run compose --profile tools run --rm -T admin db upgrade
+    rset --arg v "$(rget .version)" --arg b "$(rget .backups.last.name)" --arg at "$(now)" \
+        '.upgrades=((.upgrades // []) + [{version:$v, backup:$b, at:$at}])'
+    cmd_start
+}
+
+# Rollback of an upgrade: undo the newer release's migrations while its image is still selected,
+# then point CASTUDY2_IMAGE back at the previous release and start.
+cmd_downgrade() {
+    local revision=${1:-}
+    [[ $revision =~ ^[0-9]{4}_[a-z0-9_]+$ ]] || die "usage: downgrade <revision, e.g. 0005_study_api>"
+    is_root && die "'downgrade' runs as $RUN_USER, not root"
+    need_tools docker
+    take_lock 0
+    log "Stopping the app, then migrating the database down to $revision."
+    run compose stop app
+    run compose --profile tools run --rm -T admin db downgrade "$revision"
+    log "Next: set CASTUDY2_IMAGE to the previous release, then start."
+}
+
+# Derived content (A1 exam analysis); one transaction, recorded as an ingest_run.
+cmd_analyse() {
+    is_root && die "'analyse' runs as $RUN_USER, not root"
+    need_tools docker
+    take_lock 0
+    run admin analyse
+}
+
+# A content pack made on the laptop (caf2 content export) and copied under $BACKUPS/packs.
+cmd_content_import() {
+    local pack="" check=0 arg
+    for arg in "$@"; do
+        case $arg in
+            --check) check=1 ;;
+            *) pack=$arg ;;
+        esac
+    done
+    [[ -n $pack ]] || die "usage: content-import [--check] <pack file under $BACKUPS/packs>"
+    is_root && die "'content-import' runs as $RUN_USER, not root"
+    need_tools docker
+    take_lock 0
+    [[ -f $pack ]] || die "$pack is not a file"
+    local real
+    real=$(cd "$(dirname "$pack")" && pwd -P)/$(basename "$pack")
+    [[ $(dirname "$real") == "$(cd "$BACKUPS" && pwd -P)/packs" ]] || die "move the pack into $BACKUPS/packs first (the admin container only sees $BACKUPS)"
+    local flags=()
+    [[ $check == 1 ]] && flags=(--dry-run)
+    run admin content import "$CONT_BACKUPS/packs/$(basename "$real")" "${flags[@]+"${flags[@]}"}"
+}
+
 # --- status ------------------------------------------------------------------------------------------
 
 cmd_status() {
@@ -513,7 +582,7 @@ for a in "$@"; do
     if [[ $a == --dry-run ]]; then DRY=1; else args+=("$a"); fi
 done
 [[ $DRY == 1 ]] && log "(dry run: mutating commands are printed, not run)"
-((${#args[@]})) || die "usage: $0 [--dry-run] prepare|load|restore|start|stop|stage|verify-recovery|activate|rollback|backup|status"
+((${#args[@]})) || die "usage: $0 [--dry-run] prepare|load|restore|upgrade|downgrade|start|stop|stage|verify-recovery|activate|rollback|backup|analyse|content-import|status"
 cmd=${args[0]}
 rest=("${args[@]:1}")
 case $cmd in
@@ -527,6 +596,10 @@ case $cmd in
     activate) cmd_activate "${rest[@]+"${rest[@]}"}" ;;
     rollback) cmd_rollback ;;
     backup) cmd_backup ;;
+    upgrade) cmd_upgrade ;;
+    downgrade) cmd_downgrade "${rest[@]+"${rest[@]}"}" ;;
+    analyse) cmd_analyse ;;
+    content-import) cmd_content_import "${rest[@]+"${rest[@]}"}" ;;
     status) cmd_status ;;
     *) die "unknown command: $cmd" ;;
 esac
