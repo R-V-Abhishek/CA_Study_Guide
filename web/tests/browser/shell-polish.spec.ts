@@ -54,7 +54,7 @@ test("Settings names the account; Revise and Settings use no internal words", as
   await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
   await expect(page.getByText("Signed in as Shell.")).toBeVisible();
   await page.goto("/revise");
-  await expect(page.getByText("Revision sheets are coming")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Revise" })).toBeVisible();
   for (const path of ["/settings", "/revise"]) {
     await page.goto(path);
     await expect(page.locator("main")).not.toContainText(/stage R1|cutover|measured in B4|v1's/);

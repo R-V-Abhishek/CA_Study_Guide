@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api, invalidate, meQuery, unwrap, type Schemas } from "../../api/client";
 import { keys, STALE_AFTER } from "../../api/keys";
 import { displayTitle, formatDay, formatNumber } from "../../lib/format";
-import { conceptHref, dayHref, practiceHref } from "../../lib/links";
+import { conceptHref, dayHref, practiceHref, sheetHref } from "../../lib/links";
 import {
   Badge,
   Button,
@@ -202,6 +202,9 @@ function RevisionsDue({
                   <RowShell
                     actions={
                       <>
+                        {entry.sheet_id != null && (
+                          <TextLink to={sheetHref(entry.sheet_id)}>Revision sheet</TextLink>
+                        )}
                         <TextLink to={practiceHref({ concept: entry.concept.id })}>
                           Practise
                         </TextLink>

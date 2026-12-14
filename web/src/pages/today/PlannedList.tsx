@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { api, unwrap } from "../../api/client";
 import { keys } from "../../api/keys";
 import { displayTitle, formatDay, formatNumber } from "../../lib/format";
-import { conceptHref } from "../../lib/links";
+import { conceptHref, sheetHref } from "../../lib/links";
 import { Badge, Icon, MarginRow, TextLink } from "../../ui";
 import type { PlanEntry } from "../plan/shared";
 import { earliestPlannedDay, groupEntries, type ChapterGroup, type PaperGroup } from "./grouping";
@@ -52,6 +52,14 @@ function EntryRow({ entry, actions }: { entry: PlanEntry; actions: ReactNode }) 
             </TextLink>
           </span>{" "}
           <span className="text-secondary">{entry.concept.path}</span>
+          {entry.sheet_id != null && (
+            <>
+              {" "}
+              <TextLink quiet to={sheetHref(entry.sheet_id)}>
+                Revision sheet
+              </TextLink>
+            </>
+          )}
           {entry.rolled_over && <span className="text-margin today-marker"> rolled over</span>}
           {entry.origin === "manual" && <span className="text-secondary"> manual</span>}
           {entry.done && <span className="text-secondary"> done</span>}

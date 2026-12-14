@@ -65,14 +65,28 @@ export { Tree, TreeRow, type TreeProps, type TreeRowProps } from "./Tree";
 // Revision-sheet components (F0-5): presentational only, no data fetching.
 export {
   ComparisonTable,
+  Entries,
   ExamHook,
+  ExamStrip,
+  ExaminerSaid,
   Flow,
   Formula,
+  KeyIdea,
+  MemoryAid,
+  Pitfall,
+  Printed,
   TermGrid,
   WeightBar,
   WorkedExample,
   type ComparisonTableProps,
+  type EntriesProps,
   type ExamHookProps,
+  type ExamStripProps,
+  type ExaminerSaidProps,
+  type KeyIdeaProps,
+  type MemoryAidProps,
+  type PitfallProps,
+  type PrintedProps,
   type FlowProps,
   type FlowStep,
   type FormulaProps,
@@ -87,3 +101,4 @@ export {
   type SheetSectionProps,
 } from "./sheet/SheetSection";
 export { SourceCite, type SourceCiteProps } from "./sheet/SourceCite";
+export { richText } from "./sheet/richText";

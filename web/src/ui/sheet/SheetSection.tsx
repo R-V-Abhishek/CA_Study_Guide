@@ -6,21 +6,40 @@ export type SheetSectionProps = {
   title: string;
   /** The citation line: which chapter and pages the section summarises. */
   citation: ReactNode;
+  /** One line under the title. */
+  subtitle?: string;
+  /** The element id, so section chips can link to it. */
+  anchor?: string;
+  /** Show the "Drafted summary" label on the section (a sheet shows it once, at its head). */
+  drafted?: boolean;
+  /** Content above the blocks, e.g. the section's exam strip. */
+  lead?: ReactNode;
   children: ReactNode;
 };
 
 /** One numbered sheet panel. Always labelled as a drafted summary (2.0-plan exception). */
-export function SheetSection({ number, title, citation, children }: SheetSectionProps) {
+export function SheetSection({
+  number,
+  title,
+  citation,
+  subtitle,
+  anchor,
+  drafted = true,
+  lead,
+  children,
+}: SheetSectionProps) {
   const id = useId();
   return (
-    <section className="sheet-section" aria-labelledby={id}>
+    <section className="sheet-section" id={anchor} aria-labelledby={id}>
       <div className="panel-head">
         <h2 id={id}>
           {number} {title}
         </h2>
-        <span className="drafted">Drafted summary, check against source</span>
+        {drafted && <span className="drafted">Drafted summary, check against source</span>}
       </div>
+      {subtitle && <p className="sheet-subtitle">{subtitle}</p>}
       <p className="sheet-citation">{citation}</p>
+      {lead}
       <div className="sheet-grid">{children}</div>
     </section>
   );
@@ -32,16 +51,21 @@ export type SheetBlockProps = {
   cite?: ReactNode;
   /** Span the full width of the sheet grid. */
   wide?: boolean;
+  /** Controls beside the title, e.g. the flag button. */
+  tools?: ReactNode;
   children: ReactNode;
 };
 
 /** A titled block inside a SheetSection, with its citation beside the title. */
-export function SheetBlock({ title, cite, wide = false, children }: SheetBlockProps) {
+export function SheetBlock({ title, cite, wide = false, tools, children }: SheetBlockProps) {
   return (
     <div className={wide ? "sheet-block sheet-block-wide" : "sheet-block"}>
-      <h3>
-        {title} {cite}
-      </h3>
+      <div className="sheet-block-head">
+        <h3>
+          {title} {cite}
+        </h3>
+        {tools}
+      </div>
       {children}
     </div>
   );
