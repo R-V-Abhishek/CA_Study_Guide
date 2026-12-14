@@ -1,0 +1,111 @@
+/* A1 exam analysis (lane E): slot grid, heat cells, exam badges, examiner's comments. */
+
+.analysis-basis {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.analysis-sub {
+  font-size: 16px;
+  margin: 24px 0 8px;
+}
+.analysis-papers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.analysis-papers a[aria-current="page"] {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration-thickness: 3px;
+}
+.analysis-tabs-wrap .tabs [role="tablist"] {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
+/* ---------- slot grid ---------- */
+.slot-cell {
+  min-width: 150px;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.slot-cell p,
+.slot-cell ul {
+  margin: 0;
+}
+.slot-chapters {
+  padding: 0;
+  list-style: none;
+}
+.slot-facts {
+  font-size: 13px;
+}
+.slot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+/* ---------- heat cells: ledger tint by share of the table's largest cell ---------- */
+.heat {
+  display: block;
+  min-width: 2.5em;
+  padding: 2px 6px;
+  border-radius: var(--radius);
+}
+.heat[data-heat="1"] {
+  background: color-mix(in srgb, var(--ledger) 12%, transparent);
+}
+.heat[data-heat="2"] {
+  background: color-mix(in srgb, var(--ledger) 26%, transparent);
+}
+.heat[data-heat="3"] {
+  background: color-mix(in srgb, var(--ledger) 42%, transparent);
+}
+.heat[data-heat="4"] {
+  background: color-mix(in srgb, var(--ledger) 60%, transparent);
+  font-weight: 600;
+}
+
+/* ---------- exam badges and examiner's comments ---------- */
+.badge-exam {
+  background: var(--hook-surface);
+  border-color: var(--hook);
+  color: var(--hook);
+}
+.examiner-comment {
+  margin: 0;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--hook);
+  white-space: pre-line;
+}
+.examiner-comment-meta {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.comment-list {
+  display: grid;
+  gap: 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.comment-list-where {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+/* ---------- marks at risk ---------- */
+.risk-bar {
+  display: inline-block;
+  height: 8px;
+  min-width: 2px;
+  background: var(--margin);
+  border-radius: 1px;
+  vertical-align: middle;
+}

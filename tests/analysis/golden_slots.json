@@ -1,0 +1,1298 @@
+{
+ "P2 2024-05": [
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(b) alt"
+   ],
+   "4 of Q2-Q6",
+   true
+  ],
+  [
+   "Q4",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q5",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ]
+ ],
+ "P2 2024-11": [
+  [
+   "CS I",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "CS II",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS III",
+   "case_scenario",
+   "8.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS IV",
+   "case_scenario",
+   "10.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q4",
+   "descriptive",
+   null,
+   [],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q5",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ]
+ ],
+ "P2 2025-05": [
+  [
+   "CS I",
+   "case_scenario",
+   "10.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "CS II",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS III",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS IV",
+   "case_scenario",
+   "8.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q4",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)",
+    "(c) alt"
+   ],
+   "4 of Q2-Q6",
+   true
+  ],
+  [
+   "Q5",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ]
+ ],
+ "P2 2025-09": [
+  [
+   "CS I",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "CS II",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS III",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS IV",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q4",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)",
+    "(c) alt"
+   ],
+   "4 of Q2-Q6",
+   true
+  ],
+  [
+   "CS V",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q5",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ]
+ ],
+ "P2 2026-01": [
+  [
+   "CS I",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "CS II",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS III",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS IV",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q4",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS V",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q5",
+   "descriptive",
+   null,
+   [],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)",
+    "(c) alt"
+   ],
+   "4 of Q2-Q6",
+   true
+  ]
+ ],
+ "P2 2026-05": [
+  [
+   "CS I",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "CS II",
+   "case_scenario",
+   null,
+   [],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS III",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS IV",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q4",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)",
+    "(c) alt"
+   ],
+   "4 of Q2-Q6",
+   true
+  ],
+  [
+   "CS V",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q5",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ]
+ ],
+ "P3 2024-05": [
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q4",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q5",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)",
+    "(c) alt"
+   ],
+   "4 of Q2-Q6",
+   true
+  ]
+ ],
+ "P3 2024-11": [
+  [
+   "MCQ 1",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "MCQ 2",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "MCQ 3",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS I",
+   "case_scenario",
+   "8.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q4",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS II",
+   "case_scenario",
+   null,
+   [],
+   null,
+   false
+  ],
+  [
+   "Q5",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS III",
+   "case_scenario",
+   "8.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)",
+    "(c) alt"
+   ],
+   "4 of Q2-Q6",
+   true
+  ]
+ ],
+ "P3 2025-05": [
+  [
+   "MCQ 1",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "MCQ 2",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "MCQ 3",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS I",
+   "case_scenario",
+   "8.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q4",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS II",
+   "case_scenario",
+   "8.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q5",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS III",
+   "case_scenario",
+   "8.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)",
+    "(c) alt"
+   ],
+   "4 of Q2-Q6",
+   true
+  ]
+ ],
+ "P3 2025-09": [
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS I",
+   "case_scenario",
+   "8.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "MCQ 13",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q4",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS II",
+   "case_scenario",
+   "8.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "MCQ 14",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q5",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS III",
+   "case_scenario",
+   "8.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "MCQ 15",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)",
+    "(c) alt"
+   ],
+   "4 of Q2-Q6",
+   true
+  ]
+ ],
+ "P3 2026-01": [
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS I",
+   "case_scenario",
+   "12.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "MCQ 13",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q4",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS II",
+   "case_scenario",
+   "12.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "MCQ 14",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q5",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "MCQ 15",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)",
+    "(c) alt"
+   ],
+   "4 of Q2-Q6",
+   true
+  ]
+ ],
+ "P3 2026-05": [
+  [
+   "Q1",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   null,
+   false
+  ],
+  [
+   "Q2",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "Q3",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS I",
+   "case_scenario",
+   "10.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "MCQ 13",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q4",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS II",
+   "case_scenario",
+   "8.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "MCQ 14",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q5",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)"
+   ],
+   "4 of Q2-Q6",
+   false
+  ],
+  [
+   "CS III",
+   "case_scenario",
+   "6.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "MCQ 15",
+   "mcq",
+   "2.00",
+   [],
+   null,
+   false
+  ],
+  [
+   "Q6",
+   "descriptive",
+   "14.00",
+   [
+    "(a)",
+    "(b)",
+    "(c)",
+    "(c) alt"
+   ],
+   "4 of Q2-Q6",
+   true
+  ]
+ ]
+}

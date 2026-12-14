@@ -4,6 +4,146 @@
  */
 
 export interface paths {
+  "/api/analysis/me/risk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My Risk
+     * @description Analysis 11: marks at risk per chapter, from the account's attempts and study log.
+     */
+    get: operations["my_risk_api_analysis_me_risk_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/analysis/mocks/{mock_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Mock Analysis
+     * @description Analysis 12: one mock's score by slot and chapter, and its pace.
+     */
+    get: operations["mock_analysis_api_analysis_mocks__mock_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/analysis/papers/{paper}/chapters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Paper Chapters
+     * @description Analyses 2-4, 6, 7: heatmap, actual vs declared, ABC, type mix, skip risk.
+     */
+    get: operations["paper_chapters_api_analysis_papers__paper__chapters_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/analysis/papers/{paper}/comments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Paper Examiner Comments
+     * @description A paper's comments, optionally only those on one chapter's items ("common mistakes").
+     */
+    get: operations["paper_examiner_comments_api_analysis_papers__paper__comments_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/analysis/papers/{paper}/overlap": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Paper Overlap
+     * @description Analysis 9: RTP/MTP chapter coverage against the exam, with base rates.
+     */
+    get: operations["paper_overlap_api_analysis_papers__paper__overlap_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/analysis/papers/{paper}/provisions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Paper Provisions
+     * @description Analysis 5: the provisions, units and topics examined most.
+     */
+    get: operations["paper_provisions_api_analysis_papers__paper__provisions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/analysis/papers/{paper}/slots": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Paper Slots
+     * @description Analysis 1: the slot map, question number x attempt.
+     */
+    get: operations["paper_slots_api_analysis_papers__paper__slots_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/attempts": {
     parameters: {
       query?: never;
@@ -269,6 +409,46 @@ export interface paths {
     };
     /** Item Detail */
     get: operations["item_detail_api_items__item_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/items/{item_id}/exam-links": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Item Exam Links
+     * @description Analysis 8: exam questions this item reproduces, or practice items reproducing it.
+     */
+    get: operations["item_exam_links_api_items__item_id__exam_links_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/items/{item_id}/examiner-comments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Item Examiner Comments
+     * @description Comments on this exam item, or on the exam items it was "asked in" (score >= 0.3).
+     */
+    get: operations["item_examiner_comments_api_items__item_id__examiner_comments_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -778,6 +958,115 @@ export interface components {
       /** Planned Pages */
       planned_pages: number;
     };
+    /** ChapterAnalysis */
+    ChapterAnalysis: {
+      /** Abc Rule */
+      abc_rule: string;
+      /** Attempts */
+      attempts: components["schemas"]["ExamAttempt"][];
+      /** Chapter Level */
+      chapter_level: boolean;
+      /** Chapters */
+      chapters: components["schemas"]["ChapterStats"][];
+      /** Generated At */
+      generated_at: string | null;
+      /** N */
+      n: number;
+      /** Not Counted */
+      not_counted: number;
+      /** Paper */
+      paper: number;
+      /** Rule Version */
+      rule_version: number;
+      /** Sections */
+      sections: components["schemas"]["SectionShare"][];
+      /** Unattributed Marks */
+      unattributed_marks: string;
+    };
+    /** ChapterAttempt */
+    ChapterAttempt: {
+      /** Attempt */
+      attempt: string;
+      /** Either Marks */
+      either_marks: string;
+      /** Items */
+      items: number;
+      /** Marks */
+      marks: string;
+    };
+    /** ChapterMarks */
+    ChapterMarks: {
+      chapter: components["schemas"]["ConceptRef"];
+      /** Either */
+      either: boolean;
+      /** Marks */
+      marks: string;
+    };
+    /** ChapterOverlap */
+    ChapterOverlap: {
+      /** Base Rate */
+      base_rate: number;
+      chapter: components["schemas"]["ConceptRef"];
+      /** Mtp Covered */
+      mtp_covered: number;
+      /** Mtp Examined */
+      mtp_examined: number;
+      /** Rtp Covered */
+      rtp_covered: number;
+      /** Rtp Examined */
+      rtp_examined: number;
+    };
+    /** ChapterRisk */
+    ChapterRisk: {
+      /** Attempts */
+      attempts: number;
+      chapter: components["schemas"]["ConceptRef"];
+      /** Expected Marks */
+      expected_marks: string;
+      /** First Pass */
+      first_pass: boolean;
+      /** Marks At Risk */
+      marks_at_risk: string;
+      /** Mastery */
+      mastery: number;
+    };
+    /** ChapterStats */
+    ChapterStats: {
+      /**
+       * Abc
+       * @enum {string}
+       */
+      abc: "A" | "B" | "C";
+      /** Asked */
+      asked: number;
+      /** Attempts Since */
+      attempts_since: number | null;
+      chapter: components["schemas"]["ConceptRef"];
+      /** Comments */
+      comments: number;
+      declared: components["schemas"]["Weightage"];
+      /** Last Asked */
+      last_asked: string | null;
+      /** Marks Per Page */
+      marks_per_page: string | null;
+      /** Max Marks */
+      max_marks: string;
+      /** Mean Marks */
+      mean_marks: string;
+      /** Min Marks */
+      min_marks: string;
+      /** N */
+      n: number;
+      /** Per Attempt */
+      per_attempt: components["schemas"]["ChapterAttempt"][];
+      /** Skip Risk */
+      skip_risk: components["schemas"]["SkipRisk"][];
+      /** Study Pages */
+      study_pages: number | null;
+      /** Trend */
+      trend: ("up" | "down" | "flat") | null;
+      type_mix: components["schemas"]["TypeMix"];
+    };
     /** ChoiceGroupOut */
     ChoiceGroupOut: {
       /** Numbers */
@@ -998,6 +1287,80 @@ export interface components {
       sha256: string;
       /** Title */
       title: string;
+    };
+    /** ExamAttempt */
+    ExamAttempt: {
+      /** Attempt */
+      attempt: string;
+      /** Descriptive Only */
+      descriptive_only: boolean;
+      document: components["schemas"]["DocumentRef"];
+    };
+    /** ExamLink */
+    ExamLink: {
+      /**
+       * Direction
+       * @enum {string}
+       */
+      direction: "exam" | "practice";
+      document: components["schemas"]["DocumentRef"];
+      /** Item Id */
+      item_id: number;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "asked_in_exam" | "repeat_of" | "similar";
+      /** Number */
+      number: string;
+      /** Score */
+      score: number;
+    };
+    /** ExamLinks */
+    ExamLinks: {
+      /** Generated At */
+      generated_at: string | null;
+      /** Item Id */
+      item_id: number;
+      /** Links */
+      links: components["schemas"]["ExamLink"][];
+      /** N */
+      n: number;
+      /** Rule Version */
+      rule_version: number;
+    };
+    /** ExaminerCommentOut */
+    ExaminerCommentOut: {
+      /** Attempt */
+      attempt: string;
+      /** Id */
+      id: number;
+      /** Item Id */
+      item_id: number | null;
+      /** Number */
+      number: string | null;
+      pages: components["schemas"]["PageSpan"];
+      /** Paper */
+      paper: number;
+      /** Text */
+      text: string;
+      /** Topic Phrase */
+      topic_phrase: string | null;
+      /** Via Item Id */
+      via_item_id: number | null;
+    };
+    /** ExaminerComments */
+    ExaminerComments: {
+      /** Comments */
+      comments: components["schemas"]["ExaminerCommentOut"][];
+      /** Generated At */
+      generated_at: string | null;
+      /** Item Id */
+      item_id: number | null;
+      /** N */
+      n: number;
+      /** Rule Version */
+      rule_version: number;
     };
     /**
      * FieldError
@@ -1233,6 +1596,21 @@ export interface components {
        */
       pass_no: 1 | 2 | 3 | 4;
     };
+    /** MarksAtRisk */
+    MarksAtRisk: {
+      /** Generated At */
+      generated_at: string | null;
+      /** Mastery Rule */
+      mastery_rule: string;
+      /** N */
+      n: number;
+      /** Next */
+      next: components["schemas"]["ChapterRisk"][];
+      /** Papers */
+      papers: components["schemas"]["PaperRisk"][];
+      /** Rule Version */
+      rule_version: number;
+    };
     /** Me */
     Me: {
       /** Account Id */
@@ -1278,6 +1656,28 @@ export interface components {
       /** Time Limit S */
       time_limit_s: number | null;
     };
+    /** MockAnalysis */
+    MockAnalysis: {
+      /** Budget Minutes Per Mark */
+      budget_minutes_per_mark: number;
+      /** Chapters */
+      chapters: components["schemas"]["MockChapterScore"][];
+      document: components["schemas"]["DocumentRef"];
+      /** Generated At */
+      generated_at: string | null;
+      /** Minutes Per Mark */
+      minutes_per_mark: number | null;
+      /** Mock Id */
+      mock_id: number;
+      /** N */
+      n: number;
+      /** Rule Version */
+      rule_version: number;
+      /** Seconds */
+      seconds: number | null;
+      /** Slots */
+      slots: components["schemas"]["MockSlotScore"][];
+    };
     /** MockAnswerIn */
     MockAnswerIn: {
       /** Grade */
@@ -1288,6 +1688,14 @@ export interface components {
       mcq_choice?: string | null;
       /** Seconds */
       seconds?: number | null;
+    };
+    /** MockChapterScore */
+    MockChapterScore: {
+      chapter: components["schemas"]["ConceptRef"] | null;
+      /** Marks */
+      marks: string;
+      /** Scored */
+      scored: string;
     };
     /** MockIn */
     MockIn: {
@@ -1339,6 +1747,19 @@ export interface components {
       mock: components["schemas"]["Mock"];
       /** Results */
       results: components["schemas"]["MockQuestionResult"][];
+    };
+    /** MockSlotScore */
+    MockSlotScore: {
+      /** Budget Seconds */
+      budget_seconds: number;
+      /** Marks */
+      marks: string;
+      /** Number */
+      number: string;
+      /** Scored */
+      scored: string;
+      /** Seconds */
+      seconds: number | null;
     };
     /**
      * MockSummary
@@ -1415,6 +1836,39 @@ export interface components {
       /** Body */
       body: string;
     };
+    /** OverlapAnalysis */
+    OverlapAnalysis: {
+      /** Chapters */
+      chapters: components["schemas"]["ChapterOverlap"][];
+      /** Generated At */
+      generated_at: string | null;
+      /** N */
+      n: number;
+      /** Paper */
+      paper: number;
+      /** Rows */
+      rows: components["schemas"]["OverlapRow"][];
+      /** Rule Version */
+      rule_version: number;
+    };
+    /** OverlapRow */
+    OverlapRow: {
+      /** Attempt */
+      attempt: string;
+      /** Base Rate */
+      base_rate: number;
+      /** Covered */
+      covered: number;
+      /** Examined */
+      examined: number;
+      /** Share */
+      share: number | null;
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "rtp" | "mtp";
+    };
     /** OverloadWeek */
     OverloadWeek: {
       /** Capacity Pages */
@@ -1461,6 +1915,17 @@ export interface components {
       paper: number;
       /** Passes */
       passes: components["schemas"]["PassProgress"][];
+    };
+    /** PaperRisk */
+    PaperRisk: {
+      /** Coverage */
+      coverage: number;
+      /** Covered Marks */
+      covered_marks: string;
+      /** Expected Marks */
+      expected_marks: string;
+      /** Paper */
+      paper: number;
     };
     /** PassProgress */
     PassProgress: {
@@ -1580,6 +2045,36 @@ export interface components {
       /** Vanished */
       vanished: components["schemas"]["VanishedProgress"][];
     };
+    /** ProvisionAnalysis */
+    ProvisionAnalysis: {
+      /** Generated At */
+      generated_at: string | null;
+      /** N */
+      n: number;
+      /** Paper */
+      paper: number;
+      /** Provisions */
+      provisions: components["schemas"]["ProvisionStat"][];
+      /** Rule Version */
+      rule_version: number;
+      /** Topics */
+      topics: components["schemas"]["TopicStat"][];
+    };
+    /** ProvisionStat */
+    ProvisionStat: {
+      /** Attempts */
+      attempts: number;
+      /** Items */
+      items: number;
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Last Asked */
+      last_asked: string | null;
+      /** Marks */
+      marks: string;
+    };
     /**
      * Ready
      * @description `GET /api/ready` (D1): the service can answer, and its database matches this code.
@@ -1651,6 +2146,87 @@ export interface components {
       query: string;
       /** Words */
       words: string[];
+    };
+    /** SectionShare */
+    SectionShare: {
+      /** Chapter Ids */
+      chapter_ids: number[];
+      /** High */
+      high: string;
+      /** Low */
+      low: string;
+      /** Observed */
+      observed: string;
+      /** Outside */
+      outside: boolean;
+      /** Section */
+      section: string;
+    };
+    /** SkipRisk */
+    SkipRisk: {
+      /** Attempt */
+      attempt: string;
+      /** Marks Lost */
+      marks_lost: string;
+    };
+    /** SlotCell */
+    SlotCell: {
+      /** Attempt */
+      attempt: string;
+      /** Chapters */
+      chapters: components["schemas"]["ChapterMarks"][];
+      /** Choice Group */
+      choice_group: string | null;
+      /** Has Or */
+      has_or: boolean;
+      /** Item Id */
+      item_id: number;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "mcq" | "case_scenario" | "descriptive";
+      /** Marks */
+      marks: string | null;
+      pages: components["schemas"]["PageSpan"];
+      /** Parts */
+      parts: string[];
+      /** Source Papers */
+      source_papers: number[];
+      /** Unattributed Marks */
+      unattributed_marks: string;
+    };
+    /** SlotMap */
+    SlotMap: {
+      /** Attempts */
+      attempts: components["schemas"]["ExamAttempt"][];
+      /** Generated At */
+      generated_at: string | null;
+      /** N */
+      n: number;
+      /** Not Counted */
+      not_counted: number;
+      /** Paper */
+      paper: number;
+      /** Rows */
+      rows: components["schemas"]["SlotRow"][];
+      /** Rule Version */
+      rule_version: number;
+      /** Unattributed Marks */
+      unattributed_marks: string;
+    };
+    /** SlotRow */
+    SlotRow: {
+      /** Cells */
+      cells: components["schemas"]["SlotCell"][];
+      /** Compulsory */
+      compulsory: boolean;
+      /** Number */
+      number: string;
+      /** Ordinal */
+      ordinal: number;
+      /** Summary */
+      summary: string;
     };
     /** StudyMark */
     StudyMark: {
@@ -1810,6 +2386,25 @@ export interface components {
       /** Score */
       score: number | null;
     };
+    /** TopicStat */
+    TopicStat: {
+      /** Attempts */
+      attempts: number;
+      concept: components["schemas"]["ConceptRef"];
+      /** Items */
+      items: number;
+      /** Marks */
+      marks: string;
+    };
+    /** TypeMix */
+    TypeMix: {
+      /** Descriptive Marks */
+      descriptive_marks: string;
+      /** Mcq Marks */
+      mcq_marks: string;
+      /** Part Sizes */
+      part_sizes: string[];
+    };
     /** UnmarkResult */
     UnmarkResult: {
       /** Applied */
@@ -1892,6 +2487,286 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  my_risk_api_analysis_me_risk_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MarksAtRisk"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  mock_analysis_api_analysis_mocks__mock_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mock_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MockAnalysis"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  paper_chapters_api_analysis_papers__paper__chapters_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paper: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChapterAnalysis"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  paper_examiner_comments_api_analysis_papers__paper__comments_get: {
+    parameters: {
+      query?: {
+        chapter?: number | null;
+      };
+      header?: never;
+      path: {
+        paper: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExaminerComments"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  paper_overlap_api_analysis_papers__paper__overlap_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paper: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OverlapAnalysis"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  paper_provisions_api_analysis_papers__paper__provisions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paper: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProvisionAnalysis"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  paper_slots_api_analysis_papers__paper__slots_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        paper: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SlotMap"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
   create_attempt_api_attempts_post: {
     parameters: {
       query?: never;
@@ -2502,6 +3377,86 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ItemDetail"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  item_exam_links_api_items__item_id__exam_links_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExamLinks"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  item_examiner_comments_api_items__item_id__examiner_comments_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExaminerComments"];
         };
       };
       /** @description Validation error */

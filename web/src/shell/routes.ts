@@ -20,6 +20,7 @@ const PAGES: Record<RouteId, Page> = {
   library: lazy(() => import("../pages/library/LibraryPage")),
   practice: lazy(() => import("../pages/practice/PracticePage")),
   mocks: lazy(() => import("../pages/mocks/MocksPage")),
+  analysis: lazy(() => import("../pages/analysis/AnalysisPage")),
   revise: lazy(() => import("../pages/revise/RevisePage")),
   attention: lazy(() => import("../pages/attention/AttentionPage")),
   settings: lazy(() => import("../pages/settings/SettingsPage")),

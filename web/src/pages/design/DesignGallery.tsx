@@ -57,6 +57,7 @@ const ICONS: readonly IconName[] = [
   "library",
   "practice",
   "mocks",
+  "analysis",
   "revise",
   "attention",
   "settings",

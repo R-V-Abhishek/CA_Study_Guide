@@ -19,6 +19,7 @@ import {
   useToast,
   type PassNo,
 } from "../../ui";
+import { RiskCard } from "../analysis/RiskViews";
 import { addDays } from "../plan/dates";
 import { PlannedList } from "./PlannedList";
 import {
@@ -371,6 +372,7 @@ export default function TodayPage() {
         <>
           <PlannedToday today={today} mutation={mutation} />
           <RevisionsDue today={today} mutation={mutation} />
+          <RiskCard />
           <LearntToday today={today} />
           <ProgressPanel />
         </>

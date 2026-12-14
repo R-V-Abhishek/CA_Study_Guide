@@ -641,3 +641,105 @@ class ImportRecord(Base):
     target_id: Mapped[int | None] = mapped_column(BigInteger)
     note: Mapped[str | None] = mapped_column(Text)
     imported_at: Mapped[datetime] = _created()
+
+
+# --------------------------------------------------------------------------- analysis (A1)
+
+SLOT_KINDS = ("mcq", "case_scenario", "descriptive")
+ITEM_LINK_KINDS = ("asked_in_exam", "repeat_of", "similar")
+
+
+class ExamSlot(Base):
+    """One top-level question of an exam paper (A1 contract 1). Derived: `caf2 analyse`
+    rebuilds it. `choice_group` is a label such as "4 of Q2-Q6" (null when compulsory)."""
+
+    __tablename__ = "exam_slot"
+    __table_args__ = (
+        UniqueConstraint("item_id"),
+        CheckConstraint(f"paper {PAPERS}", name="paper_range"),
+        CheckConstraint(f"attempt {MONTH_CHECK}", name="attempt_format"),
+        CheckConstraint(f"kind {_in(SLOT_KINDS)}", name="kind_known"),
+        CheckConstraint("marks IS NULL OR marks >= 0", name="marks_nonnegative"),
+        Index("ix_exam_slot_paper_attempt", "paper", "attempt"),
+    )
+
+    id: Mapped[int] = _id()
+    document_id: Mapped[int] = mapped_column(ForeignKey("document.id", ondelete="CASCADE"))
+    paper: Mapped[int] = mapped_column(SmallInteger)
+    attempt: Mapped[str] = mapped_column(String(16))
+    number: Mapped[str] = mapped_column(String(32))
+    ordinal: Mapped[int] = mapped_column(Integer)
+    item_id: Mapped[int] = mapped_column(ForeignKey("item.id", ondelete="CASCADE"))
+    marks: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))  # as printed
+    choice_group: Mapped[str | None] = mapped_column(Text)
+    or_group: Mapped[str | None] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(16))
+
+
+class ExamMark(Base):
+    """The marks of one exam leaf, attributed to a chapter (A1 contract 2). `alt_set` groups
+    OR alternatives; `concept_id`/`chapter_id` are null when the leaf is unattributed."""
+
+    __tablename__ = "exam_mark"
+    __table_args__ = (
+        UniqueConstraint("item_id"),
+        CheckConstraint("marks IS NULL OR marks >= 0", name="marks_nonnegative"),
+        CheckConstraint("rule_version >= 1", name="rule_version_positive"),
+    )
+
+    id: Mapped[int] = _id()
+    slot_id: Mapped[int] = mapped_column(ForeignKey("exam_slot.id", ondelete="CASCADE"), index=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("item.id", ondelete="CASCADE"))
+    concept_id: Mapped[int | None] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"))
+    chapter_id: Mapped[int | None] = mapped_column(
+        ForeignKey("concept.id", ondelete="CASCADE"), index=True
+    )
+    marks: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    alt_set: Mapped[str | None] = mapped_column(Text)
+    rule_version: Mapped[int] = mapped_column(SmallInteger)
+
+
+class ItemLink(Base):
+    """`item_id` reproduces (or resembles) the earlier exam question `other_item_id`."""
+
+    __tablename__ = "item_link"
+    __table_args__ = (
+        CheckConstraint(f"kind {_in(ITEM_LINK_KINDS)}", name="kind_known"),
+        CheckConstraint("item_id <> other_item_id", name="not_self"),
+        CheckConstraint("score >= 0 AND score <= 1", name="score_range"),
+    )
+
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("item.id", ondelete="CASCADE"), primary_key=True
+    )
+    other_item_id: Mapped[int] = mapped_column(
+        ForeignKey("item.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    kind: Mapped[str] = mapped_column(String(16))
+    score: Mapped[float] = mapped_column(REAL)
+    method: Mapped[str] = mapped_column(String(32))
+
+
+class ExaminerComment(Base):
+    """One examiner's comment, keyed by attempt, paper and question (ICAI text; DB only)."""
+
+    __tablename__ = "examiner_comment"
+    __table_args__ = (
+        CheckConstraint(f"paper {PAPERS}", name="paper_range"),
+        CheckConstraint(f"attempt {MONTH_CHECK}", name="attempt_format"),
+        CheckConstraint("page_end >= page_start AND page_start >= 1", name="page_span"),
+        Index("ix_examiner_comment_paper_attempt", "paper", "attempt"),
+    )
+
+    id: Mapped[int] = _id()
+    document_id: Mapped[int] = mapped_column(ForeignKey("document.id", ondelete="CASCADE"))
+    paper: Mapped[int] = mapped_column(SmallInteger)
+    attempt: Mapped[str] = mapped_column(String(16))
+    number: Mapped[str | None] = mapped_column(String(32))  # "Q1", "Q1(a)"; null: paper level
+    item_id: Mapped[int | None] = mapped_column(
+        ForeignKey("item.id", ondelete="SET NULL"), index=True
+    )
+    text: Mapped[str] = mapped_column(Text)
+    page_start: Mapped[int] = mapped_column(Integer)
+    page_end: Mapped[int] = mapped_column(Integer)
+    topic_phrase: Mapped[str | None] = mapped_column(Text)

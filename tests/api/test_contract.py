@@ -136,3 +136,12 @@ def test_field_error_points_at_the_field(client: TestClient) -> None:
 def test_seed_loads(seed: Seed) -> None:
     assert {"mcq1", "mtp_q2a", "leftover", "outdated"} <= set(seed.items)
     assert "P1/M1/C1/U1/T1" in seed.concepts
+
+
+def test_unbuilt_analysis_answers_501(client: TestClient) -> None:
+    """L0 stubs: a route a lane has not filled yet answers 501 not_built, never 500."""
+    for path in ("/api/analysis/papers/2/slots", "/api/items/1/exam-links"):
+        response = client.get(path)
+        assert response.status_code in (200, 404, 501), path
+        if response.status_code == 501:
+            assert response.json()["code"] == "not_built"

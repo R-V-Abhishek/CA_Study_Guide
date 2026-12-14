@@ -635,3 +635,243 @@ class Ready(BaseModel):
     status: Literal["ready"]
     api_version: str
     migration: str
+
+
+# --------------------------------------------------------------------------- analysis (A1)
+# API 1.5.0. Every response carries `n` (the attempts behind it), `rule_version` (the mark
+# attribution rule, contract 2) and `generated_at` (when `caf2 analyse` last succeeded; null
+# before the first run). All numbers are history, never a forecast.
+
+SlotKind = Literal["mcq", "case_scenario", "descriptive"]
+AbcClass = Literal["A", "B", "C"]
+Trend = Literal["up", "down", "flat"]
+ExamLinkKind = Literal["asked_in_exam", "repeat_of", "similar"]
+
+
+class AnalysisOut(Schema):
+    n: int
+    rule_version: int
+    generated_at: datetime | None
+
+
+class ExamAttempt(Schema):
+    attempt: str  # "2025-05"
+    document: DocumentRef  # the suggested-answer file holding the items
+    descriptive_only: bool  # May 2024: the MCQ booklet is not held (contract 4)
+
+
+class ChapterMarks(Schema):
+    chapter: ConceptRef
+    marks: Decimal
+    either: bool  # an OR alternative: the slot's marks go to any one chapter of the set
+
+
+class SlotCell(Schema):
+    attempt: str
+    item_id: int  # the top-level item
+    marks: Decimal | None  # as printed
+    kind: SlotKind
+    parts: list[str]  # "(a)", "(b)", ... in paper order
+    choice_group: str | None  # e.g. "4 of Q2-Q6"; null when compulsory
+    has_or: bool  # the slot or one of its parts has an OR alternative
+    chapters: list[ChapterMarks]  # largest first; empty for P6 (O4)
+    source_papers: list[int]  # P6 only (O4): papers its citation keys point to
+    unattributed_marks: Decimal
+    pages: PageSpan
+
+
+class SlotRow(Schema):
+    number: str  # "Q1", "CS I"
+    ordinal: int
+    compulsory: bool
+    cells: list[SlotCell]  # one per attempt that has this number, in attempt order
+    summary: str  # "Q1 (compulsory): Consolidated Financial Statements in 4 of 6"
+
+
+class SlotMap(AnalysisOut):
+    paper: int
+    attempts: list[ExamAttempt]
+    rows: list[SlotRow]
+    not_counted: int  # exam items under review (status attention), not counted
+    unattributed_marks: Decimal
+
+
+class ChapterAttempt(Schema):
+    attempt: str
+    marks: Decimal  # attributed marks, OR alternatives counted once ("either")
+    either_marks: Decimal  # the part of `marks` that came through an OR set
+    items: int
+
+
+class TypeMix(Schema):
+    mcq_marks: Decimal
+    descriptive_marks: Decimal
+    part_sizes: list[Decimal]  # distinct leaf mark sizes seen, ascending
+
+
+class SkipRisk(Schema):
+    attempt: str
+    marks_lost: Decimal  # marks a student skipping this chapter lost, choices used optimally
+
+
+class ChapterStats(Schema):
+    chapter: ConceptRef
+    asked: int  # k of n attempts
+    n: int  # attempts this chapter's stats use (MCQ-only chapters: n - 1, contract 4)
+    mean_marks: Decimal  # over n attempts, zeros included
+    min_marks: Decimal
+    max_marks: Decimal
+    last_asked: str | None
+    attempts_since: int | None  # attempts held after `last_asked`
+    trend: Trend | None  # last 3 attempts vs the earlier ones; null when n < 4
+    per_attempt: list[ChapterAttempt]
+    declared: Weightage  # ICAI's section range and this chapter's declared share
+    abc: AbcClass
+    study_pages: int | None  # the chapter's study-material page span
+    marks_per_page: Decimal | None
+    type_mix: TypeMix
+    skip_risk: list[SkipRisk]
+    comments: int  # examiner's comments linked to this chapter's exam items
+
+
+class SectionShare(Schema):
+    section: str  # "P2-II"
+    low: Decimal  # ICAI's declared range, percent of the paper
+    high: Decimal
+    observed: Decimal  # mean observed share, percent of attributed marks
+    outside: bool
+    chapter_ids: list[int]
+
+
+class ChapterAnalysis(AnalysisOut):
+    paper: int
+    chapter_level: bool  # false for P6 (O4): no chapter heatmap
+    attempts: list[ExamAttempt]
+    chapters: list[ChapterStats]  # by mean marks, largest first
+    sections: list[SectionShare]
+    abc_rule: str  # the disclosed rule, e.g. "A: top 50% of cumulative mean marks, ..."
+    unattributed_marks: Decimal
+    not_counted: int
+
+
+class ProvisionStat(Schema):
+    key: str  # an `item_citation` key: "INDAS:115", "SA:701", "IT2025:194J"
+    label: str  # "Ind AS 115"
+    marks: Decimal
+    attempts: int  # attempts it was cited in
+    items: int
+    last_asked: str | None
+
+
+class TopicStat(Schema):
+    concept: ConceptRef  # a unit or topic
+    marks: Decimal
+    attempts: int
+    items: int
+
+
+class ProvisionAnalysis(AnalysisOut):
+    paper: int
+    provisions: list[ProvisionStat]  # by marks, largest first
+    topics: list[TopicStat]
+
+
+class OverlapRow(Schema):
+    attempt: str  # the exam attempt
+    source: Literal["rtp", "mtp"]
+    covered: int  # chapters the RTP/MTP series for this attempt covered
+    examined: int  # of those, chapters the exam then examined
+    share: float | None  # examined / covered
+    base_rate: float  # mean share of attempts in which a covered chapter is examined
+
+
+class ChapterOverlap(Schema):
+    chapter: ConceptRef
+    base_rate: float  # asked k of n
+    rtp_covered: int  # attempts whose RTP covered it
+    rtp_examined: int  # ... and whose exam then examined it
+    mtp_covered: int
+    mtp_examined: int
+
+
+class OverlapAnalysis(AnalysisOut):
+    paper: int
+    rows: list[OverlapRow]
+    chapters: list[ChapterOverlap]
+
+
+class PaperRisk(Schema):
+    paper: int
+    expected_marks: Decimal  # sum of chapter mean marks
+    covered_marks: Decimal  # expected marks x mastery
+    coverage: float  # covered / expected
+
+
+class ChapterRisk(Schema):
+    chapter: ConceptRef
+    expected_marks: Decimal  # mean marks per attempt (analysis 2)
+    mastery: float  # contract 4
+    attempts: int  # graded attempts behind the mastery
+    first_pass: bool
+    marks_at_risk: Decimal  # expected x (1 - mastery)
+
+
+class MarksAtRisk(AnalysisOut):
+    papers: list[PaperRisk]
+    next: list[ChapterRisk]  # highest marks at risk first
+    mastery_rule: str
+
+
+class MockSlotScore(Schema):
+    number: str
+    marks: Decimal  # attemptable marks
+    scored: Decimal
+    seconds: int | None
+    budget_seconds: int  # 108 s per mark
+
+
+class MockChapterScore(Schema):
+    chapter: ConceptRef | None  # null: unattributed
+    marks: Decimal
+    scored: Decimal
+
+
+class MockAnalysis(AnalysisOut):
+    mock_id: int
+    document: DocumentRef
+    slots: list[MockSlotScore]
+    chapters: list[MockChapterScore]
+    seconds: int | None
+    minutes_per_mark: float | None
+    budget_minutes_per_mark: float  # 1.8
+
+
+class ExamLink(Schema):
+    kind: ExamLinkKind
+    direction: Literal["exam", "practice"]  # "exam": the linked item is the exam question
+    score: float
+    item_id: int
+    number: str
+    document: DocumentRef
+
+
+class ExamLinks(AnalysisOut):
+    item_id: int
+    links: list[ExamLink]  # by score, highest first
+
+
+class ExaminerCommentOut(Schema):
+    id: int
+    attempt: str
+    paper: int
+    number: str | None  # null: a paper-level comment
+    item_id: int | None
+    via_item_id: int | None  # set when shown through an "asked in exam" link
+    text: str
+    topic_phrase: str | None
+    pages: PageSpan
+
+
+class ExaminerComments(AnalysisOut):
+    item_id: int | None  # null on the per-paper list
+    comments: list[ExaminerCommentOut]
