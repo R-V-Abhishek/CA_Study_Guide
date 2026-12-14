@@ -1,6 +1,6 @@
 # R1 Revision sheets (FR first): plan
 
-Status: **draft 2026-12-14; spikes S1–S6 done.** The owner decided P1–P4 on 2026-12-14 (below). Owner decisions O1–O4 and approval of the plan are still open.
+Status: **approved 2026-12-14.** The owner decided P1–P4 and O1–O4 the same day (below), after spikes S1–S6. **The release plan changed:** A1 ships now as release 0.2.0 on its own (P4 revised), and the FR sheets follow in a later release.
 
 ## Why this stage
 The 2.0 plan's one labelled exception to "no LLM produces content" ([2.0 plan](../2.0-plan.md), "Exception, revision sheets"): one condensed, cited and verified sheet per study unit, like the owner's college revision pages. Agents draft them at development time from the unit's own source pages, and the app never calls an LLM. A1 supplies the deterministic inputs: how often each topic is examined, and ICAI's examiner's comments as exam hooks.
@@ -38,7 +38,7 @@ The 2.0 plan's one labelled exception to "no LLM produces content" ([2.0 plan](.
 
   That makes **45 sheets** for FR.
 - **P3 Format:** the owner's three college sheets are the reference, on top of the F0 components.
-- **P4 Release:** A1 and the FR sheets are released to caf-home together, once FR is complete. The release needs the owner's word.
+- **P4 Release** (revised the same day): **A1 is deployed now** as release 0.2.0, carrying contract 5's manual-tag part (the content pack) and a host `upgrade` path ([upgrade runbook](../owner/upgrade-runbook.md)). The FR sheets come in a later release, which needs the owner's word.
 
 ## Scope
 **Sheet content (drafted, development time only):**
@@ -187,7 +187,7 @@ Only `published` sheets are served. Every response carries `format_version` and 
 |---|---|---|
 | L0 Integrator | migration 0007; `castudy/sheets/schema.py` and the JSON Schema; API 1.6.0 schemas and stubs (`501 not_built`); the content-pack types; the CLI skeleton (`caf2 sheets brief / check / load / status`, `caf2 content export / import`) | Claude |
 | A Sheets backend | `castudy/sheets/{brief,checks,load}.py`, `castudy/api/sheets.py`, unit-level exam rollup (S4), printed folios per page (S6) | Sonnet |
-| B Content pack | `castudy/content/`, runbook steps, a round-trip test on a snapshot restore that keeps owner rows | Sonnet |
+| B Content pack | `castudy/content/`: adds sheets to the pack. The manual-tag part, `caf2 content export / import`, the host `upgrade / downgrade / analyse / content-import` commands and the upgrade runbook were built ahead of the stage for the A1 release (branch `a1-release`). | Sonnet |
 | C Web | `web/src/pages/revise/`, new `ui/sheet` blocks (Entries, KeyIdea, Pitfall, MemoryAid, Printed, ExamStrip, ExaminerSaid), recall mode, print CSS, block flags, Topics and Today links, neutral fixtures only | Sonnet |
 | D Unit sweep (O2) | a Haiku audit proposing a unit for each FR exam leaf tagged at chapter level only | Haiku |
 | E Drafting | FR's 45 sheets, in waves ordered by exam marks; each sheet is drafted and then verified by separate subagents, with up to 4 sheets in flight | Sonnet |
@@ -233,17 +233,17 @@ A, B, C and D run in parallel on L0. E starts once A is merged (it needs `brief`
 | Moving dev content to caf-home | overwriting the owner's live data | contract 5: natural keys, touches content tables only, round-trip test | a fresh snapshot after the owner exports their data (not wanted) | no |
 | ICAI text in the public repo | a rights breach | sheets live in `data/` and the DB only; the A1 shingle check again; neutral fixtures | — | no |
 
-## Owner decisions still open (recommended option first)
-- **O1 Memory aids:**
-  - (a) allowed as `memory_aid` blocks, labelled "Memory aid", each encoding a cited block. Your samples lean on them.
+## Owner decisions O1–O4 (2026-12-14)
+- **O1 Memory aids: (a).**
+  - (a, chosen) allowed as `memory_aid` blocks, labelled "Memory aid", each encoding a cited block. Your samples lean on them.
   - (b) not allowed. Sheets carry only what the pages state.
-- **O2 Unit-level exam strip:**
-  - (a) lane D: Haiku proposes a unit for each chapter-level FR exam leaf, the proposals are accepted as `manual` tags (like A1 lane D), and the 98 skipped disagreements stay untouched
+- **O2 Unit-level exam strip: (a).**
+  - (a, chosen) lane D: Haiku proposes a unit for each chapter-level FR exam leaf, the proposals are accepted as `manual` tags (like A1 lane D), and the 98 skipped disagreements stay untouched
   - (b) show chapter-level frequency where the unit can't be resolved
-- **O3 Sheet budget:** about **300 characters per source page** (S1 used 18.3k for 60 pages, about 6 A4 pages), with a minimum of 2 A4 pages and a maximum of 10. Ind AS 116 (158 pages) gets about 10.
-- **O4 Pacing** (about 12M subagent tokens for FR in all):
+- **O3 Sheet budget** (taken as proposed): about **300 characters per source page** (S1 used 18.3k for 60 pages, about 6 A4 pages), with a minimum of 2 A4 pages and a maximum of 10. Ind AS 116 (158 pages) gets about 10.
+- **O4 Pacing: (b).** About 12M subagent tokens for FR in all.
   - (a) 5 waves of about 9 sheets by exam weight, up to 4 in parallel, run back to back, finishing in about 2 days
-  - (b) one wave a day over about a week, leaving room for your own Claude use
+  - (b, chosen) one wave a day over about a week, leaving room for the owner's own Claude use
 
 ## Exit criteria
 1. All checks pass after each merge: ruff, format, strict mypy, full pytest, Vitest, Playwright (Chromium + WebKit), and `pnpm type-check` and `build`. The initial JS stays within budget (the sheet route is lazy).

@@ -1,0 +1,78 @@
+# Upgrade runbook (owner)
+
+This replaces the running v2 release on caf-home with a newer one. It keeps every row of your study data. The first install was the [D1 runbook](d1-runbook.md); this runbook covers every release after it.
+
+Labels:
+- **[agent, laptop]**, **[agent, cafdeploy]**: an agent may run the step for you, or you can.
+- **[you, sudo]**: you run it on caf-home with your own sudo password. Agents never do these.
+- **[you, laptop]**: you do it in your browser.
+
+Every `castudy2-host` command accepts `--dry-run`. `HOST` means `cafdeploy@caf-home` over the tailnet. `<v>` is the release version (for example `0.2.0`).
+
+## A. Build and copy
+1. **[agent, laptop]** Tag the release on `v2` and push the tag. CI builds and checks the bundle:
+   ```sh
+   git tag castudy2-v<v> && git push origin castudy2-v<v>
+   gh run watch "$(gh run list --workflow release-bundle.yml -L 1 --json databaseId -q '.[0].databaseId')"
+   gh run download <run id> -D data/releases/<v>
+   ```
+2. **[agent, laptop]** Export the content pack: the dev-made content caf-home can't rebuild, such as manual tags (and later revision sheets).
+   ```sh
+   uv run caf2 content export --out data/packs/content-<v>.json
+   ```
+3. **[agent, laptop]** Copy both to caf-home over the tailnet. Never use GitHub for this, because the pack holds ICAI-derived data.
+   ```sh
+   scp data/releases/<v>/castudy2-<v>-linux-amd64.tar.gz* HOST:~/incoming/
+   scp data/packs/content-<v>.json HOST:~/incoming/
+   ```
+
+## B. Load and switch
+4. **[agent, cafdeploy]** Verify and load the bundle. The previous release stays under `/opt/castudy2/releases/`.
+   ```sh
+   /opt/castudy2/current/castudy2-host load ~/incoming/castudy2-<v>-linux-amd64.tar.gz
+   ```
+   It prints a `CASTUDY2_IMAGE=...` line.
+5. **[you, sudo]** Put that line into the settings file, replacing the old `CASTUDY2_IMAGE` line. Change nothing else.
+   ```sh
+   sudoedit /etc/castudy2/compose.env
+   ```
+6. **[agent, cafdeploy]** Upgrade. This makes a verified (and encrypted) backup, runs the migrations, then starts the app and waits until `/api/ready` reports the new API version.
+   ```sh
+   /opt/castudy2/current/castudy2-host --dry-run upgrade
+   /opt/castudy2/current/castudy2-host upgrade
+   ```
+
+## C. Content
+7. **[agent, cafdeploy]** Import the content pack: check it first, then apply it. A tag you have picked yourself on caf-home is kept, never overwritten. An unresolved key fails the import, which then changes nothing.
+   ```sh
+   mkdir -p /srv/castudy2/backups/packs && mv ~/incoming/content-<v>.json /srv/castudy2/backups/packs/
+   /opt/castudy2/current/castudy2-host content-import --check /srv/castudy2/backups/packs/content-<v>.json
+   /opt/castudy2/current/castudy2-host content-import /srv/castudy2/backups/packs/content-<v>.json
+   ```
+8. **[agent, cafdeploy]** Rebuild the exam analysis (about 2 s):
+   ```sh
+   /opt/castudy2/current/castudy2-host analyse
+   ```
+
+## D. Check
+9. **[you, laptop]** Sign in at `https://caf-home.tailf901d2.ts.net`. Check that Today shows your plan and that your history is still there. Then check what this release adds (its stage retro lists it).
+
+## Rollback
+Use the backup that step 6 made (its name is in `castudy2-host status` under `upgrades`).
+1. **[agent, cafdeploy]** With the new image still selected, migrate down to the previous release's head (its `migration_head` is in `/opt/castudy2/releases/<old>/manifest.json`):
+   ```sh
+   /opt/castudy2/current/castudy2-host downgrade <old migration head>
+   ```
+2. **[you, sudo]** Set `CASTUDY2_IMAGE` back to the previous release's image.
+3. **[agent, cafdeploy]** Point `current` back at the previous release and start it:
+   ```sh
+   ln -sfn releases/<old> /opt/castudy2/current && /opt/castudy2/current/castudy2-host start
+   ```
+
+Rows written by the newer release's own tables go away with its migrations. Manual tags imported in step 7 stay: the older release reads them like any other tag.
+
+## Releases
+| Version | Date | What | Migration |
+|---|---|---|---|
+| 0.1.2 | 2026-12-12 | D1 cutover | 0005_study_api |
+| 0.2.0 | 2026-12-14 | A1 exam analysis (API 1.5.0) and the A1 follow-ups | 0006_exam_analysis |

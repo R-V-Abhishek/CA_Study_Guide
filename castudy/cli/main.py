@@ -42,6 +42,10 @@ labels_app = typer.Typer(no_args_is_help=True, help="Golden concept labels (B3)"
 app.add_typer(labels_app, name="golden-labels")
 snapshot_app = typer.Typer(no_args_is_help=True, help="Content and account snapshots (D1)")
 app.add_typer(snapshot_app, name="snapshot")
+content_app = typer.Typer(
+    no_args_is_help=True, help="Content packs: manual tags between databases (R1)"
+)
+app.add_typer(content_app, name="content")
 
 
 @contextmanager
@@ -109,6 +113,13 @@ def db_upgrade(revision: str = typer.Argument("head")) -> None:
     """Apply migrations up to REVISION (default: head)."""
     migrate.upgrade(get_settings().database_url, revision)
     typer.echo(f"Database upgraded to {revision}")
+
+
+@db_app.command("downgrade")
+def db_downgrade(revision: str = typer.Argument(..., help="Target, e.g. 0005_study_api")) -> None:
+    """Undo migrations down to REVISION (a release rollback, run with the newer image)."""
+    migrate.downgrade(get_settings().database_url, revision)
+    typer.echo(f"Database downgraded to {revision}")
 
 
 @contextmanager
@@ -662,3 +673,56 @@ def import_v1_command(
         typer.echo(f"MISMATCH {line}", err=True)
     if mismatches:
         raise typer.Exit(1)
+
+
+@content_app.command("export")
+def content_export(
+    out: Annotated[Path, typer.Option("--out", help="Pack file to write (keep it out of git).")],
+) -> None:
+    """Write the content a target database cannot rebuild (manual primary tags) by natural keys."""
+    from castudy.content.pack import export_pack
+
+    with _session(get_settings().database_url) as session:
+        pack = export_pack(session)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(pack.model_dump_json(indent=1))
+    typer.echo(f"Wrote {out}: {len(pack.manual_tags)} manual tags")
+
+
+@content_app.command("import")
+def content_import(
+    pack_file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Resolve and report, then roll back.")
+    ] = False,
+) -> None:
+    """Apply a pack in one transaction. Unresolved keys fail it; the target's own picks stay."""
+    from datetime import UTC, datetime
+
+    from castudy.content.pack import Pack, import_pack, record_import
+
+    pack = Pack.model_validate_json(pack_file.read_text())
+    started = datetime.now(UTC)
+    with _session(get_settings().database_url) as session:
+        report = import_pack(session, pack)
+        tags = report.as_json()["manual_tags"]
+        typer.echo(
+            f"manual tags: {tags['applied']} applied, {tags['unchanged']} unchanged,"
+            f" {len(tags['kept_target'])} kept (target has its own pick),"
+            f" {len(tags['unresolved'])} unresolved"
+        )
+        for line in tags["kept_target"]:
+            typer.echo(f"  kept: {line}")
+        for line in tags["unresolved"]:
+            typer.echo(f"  unresolved: {line}", err=True)
+        if report.unresolved or dry_run:
+            session.rollback()
+            if report.unresolved and not dry_run:
+                record_import(session, report, started, status="failed")
+                session.commit()
+                raise typer.Exit(1)
+            typer.echo("Dry run: rolled back" if dry_run else "")
+            return
+        run = record_import(session, report, started)
+        session.commit()
+        typer.echo(f"Run {run.id}: committed")

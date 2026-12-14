@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query
-from sqlalchemy import select, update
+from sqlalchemy import select
 
 from castudy.api.deps import CurrentAccount, Db
 from castudy.api.library import build_item_detail
@@ -19,7 +19,8 @@ from castudy.api.schemas import (
     ItemDetail,
     ManualTagIn,
 )
-from castudy.db.models import Concept, Flag, Item, ItemConcept
+from castudy.concepts.manual import set_manual_primary
+from castudy.db.models import Concept, Flag, Item
 from castudy.library.attention import KINDS, attention_counts, attention_page, flag_out
 
 router = APIRouter(tags=["attention"])
@@ -51,38 +52,7 @@ def set_manual_tag(item_id: int, body: ManualTagIn, db: Db, account: CurrentAcco
         raise not_found("item", item_id)
     if db.get(Concept, body.concept_id) is None:
         raise not_found("concept", body.concept_id)
-    # One primary per item (partial unique index): demote before promoting, and drop an
-    # earlier manual primary, which this tag replaces. Automatic tags stay as non-primary.
-    db.execute(
-        update(ItemConcept)
-        .where(ItemConcept.item_id == item_id, ItemConcept.is_primary.is_(True))
-        .values(is_primary=False)
-    )
-    db.execute(
-        ItemConcept.__table__.delete().where(  # type: ignore[attr-defined]
-            ItemConcept.item_id == item_id,
-            ItemConcept.method == "manual",
-            ItemConcept.concept_id != body.concept_id,
-            ~ItemConcept.is_primary,
-        )
-    )
-    row = db.get(ItemConcept, (item_id, body.concept_id))
-    evidence = {"manual": True, "account_id": account.id}
-    if row is None:
-        db.add(
-            ItemConcept(
-                item_id=item_id,
-                concept_id=body.concept_id,
-                method="manual",
-                score=None,
-                is_primary=True,
-                evidence=evidence,
-            )
-        )
-    else:
-        row.evidence = {**evidence, "replaced": {"method": row.method, "score": row.score}}
-        row.method, row.score, row.is_primary, row.tagger_version = "manual", None, True, None
-    db.execute(update(Item).where(Item.id == item_id).values(tag_status="tagged", tag_note=None))
+    set_manual_primary(db, item_id, body.concept_id, {"manual": True, "account_id": account.id})
     db.commit()
     return build_item_detail(db, account.id, item_id)
 

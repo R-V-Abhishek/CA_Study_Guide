@@ -614,3 +614,75 @@ def test_shellcheck_if_available() -> None:
         ["shellcheck", "-x", str(SCRIPT)], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0, result.stdout
+
+
+# --- upgrade / analyse / content-import ------------------------------------------------------------
+
+
+def loaded_release(host: Host, api: str = "1.4.0") -> None:
+    release = host.opt / "releases" / "0.4.0"
+    release.mkdir()
+    (release / "manifest.json").write_text(json.dumps({"api_version": api}))
+    (host.opt / "current").symlink_to("releases/0.4.0")
+    host.write_receipt(
+        {"version": "0.4.0", "image_id": "sha256:feed", "restore": {"at": "2026-12-12T10:00:00Z"}}
+    )
+
+
+def test_upgrade_backs_up_then_migrates_then_starts(host: Host) -> None:
+    loaded_release(host)
+    result = host.run("upgrade", CASTUDY2_READY_TRIES="1")
+    assert result.returncode == 0, result.stderr
+    log = host.logged()
+    create, upgrade, up = (
+        log.index("snapshot create"),
+        log.index("admin db upgrade"),
+        log.index("up -d --wait db app"),
+    )
+    assert create < upgrade < up
+    upgrades = host.receipt()["upgrades"]
+    assert upgrades == [{"version": "0.4.0", "backup": NEW, "at": upgrades[0]["at"]}]  # type: ignore[index]
+
+
+def test_upgrade_refuses_an_unselected_image(host: Host) -> None:
+    loaded_release(host)
+    result = host.run("upgrade", STUB_IMAGE_ID="sha256:other")
+    assert result.returncode != 0 and "set CASTUDY2_IMAGE first" in result.stderr
+    assert "snapshot create" not in host.logged()
+
+
+def test_upgrade_refuses_before_the_first_install(host: Host) -> None:
+    loaded_release(host)
+    host.write_receipt({"image_id": "sha256:feed"})
+    result = host.run("upgrade")
+    assert result.returncode != 0 and "first install uses restore" in result.stderr
+
+
+def test_analyse_runs_the_admin_tool(host: Host) -> None:
+    result = host.run("analyse")
+    assert result.returncode == 0, result.stderr
+    assert "run --rm -T admin analyse" in host.logged()
+
+
+def test_content_import_maps_the_pack_into_the_container(host: Host) -> None:
+    packs = host.root / "backups" / "packs"
+    packs.mkdir()
+    (packs / "a1.json").write_text("{}")
+    result = host.run("content-import", str(packs / "a1.json"), "--check")
+    assert result.returncode == 0, result.stderr
+    assert "admin content import /srv/castudy2/backups/packs/a1.json --dry-run" in host.logged()
+
+
+def test_content_import_refuses_a_pack_outside_packs(host: Host) -> None:
+    stray = host.tmp / "a1.json"
+    stray.write_text("{}")
+    result = host.run("content-import", str(stray))
+    assert result.returncode != 0 and "move the pack" in result.stderr
+
+
+def test_downgrade_stops_the_app_then_migrates_down(host: Host) -> None:
+    result = host.run("downgrade", "0005_study_api")
+    assert result.returncode == 0, result.stderr
+    log = host.logged()
+    assert log.index("stop app") < log.index("admin db downgrade 0005_study_api")
+    assert host.run("downgrade", "head; rm -rf /").returncode != 0
