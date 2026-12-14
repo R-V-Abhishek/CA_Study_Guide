@@ -1,0 +1,843 @@
+{
+  "$defs": {
+    "Cite": {
+      "additionalProperties": false,
+      "properties": {
+        "document_id": {
+          "minimum": 1,
+          "title": "Document Id",
+          "type": "integer"
+        },
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document_id",
+        "page"
+      ],
+      "title": "Cite",
+      "type": "object"
+    },
+    "Entries": {
+      "additionalProperties": false,
+      "properties": {
+        "caption": {
+          "minLength": 1,
+          "title": "Caption",
+          "type": "string"
+        },
+        "cites": {
+          "items": {
+            "$ref": "#/$defs/Cite"
+          },
+          "minItems": 1,
+          "title": "Cites",
+          "type": "array"
+        },
+        "kind": {
+          "const": "entries",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/Line"
+          },
+          "minItems": 2,
+          "title": "Lines",
+          "type": "array"
+        },
+        "narration": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Narration"
+        }
+      },
+      "required": [
+        "kind",
+        "caption",
+        "lines",
+        "cites"
+      ],
+      "title": "Entries",
+      "type": "object"
+    },
+    "Example": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "minLength": 1,
+          "title": "Answer",
+          "type": "string"
+        },
+        "cites": {
+          "items": {
+            "$ref": "#/$defs/Cite"
+          },
+          "minItems": 1,
+          "title": "Cites",
+          "type": "array"
+        },
+        "given": {
+          "minLength": 1,
+          "title": "Given",
+          "type": "string"
+        },
+        "grid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kind": {
+          "const": "example",
+          "title": "Kind",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "title",
+        "given",
+        "steps",
+        "answer",
+        "cites"
+      ],
+      "title": "Example",
+      "type": "object"
+    },
+    "Flow": {
+      "additionalProperties": false,
+      "properties": {
+        "cites": {
+          "items": {
+            "$ref": "#/$defs/Cite"
+          },
+          "minItems": 1,
+          "title": "Cites",
+          "type": "array"
+        },
+        "kind": {
+          "const": "flow",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "layout": {
+          "enum": [
+            "row",
+            "tree",
+            "decision"
+          ],
+          "title": "Layout",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/FlowStep"
+          },
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "layout",
+        "steps",
+        "cites"
+      ],
+      "title": "Flow",
+      "type": "object"
+    },
+    "FlowStep": {
+      "additionalProperties": false,
+      "properties": {
+        "children": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FlowStep"
+          },
+          "title": "Children",
+          "type": "array"
+        },
+        "edge": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Edge"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,16}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "title": "FlowStep",
+      "type": "object"
+    },
+    "Formula": {
+      "additionalProperties": false,
+      "properties": {
+        "cites": {
+          "items": {
+            "$ref": "#/$defs/Cite"
+          },
+          "minItems": 1,
+          "title": "Cites",
+          "type": "array"
+        },
+        "kind": {
+          "const": "formula",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "tex": {
+          "minLength": 1,
+          "title": "Tex",
+          "type": "string"
+        },
+        "where": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Where"
+          },
+          "title": "Where",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "tex",
+        "cites"
+      ],
+      "title": "Formula",
+      "type": "object"
+    },
+    "Grid": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "title": "Grid",
+      "type": "object"
+    },
+    "Hook": {
+      "additionalProperties": false,
+      "properties": {
+        "cites": {
+          "items": {
+            "$ref": "#/$defs/Cite"
+          },
+          "minItems": 1,
+          "title": "Cites",
+          "type": "array"
+        },
+        "exam_item_ids": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Exam Item Ids",
+          "type": "array"
+        },
+        "kind": {
+          "const": "hook",
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "cites"
+      ],
+      "title": "Hook",
+      "type": "object"
+    },
+    "KeyIdea": {
+      "additionalProperties": false,
+      "properties": {
+        "cites": {
+          "items": {
+            "$ref": "#/$defs/Cite"
+          },
+          "minItems": 1,
+          "title": "Cites",
+          "type": "array"
+        },
+        "kind": {
+          "const": "key_idea",
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "cites"
+      ],
+      "title": "KeyIdea",
+      "type": "object"
+    },
+    "Line": {
+      "additionalProperties": false,
+      "properties": {
+        "account": {
+          "minLength": 1,
+          "title": "Account",
+          "type": "string"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount"
+        },
+        "side": {
+          "enum": [
+            "dr",
+            "cr"
+          ],
+          "title": "Side",
+          "type": "string"
+        }
+      },
+      "required": [
+        "side",
+        "account"
+      ],
+      "title": "Line",
+      "type": "object"
+    },
+    "MemoryAid": {
+      "additionalProperties": false,
+      "description": "A mnemonic or analogy (O1). No page cite of its own: it encodes a cited block.",
+      "properties": {
+        "encodes": {
+          "pattern": "^[1-9][0-9]*\\.[1-9][0-9]*$",
+          "title": "Encodes",
+          "type": "string"
+        },
+        "form": {
+          "enum": [
+            "mnemonic",
+            "analogy"
+          ],
+          "title": "Form",
+          "type": "string"
+        },
+        "kind": {
+          "const": "memory_aid",
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "form",
+        "text",
+        "encodes"
+      ],
+      "title": "MemoryAid",
+      "type": "object"
+    },
+    "Omitted": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "topic_id": {
+          "title": "Topic Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "topic_id",
+        "reason"
+      ],
+      "title": "Omitted",
+      "type": "object"
+    },
+    "Pitfall": {
+      "additionalProperties": false,
+      "properties": {
+        "cites": {
+          "items": {
+            "$ref": "#/$defs/Cite"
+          },
+          "minItems": 1,
+          "title": "Cites",
+          "type": "array"
+        },
+        "comment_ids": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Comment Ids",
+          "type": "array"
+        },
+        "kind": {
+          "const": "pitfall",
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "cites"
+      ],
+      "title": "Pitfall",
+      "type": "object"
+    },
+    "Printed": {
+      "additionalProperties": false,
+      "description": "A source error: what the study material prints against the standard form.",
+      "properties": {
+        "cites": {
+          "items": {
+            "$ref": "#/$defs/Cite"
+          },
+          "minItems": 1,
+          "title": "Cites",
+          "type": "array"
+        },
+        "kind": {
+          "const": "printed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "printed": {
+          "minLength": 1,
+          "title": "Printed",
+          "type": "string"
+        },
+        "standard": {
+          "minLength": 1,
+          "title": "Standard",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "printed",
+        "standard",
+        "cites"
+      ],
+      "title": "Printed",
+      "type": "object"
+    },
+    "Row": {
+      "additionalProperties": false,
+      "properties": {
+        "cells": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Cells",
+          "type": "array"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "cells"
+      ],
+      "title": "Row",
+      "type": "object"
+    },
+    "Section": {
+      "additionalProperties": false,
+      "properties": {
+        "blocks": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "entries": "#/$defs/Entries",
+                "example": "#/$defs/Example",
+                "flow": "#/$defs/Flow",
+                "formula": "#/$defs/Formula",
+                "hook": "#/$defs/Hook",
+                "key_idea": "#/$defs/KeyIdea",
+                "memory_aid": "#/$defs/MemoryAid",
+                "pitfall": "#/$defs/Pitfall",
+                "printed": "#/$defs/Printed",
+                "table": "#/$defs/Table",
+                "terms": "#/$defs/Terms"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Terms"
+              },
+              {
+                "$ref": "#/$defs/Table"
+              },
+              {
+                "$ref": "#/$defs/Flow"
+              },
+              {
+                "$ref": "#/$defs/Formula"
+              },
+              {
+                "$ref": "#/$defs/Example"
+              },
+              {
+                "$ref": "#/$defs/Entries"
+              },
+              {
+                "$ref": "#/$defs/KeyIdea"
+              },
+              {
+                "$ref": "#/$defs/Pitfall"
+              },
+              {
+                "$ref": "#/$defs/Hook"
+              },
+              {
+                "$ref": "#/$defs/MemoryAid"
+              },
+              {
+                "$ref": "#/$defs/Printed"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Blocks",
+          "type": "array"
+        },
+        "cites": {
+          "items": {
+            "$ref": "#/$defs/Cite"
+          },
+          "minItems": 1,
+          "title": "Cites",
+          "type": "array"
+        },
+        "number": {
+          "pattern": "^[1-9][0-9]*$",
+          "title": "Number",
+          "type": "string"
+        },
+        "subtitle": {
+          "minLength": 1,
+          "title": "Subtitle",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "title",
+        "subtitle",
+        "cites",
+        "blocks"
+      ],
+      "title": "Section",
+      "type": "object"
+    },
+    "Table": {
+      "additionalProperties": false,
+      "properties": {
+        "caption": {
+          "minLength": 1,
+          "title": "Caption",
+          "type": "string"
+        },
+        "cites": {
+          "items": {
+            "$ref": "#/$defs/Cite"
+          },
+          "minItems": 1,
+          "title": "Cites",
+          "type": "array"
+        },
+        "columns": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Columns",
+          "type": "array"
+        },
+        "kind": {
+          "const": "table",
+          "title": "Kind",
+          "type": "string"
+        },
+        "row_header": {
+          "minLength": 1,
+          "title": "Row Header",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/Row"
+          },
+          "minItems": 1,
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "caption",
+        "row_header",
+        "columns",
+        "rows",
+        "cites"
+      ],
+      "title": "Table",
+      "type": "object"
+    },
+    "Term": {
+      "additionalProperties": false,
+      "properties": {
+        "cites": {
+          "items": {
+            "$ref": "#/$defs/Cite"
+          },
+          "minItems": 1,
+          "title": "Cites",
+          "type": "array"
+        },
+        "definition": {
+          "minLength": 1,
+          "title": "Definition",
+          "type": "string"
+        },
+        "term": {
+          "minLength": 1,
+          "title": "Term",
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "definition",
+        "cites"
+      ],
+      "title": "Term",
+      "type": "object"
+    },
+    "Terms": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "terms",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "terms": {
+          "items": {
+            "$ref": "#/$defs/Term"
+          },
+          "minItems": 1,
+          "title": "Terms",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "terms"
+      ],
+      "title": "Terms",
+      "type": "object"
+    },
+    "Where": {
+      "additionalProperties": false,
+      "properties": {
+        "meaning": {
+          "minLength": 1,
+          "title": "Meaning",
+          "type": "string"
+        },
+        "symbol": {
+          "minLength": 1,
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "meaning"
+      ],
+      "title": "Where",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "concept_id": {
+      "title": "Concept Id",
+      "type": "integer"
+    },
+    "format_version": {
+      "const": 1,
+      "title": "Format Version",
+      "type": "integer"
+    },
+    "omitted": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Omitted"
+      },
+      "title": "Omitted",
+      "type": "array"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/Section"
+      },
+      "minItems": 1,
+      "title": "Sections",
+      "type": "array"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "concept_id",
+    "title",
+    "format_version",
+    "sections"
+  ],
+  "title": "Sheet",
+  "type": "object"
+}

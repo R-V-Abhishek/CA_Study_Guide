@@ -32,6 +32,7 @@ def flag_out(flag: Flag) -> FlagOut:
     return FlagOut(
         id=flag.id,
         item_id=flag.item_id,
+        sheet_block_id=flag.sheet_block_id,
         reason=flag.reason,
         created_at=flag.created_at,
         resolved_at=flag.resolved_at,
@@ -45,7 +46,7 @@ def _stmt(
     stmt: Select[int, int]
     if kind == "flag":
         stmt = (
-            select(Flag.id, Flag.item_id)
+            select(Flag.id, Item.id)  # item flags only; sheet-block flags join no item
             .join(Item, Item.id == Flag.item_id)
             .where(Flag.account_id == account_id, Flag.resolved_at.is_(None))
         )

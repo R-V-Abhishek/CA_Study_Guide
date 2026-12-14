@@ -17,13 +17,14 @@ from castudy.api import (
     practice,
     problems,
     session,
+    sheets,
     study,
     web,
 )
 from castudy.api.logs import install_access_log_filter
 from castudy.settings import Settings, get_settings
 
-API_VERSION = "1.5.0"  # bump with every contract change; the snapshot test enforces it
+API_VERSION = "1.6.0"  # bump with every contract change; the snapshot test enforces it
 ROUTERS = (
     health.router,
     auth.router,
@@ -36,6 +37,7 @@ ROUTERS = (
     analysis.router,
     exam_links.router,
     examiner.router,
+    sheets.router,
 )
 
 

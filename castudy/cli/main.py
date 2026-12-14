@@ -31,6 +31,7 @@ from castudy.extract.run import ensure_vocabulary, load_docrefs, run_extract
 from castudy.extract.units import build_units
 from castudy.ops import snapshot as snapshot_ops
 from castudy.settings import get_settings
+from castudy.sheets import cli as sheets_cli
 from castudy.store.blob_store import BlobStore
 
 app = typer.Typer(no_args_is_help=True, help="CA Study Guide 2.0")
@@ -46,6 +47,7 @@ content_app = typer.Typer(
     no_args_is_help=True, help="Content packs: manual tags between databases (R1)"
 )
 app.add_typer(content_app, name="content")
+app.add_typer(sheets_cli.app, name="sheets")
 
 
 @contextmanager
