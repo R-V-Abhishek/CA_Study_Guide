@@ -7,7 +7,7 @@ K2, K5 and K6 measure a sheet against, so a brief and its checks agree on what "
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -27,6 +27,7 @@ from castudy.db.models import (
     Item,
 )
 from castudy.extract.render import render_page
+from castudy.sheets.folds import FOLDS
 from castudy.store.blob_store import BlobStore
 
 BRIEF_ROOT = Path("data/sheets/briefs")
@@ -65,6 +66,7 @@ class Scope:
     concept: Concept
     nodes: tuple[Concept, ...]  # the concept and every descendant, by path
     spans: dict[int, tuple[int, int]]  # document id -> (first page, last page)
+    folded: dict[int, str] = field(default_factory=dict)  # document id -> folded unit path
 
     @property
     def topics(self) -> list[Concept]:
@@ -96,26 +98,48 @@ def concept_slug(concept: Concept) -> str:
     return concept.path.lower().replace("/", "-")
 
 
-def concept_scope(session: Session, concept: Concept) -> Scope:
+def _subtree(session: Session, concept: Concept) -> list[Concept]:
     nodes = session.scalars(
-        select(Concept)
-        .where(
+        select(Concept).where(
             Concept.edition == concept.edition,
             or_(Concept.path == concept.path, Concept.path.like(f"{concept.path}/%")),
         )
-        .order_by(Concept.path)
     ).all()
-    # `path` sorts "T10" before "T2"; order by depth then ordinal within the tree walk instead.
-    nodes = sorted(nodes, key=lambda n: _path_key(n.path))
-    spans: dict[int, tuple[int, int]] = {}
+    return sorted(nodes, key=lambda n: _path_key(n.path))
+
+
+def _add_spans(spans: dict[int, tuple[int, int]], nodes: list[Concept]) -> None:
     for node in nodes:
         if node.document_id is None or node.page_start is None or node.page_end is None:
             continue
         first, last = spans.get(node.document_id, (node.page_start, node.page_end))
         spans[node.document_id] = (min(first, node.page_start), max(last, node.page_end))
+
+
+def concept_scope(session: Session, concept: Concept) -> Scope:
+    """The concept's subtree, plus the units folded into it (castudy.sheets.folds)."""
+    nodes = _subtree(session, concept)
+    spans: dict[int, tuple[int, int]] = {}
+    _add_spans(spans, nodes)
+    folded: dict[int, str] = {}
+    for path in FOLDS.get(concept.path, []):
+        host = session.scalar(
+            select(Concept).where(Concept.edition == concept.edition, Concept.path == path)
+        )
+        if host is None:
+            raise BriefError(f"{concept.path} folds {path}, which does not exist")
+        extra = _subtree(session, host)
+        nodes += extra
+        own: dict[int, tuple[int, int]] = {}
+        _add_spans(own, extra)
+        for document_id, span in own.items():
+            if document_id in spans:
+                raise BriefError(f"{path} shares document {document_id} with {concept.path}")
+            folded[document_id] = path
+            spans[document_id] = span
     if not spans:
         raise BriefError(f"{concept.path} has no document pages (a unit or a single-file chapter?)")
-    return Scope(concept, tuple(nodes), spans)
+    return Scope(concept, tuple(nodes), spans, folded)
 
 
 def _path_key(path: str) -> list[tuple[str, int]]:
@@ -144,7 +168,9 @@ def scope_pages(session: Session, scope: Scope) -> list[DocumentPage]:
     return rows
 
 
-def pages_text(rows: list[DocumentPage], multi_document: bool) -> str:
+def pages_text(
+    rows: list[DocumentPage], multi_document: bool, folded: dict[int, str] | None = None
+) -> str:
     """`=== PAGE n ===` markers (with `[has_table]`), as the S1 drafter used them."""
     out: list[str] = []
     for row in rows:
@@ -152,6 +178,8 @@ def pages_text(rows: list[DocumentPage], multi_document: bool) -> str:
             f"DOC {row.document_id} PAGE {row.page_no}" if multi_document else f"PAGE {row.page_no}"
         )
         tag = " [has_table]" if row.has_table else ""
+        if folded and row.document_id in folded:
+            tag += f" [folded from {folded[row.document_id]}]"
         out.append(f"=== {marker}{tag} ===\n{row.text.rstrip()}\n")
     return "\n".join(out)
 
@@ -271,6 +299,7 @@ def build_brief(session: Session, concept: Concept) -> tuple[dict[str, Any], str
                     "pages": list(span),
                     "page_count": documents[d].page_count,
                     "sha256": documents[d].sha256,
+                    "folded_from": scope.folded.get(d),
                 }
                 for d, span in sorted(scope.spans.items())
             ],
@@ -299,7 +328,7 @@ def build_brief(session: Session, concept: Concept) -> tuple[dict[str, Any], str
         "budget": {**budget(scope.pages), "block_chars": 600},
         "rules": RULES,
     }
-    return brief, pages_text(pages, multi_document=len(scope.spans) > 1)
+    return brief, pages_text(pages, multi_document=len(scope.spans) > 1, folded=scope.folded)
 
 
 def write_brief(session: Session, concept: Concept, root: Path = BRIEF_ROOT) -> Path:

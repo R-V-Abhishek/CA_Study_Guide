@@ -57,6 +57,8 @@ def test_load_is_idempotent_and_keeps_blocks_and_flags(unit: tuple[Session, Seed
     data = sheet_for(seed)
     first = load(session, data)
     assert first.created and first.status == "checked"
+    stored = session.scalars(select(Sheet)).one()
+    assert stored.sections[0]["title"] == "Widgets" and stored.sections[0]["cites"]
     before = counts(session)
     assert before[0] == 1 and before[1] == 11
     block_ids = list(session.scalars(select(SheetBlock.id).order_by(SheetBlock.ordinal)))

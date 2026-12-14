@@ -205,6 +205,15 @@ def load_sheet(session: Session, raw: str, verdicts: Verdicts | None = None) -> 
             "golden": effective.golden.model_dump() if effective and effective.golden else None,
             "unmet": unmet,
         },
+        "sections": [
+            {
+                "number": sec.number,
+                "title": sec.title,
+                "subtitle": sec.subtitle,
+                "cites": [c.model_dump() for c in sec.cites],
+            }
+            for sec in sheet.sections
+        ],
         "omitted": [o.model_dump(mode="json") for o in sheet.omitted],
         "verified_by": effective.verifier
         if effective and status in ("verified", "published")

@@ -1,6 +1,6 @@
 """R1 contract 3: checks K1-K7, each with a failing fixture and one passing sheet.
 
-Fixtures are invented (tests/sheets/seed.py): no ICAI text.
+Fixtures are invented (tests/sheets/unit_seed.py): no ICAI text.
 """
 
 import json

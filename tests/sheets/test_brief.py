@@ -8,6 +8,8 @@ import pytest
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from castudy.db.models import Concept, Document, DocumentPage
+from castudy.sheets import brief as brief_module
 from castudy.sheets.brief import (
     BriefError,
     build_brief,
@@ -15,7 +17,9 @@ from castudy.sheets.brief import (
     resolve_concept,
     write_brief,
 )
-from tests.sheets.unit_seed import Seed, add_unit
+from castudy.sheets.checks import run_checks
+from castudy.testing.concepts import sha
+from tests.sheets.unit_seed import Seed, add_unit, block, sheet_for
 
 
 @pytest.fixture
@@ -67,3 +71,49 @@ def test_page_ranges() -> None:
     assert parse_pages("3,7,10-11") == [3, 7, 10, 11]
     with pytest.raises(BriefError):
         parse_pages("9-5")
+
+
+def test_a_folded_unit_lends_its_pages_to_the_host_sheet(
+    unit: tuple[Session, Seed], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session, seed = unit
+    other = Document(sha256=sha("folded"), page_count=2, byte_size=10)
+    session.add(other)
+    session.flush()
+    for n in (1, 2):
+        text = f"Folded page {n}."
+        session.add(
+            DocumentPage(
+                document_id=other.id, page_no=n, text=text, source="native", chars=len(text)
+            )
+        )
+    chapter = resolve_concept(session, "P1/C1")
+    session.add(
+        Concept(
+            edition=chapter.edition,
+            parent_id=chapter.id,
+            path="P1/C1/U2",
+            depth=2,
+            ordinal=2,
+            paper=1,
+            title="Unit folded",
+            kind="unit",
+            source="manual",
+            document_id=other.id,
+            page_start=1,
+            page_end=2,
+        )
+    )
+    session.commit()
+    data = sheet_for(seed)
+    block(data, "key_idea")["cites"] = [{"document_id": other.id, "page": 1}]
+
+    def k2() -> str:
+        report, _ = run_checks(session, json.dumps(data))
+        return report.checks["K2"].status
+
+    assert k2() == "fail"  # not folded: another unit's page
+    monkeypatch.setitem(brief_module.FOLDS, "P1/C1/U1", ["P1/C1/U2"])
+    assert k2() == "pass"
+    text = build_brief(session, resolve_concept(session, "P1/C1/U1"))[1]
+    assert "[folded from P1/C1/U2]" in text
