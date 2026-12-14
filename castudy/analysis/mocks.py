@@ -51,9 +51,7 @@ def mock_analysis(db: Session, account_id: int, mock_id: int) -> MockAnalysis:
             select(ItemConcept.item_id, ItemConcept.concept_id).where(
                 ItemConcept.item_id.in_(list(leaves)), ItemConcept.is_primary
             )
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     chapter_of = chapter_lookup(db)
 

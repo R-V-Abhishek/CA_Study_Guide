@@ -264,3 +264,12 @@ def test_cli(
     _edit_manifest(snap, lambda m: m.update(db_dump_sha256="0" * 64))
     result = runner.invoke(app, ["snapshot", "verify", str(snap)])
     assert result.exit_code == 1 and "hash mismatch" in result.output
+
+
+def test_snapshot_names_the_baked_revision_without_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    from castudy.ops import snapshot
+
+    monkeypatch.setenv("CASTUDY_REVISION", "a" * 40)
+    assert snapshot._git_commit() == "a" * 40
+    monkeypatch.setenv("CASTUDY_REVISION", "unknown")
+    assert snapshot._git_commit() != "unknown"

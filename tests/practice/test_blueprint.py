@@ -98,3 +98,10 @@ def test_reconciles_needs_the_declared_maximum(marks: str, max_marks: str, ok: b
     blueprint.questions[0].published = False
     assert not bp.reconciles(blueprint, document)
     assert not bp.reconciles(bp.from_rows([], []), document)
+
+
+def test_building_twice_on_one_list_keeps_the_tree() -> None:
+    blueprint = _real()
+    again = bp.build(blueprint.questions, blueprint.groups)
+    assert bp.attemptable_marks(again) == bp.attemptable_marks(_real())
+    assert all(len({c.item_id for c in q.children}) == len(q.children) for q in again.questions)

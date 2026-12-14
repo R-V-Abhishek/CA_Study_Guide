@@ -52,9 +52,7 @@ def chapter_scores(db: Session, account_id: int) -> dict[int, list[float]]:
             select(ItemConcept.item_id, ItemConcept.concept_id).where(
                 ItemConcept.item_id.in_([r.item_id for r in latest]), ItemConcept.is_primary
             )
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     chapter_of = chapter_lookup(db)
     scores: dict[int, list[float]] = defaultdict(list)

@@ -46,7 +46,7 @@ def exam_papers(session: Session, papers: frozenset[int] | None = None) -> list[
         .order_by(SourceItem.paper, SourceItem.attempt)
     )
     out = []
-    for document, source in session.execute(query).tuples():
+    for document, source in session.execute(query):
         assert source.paper is not None and source.attempt is not None
         if papers is not None and source.paper not in papers:
             continue

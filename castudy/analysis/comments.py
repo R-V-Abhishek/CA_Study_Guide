@@ -97,7 +97,7 @@ def parse_file(session: Session, file: CommentFile) -> ParsedFile:
             select(DocumentPage.page_no, DocumentPage.text)
             .where(DocumentPage.document_id == file.document_id)
             .order_by(DocumentPage.page_no)
-        ).tuples()
+        )
     ]
     return parse_comment_file(pages, GROUP_PAPERS[file.group])
 

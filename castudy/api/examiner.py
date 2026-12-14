@@ -24,7 +24,7 @@ class QuestionTree:
         self.children: dict[int, list[int]] = {}
         rows = db.execute(
             select(Item.id, Item.parent_item_id).where(Item.document_id.in_(set(document_ids)))
-        ).tuples()
+        )
         for item_id, parent_id in rows:
             self.parent[item_id] = parent_id
             if parent_id is not None:

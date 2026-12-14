@@ -46,7 +46,8 @@ RUN groupadd --gid 10001 castudy && useradd --uid 10001 --gid 10001 --no-create-
 ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    CASTUDY_WEB_DIST=/app/web/dist
+    CASTUDY_WEB_DIST=/app/web/dist \
+    CASTUDY_REVISION="${REVISION}"
 
 LABEL org.opencontainers.image.title="castudy2" \
       org.opencontainers.image.version="${VERSION}" \

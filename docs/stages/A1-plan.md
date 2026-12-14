@@ -98,6 +98,7 @@ All of them are deterministic. Counts, n and disclosed rules are shown, never pr
 3. **CLI:** `caf2 analyse [--paper N] [--dry-run]`. It is idempotent, writes in one transaction, and records an `ingest_run` report: per paper, slots, leaves, % of marks attributed, links and comments. `caf2 extract` extends to the examiner-comment family.
 4. **Stats rules:**
    - n is the number of attempts that hold that paper.
+   - On item-level endpoints (exam links, examiner's comments), n is the number of distinct exam attempts among the rows returned (A1 retro).
    - May 2024 counts as a descriptive-only attempt (S1), so MCQ stats use n − 1.
    - Mastery for a chapter is the mean of the latest grade per attempted item (got it 1, partly 0.5, missed 0), shrunk towards 0 by k / (k + 5) for k attempts. A chapter whose first pass is logged counts as at least 0.3. This is a disclosed rule, tunable in a later stage.
 5. **API 1.5.0 (additive):**
