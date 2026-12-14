@@ -801,6 +801,8 @@ class Sheet(Base):
     source_signature: Mapped[str] = mapped_column(String(64))  # SHA-256 over the cited pages' text
     checks: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     omitted: Mapped[list[Any]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    # [{number, title, subtitle, cites: [{document_id, page}]}], one per section, in order
+    sections: Mapped[list[Any]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     drafted_at: Mapped[datetime] = _created()
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

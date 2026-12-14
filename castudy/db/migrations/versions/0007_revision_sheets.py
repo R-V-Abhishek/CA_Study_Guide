@@ -49,6 +49,12 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column(
+            "sections",
+            postgresql.JSONB(astext_type=sa.Text()),
+            server_default=sa.text("'[]'::jsonb"),
+            nullable=False,
+        ),
+        sa.Column(
             "drafted_at",
             sa.DateTime(timezone=True),
             server_default=sa.text("now()"),
