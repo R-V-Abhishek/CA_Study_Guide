@@ -229,9 +229,12 @@ def parse_sheet(raw: str) -> tuple[Sheet | None, list[Failure]]:
         return None, failures
 
 
-# figures: 12, 1,00,000, 12.5, 10%, rupee amounts; dates 31.03.2025; lone single digits are skipped
+# figures: 12, 1,00,000, 12.5, 10%, rupee amounts; dates 31.03.2025; lone single digits are skipped.
+# A plain number may end in punctuation ("Ind AS 115, Revenue"); only a digit group after the
+# comma ("1,00,000") makes it part of a larger figure.
 FIG = re.compile(
-    r"(?<![\w.])(?:₹\s?)?\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|(?<![\w.])\d+(?:\.\d+)+|(?<![\w.,])\d{2,}(?![\d,])"
+    r"(?<![\w.])(?:₹\s?)?\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|(?<![\w.])\d+(?:\.\d+)+"
+    r"|(?<![\w.,])\d{2,}(?!\d|,\d)"
 )
 REF = re.compile(
     r"\b(?:para(?:graph)?s?\.?\s*\d+[A-Z]?(?:\.\d+)*|Ind AS\s*\d+|AS\s*\d+"

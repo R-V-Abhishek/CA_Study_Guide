@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from castudy.sheets.checks import TEMML_SCRIPT, Report, Verdicts, run_checks
+from castudy.sheets.checks import FIG, TEMML_SCRIPT, Report, Verdicts, norm_num, run_checks
 from tests.sheets.unit_seed import PAGES, Seed, add_unit, block, sheet_for
 
 HAS_TEMML = (
@@ -101,6 +101,16 @@ def test_k3_figures_are_normalised_for_grouping(unit: tuple[Session, Seed]) -> N
     assert check(session, data).checks["K3"].status == "pass"
     block(data, "key_idea")["text"] = "Output was 40.0 widgets on page one."  # 40 is on page 3
     assert check(session, data).checks["K3"].status == "fail"
+
+
+def test_k3_a_number_before_a_comma_is_a_figure() -> None:
+    def figures(text: str) -> list[str]:
+        return [norm_num(m) for m in FIG.findall(text)]
+
+    # the page often prints "Ind AS 115, Revenue" or "in 1977, the board"
+    assert figures("under Ind AS 115, Revenue, set up in 1977, it") == ["115", "1977"]
+    # digit groups after a comma still make one figure, never a fragment
+    assert figures("₹ 1,00,000 and 12,500, then 45") == ["100000", "12500", "45"]
 
 
 def test_k3_computed_ok_relaxes_only_example_steps_and_answer(
