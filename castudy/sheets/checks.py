@@ -236,8 +236,9 @@ FIG = re.compile(
     r"(?<![\w.])(?:₹\s?)?\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|(?<![\w.])\d+(?:\.\d+)+"
     r"|(?<![\w.,])\d{2,}(?!\d|,\d)"
 )
+# Page text keeps the PDF's layout spacing ("Ind   AS   109"), so any run of spaces counts.
 REF = re.compile(
-    r"\b(?:para(?:graph)?s?\.?\s*\d+[A-Z]?(?:\.\d+)*|Ind AS\s*\d+|AS\s*\d+"
+    r"\b(?:para(?:graph)?s?\.?\s*\d+[A-Z]?(?:\.\d+)*|Ind\s+AS\s*\d+|AS\s*\d+"
     r"|section\s*\d+[A-Z]*|Schedule\s+[IVX]+)",
     re.I,
 )

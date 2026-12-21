@@ -13,7 +13,16 @@ import pytest
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from castudy.sheets.checks import FIG, TEMML_SCRIPT, Report, Verdicts, norm_num, run_checks
+from castudy.sheets.checks import (
+    FIG,
+    REF,
+    TEMML_SCRIPT,
+    Report,
+    Verdicts,
+    norm_num,
+    norm_ref,
+    run_checks,
+)
 from tests.sheets.unit_seed import PAGES, Seed, add_unit, block, sheet_for
 
 HAS_TEMML = (
@@ -111,6 +120,12 @@ def test_k3_a_number_before_a_comma_is_a_figure() -> None:
     assert figures("under Ind AS 115, Revenue, set up in 1977, it") == ["115", "1977"]
     # digit groups after a comma still make one figure, never a fragment
     assert figures("₹ 1,00,000 and 12,500, then 45") == ["100000", "12500", "45"]
+
+
+def test_k3_a_reference_with_layout_spacing_matches() -> None:
+    # page text keeps the PDF's spacing; it must match the sheet's "Ind AS 109"
+    page = {norm_ref(m) for m in REF.findall("apply the requirements of   Ind   AS   109")}
+    assert {norm_ref(m) for m in REF.findall("else Ind AS 109")} <= page
 
 
 def test_k3_computed_ok_relaxes_only_example_steps_and_answer(
