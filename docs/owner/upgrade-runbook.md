@@ -78,3 +78,5 @@ Rows written by the newer release's own tables go away with its migrations. Manu
 |---|---|---|---|
 | 0.1.2 | 2026-12-12 | D1 cutover | 0005_study_api |
 | 0.2.0 | 2026-12-14 | A1 exam analysis (API 1.5.0) and the A1 follow-ups. Upgraded 03:13 UTC, backup `castudy2-snapshot-20261214T031259Z-88034e4`; pack: 131 manual tags applied; analyse run 47 | 0006_exam_analysis |
+| 0.3.0 | 2026-12-22 | R1 revision sheets (API 1.6.0). Upgraded 02:44 UTC, backup `castudy2-snapshot-20261222T024331Z-444daeb`. The pack's `content-import --check` failed (49 ambiguous examiner-comment keys) and changed nothing, so 0.3.1 followed | 0007_revision_sheets |
+| 0.3.1 | 2026-12-22 | Content packs key examiner comments by paper too. Upgraded 03:06 UTC, backup `castudy2-snapshot-20261222T030548Z-df4f8c8`; pack: 45 FR sheets applied, manual tags 46 applied, 112 unchanged, 19 kept; analyse run | 0007_revision_sheets |
