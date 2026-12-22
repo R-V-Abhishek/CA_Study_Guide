@@ -3,7 +3,8 @@
 A pack carries what `caf2 extract`, `caf2 tag` and `caf2 analyse` cannot rebuild on the target:
 the `manual` primary tags (A1 lane D, the owner's picks) and the published revision sheets (R1).
 Items are keyed by document SHA-256 plus their number chain, concepts by edition plus path,
-examiner comments by document SHA-256 plus comment number and citations by document SHA-256 plus
+examiner comments by document SHA-256, paper and comment number (one comments document covers
+every paper, so the number alone repeats) and citations by document SHA-256 plus
 page, so the pack survives re-extraction and never depends on database ids. Import touches content
 only: never accounts, attempts, logs, plans or notes, and only the flags hanging off a sheet block
 it replaces. Version 1 packs (manual tags only) still import.
@@ -56,6 +57,7 @@ class ConceptKey(_Strict):
 
 class CommentKey(_Strict):
     document_sha256: str
+    paper: int  # the comments document covers every paper: "Q1(a)" repeats across them
     number: str | None  # "Q1(a)"; null: a paper-level comment
 
 
@@ -218,9 +220,14 @@ def _export_sheets(db: Session, items: ItemKeys) -> tuple[PackSheet, ...]:
     }
     shas = {did: sha for did, sha in db.execute(select(Document.id, Document.sha256))}
     comments = {
-        cid: CommentKey(document_sha256=shas[doc_id], number=number)
-        for cid, doc_id, number in db.execute(
-            select(ExaminerComment.id, ExaminerComment.document_id, ExaminerComment.number)
+        cid: CommentKey(document_sha256=shas[doc_id], paper=paper, number=number)
+        for cid, doc_id, paper, number in db.execute(
+            select(
+                ExaminerComment.id,
+                ExaminerComment.document_id,
+                ExaminerComment.paper,
+                ExaminerComment.number,
+            )
         )
     }
     sheets = []
@@ -371,11 +378,16 @@ def _import_sheets(
         return
     documents = {sha: did for did, sha in db.execute(select(Document.id, Document.sha256))}
     shas = {did: sha for sha, did in documents.items()}
-    comment_ids: dict[tuple[str, str | None], list[int]] = {}
-    for cid, doc_id, number in db.execute(
-        select(ExaminerComment.id, ExaminerComment.document_id, ExaminerComment.number)
+    comment_ids: dict[tuple[str, int, str | None], list[int]] = {}
+    for cid, doc_id, paper, number in db.execute(
+        select(
+            ExaminerComment.id,
+            ExaminerComment.document_id,
+            ExaminerComment.paper,
+            ExaminerComment.number,
+        )
     ):
-        comment_ids.setdefault((shas[doc_id], number), []).append(cid)
+        comment_ids.setdefault((shas[doc_id], paper, number), []).append(cid)
 
     missing = report.sheets_unresolved
     resolved: list[_Resolved] = []
@@ -430,8 +442,13 @@ def _import_sheets(
                 found_ids = []
                 for raw in comment_keys:
                     comment_key = CommentKey.model_validate(raw)
-                    found = comment_ids.get((comment_key.document_sha256, comment_key.number), [])
-                    name = f"{comment_key.document_sha256[:12]}:{comment_key.number}"
+                    found = comment_ids.get(
+                        (comment_key.document_sha256, comment_key.paper, comment_key.number), []
+                    )
+                    name = (
+                        f"{comment_key.document_sha256[:12]}:P{comment_key.paper}:"
+                        f"{comment_key.number}"
+                    )
                     if len(found) != 1:
                         missing.append(
                             f"{where}: {'no' if not found else 'ambiguous'} comment {name}"

@@ -159,10 +159,10 @@ def doc_ids(session: Session) -> dict[str, int]:
     return {"mtp": docs[sha("mtp-p1")], "unit": docs[P1_U1]}
 
 
-def add_comment(session: Session, number: str | None) -> int:
+def add_comment(session: Session, number: str | None, paper: int = 1) -> int:
     row = ExaminerComment(
         document_id=doc_ids(session)["mtp"],
-        paper=1,
+        paper=paper,
         attempt="2026-11",
         number=number,
         text="Invented comment.",
@@ -273,7 +273,7 @@ def test_sheets_round_trip_into_a_database_with_other_ids(
     assert sheet.blocks[0].body["terms"][0]["cites"] == [{"document_sha256": P1_U1, "page": 1}]
     assert hook["exam_item_keys"][0] == {"document_sha256": sha("mtp-p1"), "numbers": ["2", "(b)"]}
     assert sheet.blocks[2].body["comment_keys"] == [
-        {"document_sha256": sha("mtp-p1"), "number": "Q2"}
+        {"document_sha256": sha("mtp-p1"), "paper": 1, "number": "Q2"}
     ]
 
     add_comment(target, "Q2")
@@ -315,6 +315,24 @@ def test_sheets_round_trip_into_a_database_with_other_ids(
     cites = target.execute(select(SheetCite.document_id, SheetCite.page_no)).all()
     assert sorted(cites) == [(doc_ids(target)["unit"], n) for n in (1, 2, 3)]
     assert pack_from(target).sheets == pack.sheets
+
+
+def test_a_comment_number_repeated_in_another_paper_resolves_by_paper(
+    db: tuple[Session, Seed], target: Session
+) -> None:
+    # one examiner-comments document covers every paper, so "Q2" repeats across papers
+    session, _ = db
+    add_comment(session, "Q2", paper=2)
+    add_sheet(session)
+    pack = pack_from(session)
+    add_comment(target, "Q2", paper=2)
+    mine = add_comment(target, "Q2")
+    target.commit()
+    report = import_pack(target, pack)
+    target.commit()
+    assert report.sheets_unresolved == [] and report.sheets_applied == 1
+    pitfall = target.scalars(select(SheetBlock).where(SheetBlock.kind == "pitfall")).one()
+    assert pitfall.body["comment_ids"] == [mine]
 
 
 def test_sheet_import_is_idempotent(db: tuple[Session, Seed], target: Session) -> None:
