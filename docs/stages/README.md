@@ -16,6 +16,7 @@ The design is in [../2.0-plan.md](../2.0-plan.md). The protocol every stage foll
 | D1 Cutover | [D1-plan](D1-plan.md) | [D1-retro](D1-retro.md) | done 2026-12-12; v2 release 0.1.2 serves `https://caf-home.tailf901d2.ts.net` since 22:08 IST; v1 stopped, data kept; recovery verified before activation; v1 import 0 mismatches; first backup verified and encrypted; staging turned off (runbook step 21) |
 | A1 Exam analysis | [A1-plan](A1-plan.md) | [A1-retro](A1-retro.md) | built 2026-12-13 on `a1-exam-analysis`; API 1.5.0, migration 0006, `caf2 analyse`; 100% of P1–P5 exam marks attributed (131 owner-approved manual tags), link precision 1.00 at ≥ 0.3, 379 examiner's comments; pytest 625, Vitest 171, Playwright 248; real-data browser pass done; merged into `v2` 2026-12-14; released as 0.2.0 by the [upgrade runbook](../owner/upgrade-runbook.md) |
 | R1 Revision sheets (FR first) | [R1-plan](R1-plan.md) | [R1-retro](R1-retro.md) | done 2026-12-22; API 1.6.0, migration 0007; all 45 FR sheets published (K1–K7, every block verified, golden checks 0 open failures), drafted in 5 waves (agy Gemini, then opencode `amagi/coding#medium`) and re-verified on one model; 97.5% of FR exam marks at unit level; pytest 749, Vitest 180; released as 0.3.1 by the [upgrade runbook](../owner/upgrade-runbook.md) (0.3.0's pack check failed on ambiguous comment keys); owner's sheet check (exit 6) open |
+| U1 Minimal UI | [U1-plan](U1-plan.md) | — | plan drafted 2026-12-24 on `u1-minimal-ui`; waiting for the owner's approval |
 
 Update this table at the end of every stage.
 
