@@ -1,6 +1,6 @@
 # U1 — Minimal UI: detailed stage plan
 
-Status: **draft 2026-12-24, waiting for the owner's approval.** Nothing is built.
+Status: **approved 2026-12-24** (D1 a, D2 a), with the owner's change: use the laptop's full width. Building on `u1-minimal-ui`.
 
 Inputs:
 - [R1-retro](R1-retro.md): the previous stage's retro
@@ -43,7 +43,16 @@ A calm app for someone studying all day: it opens on the next chapter, shows onl
 | green | `#0B6B47` | `#6FD3A4` | actions and progress only |
 
 - **Type:** Instrument Sans (OFL, self-hosted) for the interface. Plex Serif stays for ICAI text and sheets.
-- **Layout:** one left-aligned column, 680–760 px; the chapter page is wider, for the reader. No sidebar, margin column, panels or shadows.
+- **Layout:** the full laptop width (up to 1,680 px) in two columns, so a page rarely scrolls. No sidebar, margin column, panels or shadows. Text lines stay under about 80 characters: extra width goes to a second column or a larger source page, never to longer lines. Below about 1,000 px the columns stack.
+
+  | Page | Left | Right |
+  |---|---|---|
+  | Today | week strip, next chapter | the day's other chapters |
+  | Chapter | topics | the ICAI pages, two side by side when they fit |
+  | Question | question or case text | options or answer |
+  | Practice | questions from today | timed papers |
+  | Progress | marks covered | what to study next |
+  | Calendar | month | the chosen day's chapters |
 - **One main action per screen.** Rows are links or checkboxes, never rows of buttons.
 - **Copy:** verbs first ("Read Audit Evidence"), full units, no internal codes.
 
@@ -67,7 +76,7 @@ Search is an icon in the header on every page. Choosing a day in the strip shows
 - **C2 Chapter rows:** `chapterRows(entries)` groups by chapter and pass. The first unfinished row is the next chapter; order is the planner's.
 - **C3 Navigation:** `manifest.ts` holds the four entries and the account menu. `lib/links.ts` stays the only way to link across pages. Every old address redirects with its query and hash kept.
 - **C4 Components:** `ui/index.ts` gains `WeekStrip`, `ChapterRow`, `NextUp` and `PaperGrid`; margin components go once no page uses them.
-- **C5 Layout test:** `expectOneMarginColumn` is replaced by `expectOneContentColumn` (one left edge, no horizontal scroll). No behavioural test or golden fixture is weakened.
+- **C5 Layout test:** `expectOneMarginColumn` is replaced by `expectPageGrid` (columns share their top and edges; no horizontal scroll). No behavioural test or golden fixture is weakened.
 
 ## Lanes
 The integrator builds these in order, with every check after each one (D2).
@@ -90,7 +99,7 @@ The integrator builds these in order, with every check after each one (D2).
 | U5 | Bundle size with a new font | Over the 250 KB limit | Subset the variable font; `check:size` | Fewer weights | no |
 | U6 | Lost features during the move | Something used daily disappears | Inventory of every current action against its new place, checked at exit 3 | Keep the old page at its address | no |
 
-## Owner decisions
+## Owner decisions (2026-12-24: D1 a, D2 a)
 - **D1 Ticking "Revise" when the first read isn't marked:** (a) ask once, "Mark the first read as done too?" *(recommended)*; (b) show no tick on that row until the first read is marked.
 - **D2 Who builds:** (a) this session, lane by lane, without subagents *(recommended: your subagent CLIs are set up read-only, and these lanes write code)*; (b) subagents in worktrees, as the stage protocol describes.
 
@@ -100,7 +109,7 @@ The integrator builds these in order, with every check after each one (D2).
 | 1 | All checks green | ruff, strict mypy, pytest; web format, lint, types, API, Vitest, build, size; a fresh `build:test`, then Playwright in Chromium and WebKit |
 | 2 | A chapter tick logs only that day's topics | API tests: partial chapter, all-or-nothing, pass order, undo, another account; browser test: tick, reload, untick |
 | 3 | Nothing lost | The U6 inventory complete; every old address redirects (browser test) |
-| 4 | Today is short | On a copy of the real plan at 1280 × 800: at most 1,100 px tall for 9 chapters, one primary button |
+| 4 | Today fits | On a copy of the real plan with 9 chapters: no vertical scroll at 1440 × 820 or 1280 × 800, one primary button |
 | 5 | Practice home is short | At most 1,200 px before "Show earlier attempts" |
 | 6 | No internal wording | Browser test: no concept path or scoring rule on Today, Study or Practice |
 | 7 | Accessible | axe: 0 serious or critical, light and dark; keyboard-only Today and practice; no horizontal scroll at 375 px |

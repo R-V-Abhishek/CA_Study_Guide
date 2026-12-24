@@ -486,6 +486,24 @@ class UnmarkResult(Schema):
     confirm: int  # send back as `confirm` to apply
 
 
+class EntryMarksIn(Schema):
+    entry_ids: list[int] = Field(min_length=1, max_length=200)
+    include_earlier: bool = False  # also log (or undo, if logged today) the earlier passes
+    apply: bool = False  # False: preview only
+
+
+class EntryMarkChange(Schema):
+    concept: ConceptRef
+    pass_no: PassNo
+    direct: bool  # False: a descendant, or a parent completed or reopened by the change
+
+
+class EntryMarksResult(Schema):
+    applied: bool
+    day: date
+    changes: list[EntryMarkChange]  # study-log rows added, or removed by an undo
+
+
 class PlanEntryOut(Schema):
     id: int | None  # None in a draft preview
     concept: ConceptRef

@@ -886,6 +886,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/study/entry-marks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark Entries
+     * @description Preview (apply=false) or log today the topics of several plan entries, all or none.
+     */
+    post: operations["mark_entries_api_study_entry_marks_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/study/entry-marks/undo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Unmark Entries
+     * @description Preview (apply=false) or remove the marks of several plan entries, all or none.
+     */
+    post: operations["unmark_entries_api_study_entry_marks_undo_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/study/marks": {
     parameters: {
       query?: never;
@@ -1351,6 +1391,44 @@ export interface components {
       sha256: string;
       /** Title */
       title: string;
+    };
+    /** EntryMarkChange */
+    EntryMarkChange: {
+      concept: components["schemas"]["ConceptRef"];
+      /** Direct */
+      direct: boolean;
+      /**
+       * Pass No
+       * @enum {integer}
+       */
+      pass_no: 1 | 2 | 3 | 4;
+    };
+    /** EntryMarksIn */
+    EntryMarksIn: {
+      /**
+       * Apply
+       * @default false
+       */
+      apply: boolean;
+      /** Entry Ids */
+      entry_ids: number[];
+      /**
+       * Include Earlier
+       * @default false
+       */
+      include_earlier: boolean;
+    };
+    /** EntryMarksResult */
+    EntryMarksResult: {
+      /** Applied */
+      applied: boolean;
+      /** Changes */
+      changes: components["schemas"]["EntryMarkChange"][];
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
     };
     /** ExamAttempt */
     ExamAttempt: {
@@ -4874,6 +4952,90 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["IngestStatus"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  mark_entries_api_study_entry_marks_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EntryMarksIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EntryMarksResult"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Client error */
+      "4XX": {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  unmark_entries_api_study_entry_marks_undo_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EntryMarksIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EntryMarksResult"];
         };
       };
       /** @description Validation error */
