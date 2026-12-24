@@ -1,9 +1,9 @@
 import { Link } from "react-router";
 import type { Schemas } from "../../api/client";
 import { displayTitle } from "../../lib/format";
-import { analysisHref, itemHref, sourcePageHref } from "../../lib/links";
+import { analysisHref, itemHref } from "../../lib/links";
 import { EmptyState, Table, type TableColumn, type TableRow } from "../../ui";
-import { attemptLabel, cellFacts, marksText } from "./analysisLogic";
+import { attemptLabel, cellFacts, marksText, rowFacts } from "./analysisLogic";
 
 type SlotMap = Schemas["SlotMap"];
 type SlotRow = Schemas["SlotRow"];
@@ -38,16 +38,12 @@ function Cell({ row, cell, paper }: { row: SlotRow; cell: SlotCell; paper: numbe
           {paper === 6 ? "No source paper cited" : "No chapter attributed"}
         </p>
       )}
-      <p className="slot-facts text-secondary">{cellFacts(cell).join(" · ")}</p>
-      <p className="slot-links">
-        <Link to={itemHref(cell.item_id)} aria-label={`Open ${row.number}, ${when}`}>
-          Open
-        </Link>{" "}
+      <p>
         <Link
-          to={sourcePageHref(cell.pages.document_id, cell.pages.start)}
-          aria-label={`Source page of ${row.number}, ${when}`}
+          to={itemHref(cell.item_id)}
+          aria-label={`${cellFacts(cell).join(", ")}: open ${row.number}, ${when}`}
         >
-          Source page {cell.pages.start}
+          {cellFacts(cell).join(", ")}
         </Link>
       </p>
     </div>
@@ -68,7 +64,7 @@ export function SlotGrid({ data }: { data: SlotMap }) {
         ? `${attemptLabel(a.attempt)} (descriptive only)`
         : attemptLabel(a.attempt),
     })),
-    { key: "summary", header: "Across attempts" },
+    { key: "summary", header: "Most often" },
   ];
   const rows: TableRow<string>[] = data.rows.map((row) => ({
     key: row.number,
@@ -76,7 +72,7 @@ export function SlotGrid({ data }: { data: SlotMap }) {
       number: (
         <>
           <strong>{row.number}</strong>
-          {row.compulsory && <span className="text-secondary"> compulsory</span>}
+          <span className="slot-kind">{rowFacts(row)}</span>
         </>
       ),
       ...Object.fromEntries(
@@ -92,7 +88,8 @@ export function SlotGrid({ data }: { data: SlotMap }) {
           ];
         }),
       ),
-      summary: row.summary,
+      // The row's own heading already says its number and choice.
+      summary: row.summary.slice(row.summary.indexOf(": ") + 1).trim(),
     },
   }));
   return (
@@ -107,6 +104,7 @@ export function SlotGrid({ data }: { data: SlotMap }) {
       )}
       <Table
         caption={`Paper ${data.paper}: question number by attempt`}
+        captionHidden
         columns={columns}
         rows={rows}
       />

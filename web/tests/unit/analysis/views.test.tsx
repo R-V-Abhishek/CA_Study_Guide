@@ -11,7 +11,7 @@ import {
 import { ExamLinksView, ExaminerCommentsView } from "../../../src/pages/analysis/ItemPanels";
 import { MockAnalyticsBody } from "../../../src/pages/analysis/MockAnalytics";
 import { Overlap, Provisions } from "../../../src/pages/analysis/ProvisionViews";
-import { RiskCardBody, RiskList } from "../../../src/pages/analysis/RiskViews";
+import { Coverage, RiskList, WorthNext } from "../../../src/pages/analysis/RiskViews";
 import { SlotGrid } from "../../../src/pages/analysis/SlotGrid";
 import {
   chapterAnalysis,
@@ -28,28 +28,24 @@ import {
 const inRouter = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe("SlotGrid", () => {
-  it("shows chapters, marks, kind, parts, choice, OR and unattributed marks per cell", () => {
+  it("shows type and choice per question, and chapters, marks, OR and unattributed marks per cell", () => {
     inRouter(<SlotGrid data={slotMap} />);
     const table = screen.getByRole("table", { name: /question number by attempt/ });
     expect(within(table).getByText("Q1")).toBeTruthy();
-    expect(within(table).getByText("compulsory")).toBeTruthy();
+    expect(within(table).getByText(/compulsory/)).toBeTruthy();
     expect(within(table).getByText("May 2024 (descriptive only)")).toBeTruthy();
-    expect(within(table).getByText(/parts \(a\) \(b\)/)).toBeTruthy();
-    expect(
-      within(table).getByText(/choice: 4 of Q2-Q6 · has OR · 6 marks unattributed/),
-    ).toBeTruthy();
+    expect(within(table).getByText(/choose 4 of Q2-Q6/)).toBeTruthy();
+    expect(within(table).getByText(/has OR, 6 without a chapter/)).toBeTruthy();
     expect(within(table).getAllByText("either")).toHaveLength(2);
-    expect(within(table).getByText("Q1 (compulsory): Audit planning in 2 of 2")).toBeTruthy();
+    expect(within(table).getByText("Audit planning in 2 of 2")).toBeTruthy();
     expect(screen.getByText(/6 marks across these papers are not attributed/)).toBeTruthy();
     expect(screen.getByText(/2 items are under review and not counted/)).toBeTruthy();
   });
 
-  it("links each cell to its item and its source page", () => {
+  it("links each cell to its question", () => {
     inRouter(<SlotGrid data={slotMap} />);
-    const open = screen.getByRole("link", { name: "Open Q1, May 2024" });
+    const open = screen.getByRole("link", { name: /marks: open Q1, May 2024$/ });
     expect(open.getAttribute("href")).toBe("/library/items/501");
-    const source = screen.getByRole("link", { name: "Source page of Q1, May 2024" });
-    expect(source.getAttribute("href")).toBe("/library/documents/90/pages/3");
   });
 
   it("shows the source papers for a P6 cell and a dash where a number is missing", () => {
@@ -66,13 +62,13 @@ describe("SlotGrid", () => {
 });
 
 describe("chapter views", () => {
-  it("heatmap: asked k of n, mean, range, last asked, trend only when present", () => {
+  it("heatmap: the headline, asked k of n, mean, last asked, trend only when present", () => {
     inRouter(<Heatmap data={chapterAnalysis} />);
     const rows = screen.getAllByRole("row");
     const audit = within(rows[1]!);
     expect(audit.getByText("5 of 6")).toBeTruthy();
     expect(audit.getByText("12.5")).toBeTruthy();
-    expect(audit.getByText("0 to 20")).toBeTruthy();
+    expect(screen.getByText(/chapters? .*carr(y|ies) half the marks/)).toBeTruthy();
     expect(audit.getByText("May 2025, 1 attempt ago")).toBeTruthy();
     expect(audit.getByText("rising")).toBeTruthy();
     const leases = within(rows[2]!);
@@ -131,21 +127,21 @@ describe("provisions and overlap", () => {
 });
 
 describe("marks at risk", () => {
-  it("the Today card lists the top few chapters and links to the full list", () => {
-    inRouter(<RiskCardBody data={risk} />);
-    expect(
-      screen.getAllByRole("link", { name: /Audit planning|Leases|Group audits|Ethics/ }),
-    ).toHaveLength(4);
-    expect(screen.queryByRole("link", { name: "Other" })).toBeNull();
-    expect(screen.getByText("8.8")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "See the full list" }).getAttribute("href")).toBe(
-      "/analysis",
-    );
-    expect(screen.getByText(/History, not a forecast/)).toBeTruthy();
+  it("the next chapters are listed by marks at risk, each a link", () => {
+    inRouter(<WorthNext data={risk} />);
+    const list = screen.getByRole("list", { name: "Worth the most marks next" });
+    expect(within(list).getAllByRole("link")).toHaveLength(risk.next.length);
+    expect(within(list).getAllByText("9 marks").length).toBeGreaterThan(0); // 8.8 at risk
   });
 
-  it("the card is an empty state with no chapters", () => {
-    inRouter(<RiskCardBody data={{ ...risk, next: [] }} />);
+  it("coverage shows covered of expected marks for each paper", () => {
+    inRouter(<Coverage data={risk} />);
+    const list = screen.getByRole("list", { name: "Marks covered by paper" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(risk.papers.length);
+  });
+
+  it("no chapters is an empty state", () => {
+    inRouter(<WorthNext data={{ ...risk, next: [] }} />);
     expect(screen.getByText("Nothing at risk yet.")).toBeTruthy();
   });
 

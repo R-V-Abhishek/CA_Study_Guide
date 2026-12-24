@@ -37,6 +37,16 @@ test.beforeEach(async ({ page }, info) => {
       path: "/practice",
       heading: "Practice",
       ready: async (p) => {
+        await expect(p.getByRole("region", { name: "Next questions" })).toBeVisible();
+        await expect(p.getByRole("button", { name: "Start mock, Mtp P1" })).toBeVisible();
+      },
+      margin: 0,
+    },
+    {
+      name: "Choose questions",
+      path: "/practice/choose",
+      heading: "Choose questions",
+      ready: async (p) => {
         await expect(p.getByRole("link", { name: "Practise Rtp P1" })).toBeVisible();
         await expect(p.getByRole("list", { name: "Paper 1 chapters" })).toBeVisible();
       },
@@ -48,19 +58,20 @@ test.beforeEach(async ({ page }, info) => {
       heading: "Practice",
       ready: async (p) => {
         await expect(p.getByRole("article")).toBeVisible();
+        await p.getByRole("button", { name: "Show the source page" }).click();
         await expect(p.getByRole("img", { name: /^Source page/ })).toBeVisible();
       },
-      margin: 1,
+      margin: 0,
     },
     {
-      name: "Mocks",
+      name: "Timed papers",
       path: "/mocks",
-      heading: "Mocks",
+      heading: "Timed papers",
       ready: async (p) => {
         await expect(p.getByRole("link", { name: "Resume Mtp P1" })).toBeVisible();
         await expect(p.getByRole("button", { name: "Start mock, Mtp P1" })).toBeVisible();
       },
-      margin: 3,
+      margin: 0,
     },
     {
       name: "Running mock",

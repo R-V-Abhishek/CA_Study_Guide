@@ -31,6 +31,11 @@ export type ItemViewProps = {
    * may come from the Suggested Answers, and nothing of it is fetched.
    */
   sourcePage?: boolean;
+  /**
+   * With `sourcePage` off, puts the options, answer and actions beside the question (U1: one
+   * question at a time uses the full width).
+   */
+  answerBeside?: boolean;
 };
 
 /** "No answer extracted" (U2): 1,536 published questions have neither answer text nor pages. */
@@ -51,11 +56,13 @@ export function ItemView({
   page,
   pageCount,
   sourcePage = true,
+  answerBeside = false,
 }: ItemViewProps) {
   const shownPage = page ?? item.pages.start;
   const answerSource = item.answer_pages;
-  const text = (
-    <article className="item-text" aria-label={`${item.document.title}, question ${item.number}`}>
+  const name = `${item.document.title}, question ${item.number}`;
+  const question = (
+    <>
       <header>
         <h2>
           {itemLabel(item.kind, item.number)}
@@ -67,6 +74,10 @@ export function ItemView({
         )}
       </header>
       <AnswerText text={item.question_text} label="Question" />
+    </>
+  );
+  const response = (
+    <>
       {item.kind === "mcq" &&
         (mcqOptions ?? (
           <ol type="A" aria-label="Options">
@@ -98,6 +109,23 @@ export function ItemView({
         onShowAnswer && <Button onClick={onShowAnswer}>Show answer</Button>
       )}
       {actions}
+    </>
+  );
+  if (!sourcePage && answerBeside)
+    return (
+      <article className="item-text" aria-label={name}>
+        <SplitPane
+          startLabel="Question text"
+          endLabel="Your answer"
+          start={question}
+          end={response}
+        />
+      </article>
+    );
+  const text = (
+    <article className="item-text" aria-label={name}>
+      {question}
+      {response}
     </article>
   );
   if (!sourcePage) return text;

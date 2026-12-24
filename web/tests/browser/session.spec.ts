@@ -77,6 +77,7 @@ test("a server error shows a message with Try again", async ({ page }) => {
 test("signing out ends the session", async ({ page }) => {
   await signIn(page.request, "dev|session-e", "Session E");
   await page.goto("/");
+  await page.getByRole("button", { name: "Account" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();

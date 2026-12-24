@@ -72,9 +72,13 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/revise?paper=1");
     await expect(page.getByRole("link", { name: "Neutral demo unit" })).toBeVisible();
     await applyScheme(page, theme);
-    for (const where of ["list", "sheet", "source open"]) {
+    for (const where of ["list", "sheet", "second section", "past exams", "source open"]) {
       if (where === "sheet") await openSheet(page);
+      if (where === "second section") await page.getByRole("link", { name: "2 Rates" }).click();
+      if (where === "past exams")
+        await page.getByRole("link", { name: "Past exams", exact: true }).click();
       if (where === "source open") {
+        await page.getByRole("link", { name: "1 Widgets" }).click();
         await page.getByRole("link", { name: "p. 1.1" }).first().click();
         await expect(page.getByRole("img", { name: "Source page p. 1.1" })).toBeVisible();
       }
@@ -89,7 +93,7 @@ for (const theme of ["light", "dark"] as const) {
 
 test("recall mode hides definitions until tapped, and print shows them all", async ({ page }) => {
   await openSheet(page);
-  await page.getByRole("button", { name: "Recall mode" }).click();
+  await page.getByRole("button", { name: "Test yourself" }).click();
   const hidden = page.getByRole("button", { name: "Show definition of Widget" });
   await expect(hidden).toBeVisible();
   await expect(page.getByText("A small made item.")).toHaveCSS("filter", /blur/);
@@ -97,10 +101,13 @@ test("recall mode hides definitions until tapped, and print shows them all", asy
   await expect(page.getByText("A small made item.")).toHaveCSS("filter", "none");
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Recall mode" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Test yourself" })).toBeHidden();
   await expect(page.getByText("A small made item.")).toBeVisible();
   const batch = page.getByText("A set of widgets made together.");
   await expect(batch).toHaveCSS("filter", "none");
+  // Paper gets every section, not only the one on screen.
+  await expect(page.getByRole("heading", { name: "2 Rates" })).toBeVisible();
+  await expect(page.getByText("5 widgets an hour")).toBeVisible();
 });
 
 test("a citation opens its page beside the sheet, with the folio or the file page", async ({
@@ -163,7 +170,7 @@ test("screenshots", async ({ page }, info) => {
     await page.screenshot({ path: `${dir}/${name}-source-${theme}.png` });
     await page.setViewportSize({ width: 375, height: 800 });
     await page.getByRole("button", { name: "Close source page" }).click();
-    await page.getByRole("button", { name: "Recall mode" }).click();
+    await page.getByRole("button", { name: "Test yourself" }).click();
     await page.screenshot({ path: `${dir}/${name}-mobile-${theme}.png`, fullPage: true });
   }
 });

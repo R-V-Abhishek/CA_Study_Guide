@@ -1,16 +1,18 @@
-import { useMemo, useState } from "react";
-import { useParams } from "react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useParams } from "react-router";
 import { useFlagBlock, useSheet } from "../../api/sheets";
 import type { SheetBlockOut, SheetOut } from "../../api/sheets";
 import { displayTitle, formatDate, formatMonth, formatNumber } from "../../lib/format";
-import { itemHref } from "../../lib/links";
+import { chapterHref, itemHref, reviseHref, sheetHref } from "../../lib/links";
 import {
   Button,
+  Columns,
   Dialog,
   EmptyState,
   ExamStrip,
   ExaminerSaid,
   Page,
+  Panel,
   ProblemMessage,
   SheetSection,
   Skeleton,
@@ -18,7 +20,7 @@ import {
   WeightBar,
   useToast,
 } from "../../ui";
-import { BlockView, Cites, type BlockContext } from "./BlockView";
+import { BlockView, blockTitle, Cites, isNote, type BlockContext } from "./BlockView";
 import { SourcePanel, type OpenPage } from "./SourcePanel";
 
 type Exam = SheetOut["exam"];
@@ -147,10 +149,90 @@ function FlagDialog({
   );
 }
 
+/** Which part of the sheet the address names: `#section-3`, `#exams` or one examiner's comment. */
+function partOf(hash: string, sheet: SheetOut): string {
+  if (hash === "#exams" || hash.startsWith("#comment-")) return "exams";
+  const number = hash.replace("#section-", "");
+  return (
+    sheet.sections.find((s) => s.number === number)?.number ?? sheet.sections[0]?.number ?? "exams"
+  );
+}
+
+/** The past-exam record, the examiner's words, and what the sheet is. */
+function PastExams({ sheet }: { sheet: SheetOut }) {
+  return (
+    <Columns
+      start={
+        <>
+          <Panel title="In past exams">
+            {strip(sheet.exam, "this unit")}
+            {!sheet.resolved_to_unit && (
+              <p className="text-secondary">
+                These marks are counted for the whole chapter: they could not be told apart by unit.
+              </p>
+            )}
+            {sheet.weightage && <Weightage weightage={sheet.weightage} />}
+          </Panel>
+          <Panel title="About this summary">
+            <p className="text-secondary">
+              {sheet.verified_by
+                ? "Drafted by an AI agent and checked against its source pages by another"
+                : "Drafted by an AI agent"}
+              {sheet.published_at ? `, published ${formatDate(sheet.published_at)}` : ""}. Every
+              block cites its pages; none of it is ICAI&apos;s own wording.
+            </p>
+            {sheet.omitted.length > 0 && (
+              <>
+                <h3>Left out</h3>
+                <ul className="sheet-omitted">
+                  {sheet.omitted.map((o, i) => (
+                    <li key={i}>
+                      {o.topic ? `${displayTitle(o.topic.title)}: ` : ""}
+                      {o.reason}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Panel>
+        </>
+      }
+      end={
+        <Panel title="What the examiner said">
+          {sheet.examiner_said.length === 0 && (
+            <EmptyState title="No examiner's comments on this unit" />
+          )}
+          {sheet.examiner_said.map((c) => (
+            <div key={c.comment_id} id={`comment-${c.comment_id}`} className="sheet-comment">
+              <ExaminerSaid
+                text={c.text}
+                source={`${c.label ?? "paper level"}, ${attemptLabel(c.attempt)}`}
+                {...(c.item_id !== null ? { href: itemHref(c.item_id) } : {})}
+              />
+            </div>
+          ))}
+        </Panel>
+      }
+    />
+  );
+}
+
 function SheetView({ sheet }: { sheet: SheetOut }) {
+  const { hash } = useLocation();
   const [recall, setRecall] = useState(false);
   const [open, setOpen] = useState<OpenPage | null>(null);
   const [flagging, setFlagging] = useState<{ block: SheetBlockOut; title: string } | null>(null);
+  const part = partOf(hash, sheet);
+
+  // A new part starts at its top; a link to one comment goes to that comment.
+  const shown = useRef(hash);
+  useEffect(() => {
+    if (shown.current === hash) return;
+    shown.current = hash;
+    const comment = hash.startsWith("#comment-") ? document.getElementById(hash.slice(1)) : null;
+    if (comment) comment.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [hash]);
 
   const folios = useMemo(() => {
     const map = new Map<string, string>();
@@ -173,122 +255,137 @@ function SheetView({ sheet }: { sheet: SheetOut }) {
     return map;
   }, [sheet]);
 
+  const blockTitles = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const section of sheet.sections)
+      section.blocks.forEach((block, i) => {
+        const title = blockTitle(block);
+        if (title) map.set(`${section.number}.${i + 1}`, title);
+      });
+    return map;
+  }, [sheet.sections]);
+
   const ctx: BlockContext = {
     recall,
     openCite: (documentId, page) => setOpen({ documentId, page }),
     flag: (block, title) => setFlagging({ block, title }),
     questions,
     commentAnchors: new Set(sheet.examiner_said.map((c) => c.comment_id)),
+    blockTitles,
   };
+  const chapter = sheet.concept.id;
 
   return (
     <Page
       title={displayTitle(sheet.title)}
-      context={`Paper ${sheet.concept.paper}, ${sheet.concept.path}`}
-      margin={`v${sheet.format_version}`}
+      context={
+        <>
+          <Link to={reviseHref(sheet.concept.paper)}>Paper {sheet.concept.paper} summaries</Link>
+          <span className="sheet-drafted">Drafted summary, check against source</span>
+        </>
+      }
+      actions={
+        <nav className="view-links" aria-label="Chapter views">
+          <Link to={chapterHref(chapter)}>Read</Link>
+          <Link to={sheetHref(sheet.id)} aria-current="page">
+            Summary
+          </Link>
+          <Link to={chapterHref(chapter, { view: "questions" })}>Questions</Link>
+          <Link to={chapterHref(chapter, { view: "notes" })}>Notes</Link>
+        </nav>
+      }
     >
+      {sheet.stale && (
+        <p className="sheet-stale" role="status">
+          The cited pages have changed since this sheet was drafted. Check each block against the
+          source.
+        </p>
+      )}
       <div className="sheet-layout" data-source={open ? "open" : "closed"}>
-        <div className="sheet-main">
-          <div className="sheet-head">
-            <p className="drafted">Drafted summary, check against source</p>
-            <p className="sheet-provenance text-secondary">
-              {sheet.drafted_by ? `Drafted by ${sheet.drafted_by}` : "Drafted by an agent"}
-              {sheet.verified_by ? `, checked by ${sheet.verified_by}` : ""}
-              {sheet.published_at ? `, published ${formatDate(sheet.published_at)}` : ""}. Every
-              block cites its pages; none of it is ICAI&apos;s own wording.
-            </p>
-            {sheet.stale && (
-              <p className="sheet-stale" role="status">
-                The cited pages have changed since this sheet was drafted. Check each block against
-                the source.
-              </p>
-            )}
-          </div>
-
-          <div className="sheet-tools">
-            <nav className="sheet-chips" aria-label="Sections">
+        <div className="sheet-side">
+          <nav aria-label="Sections">
+            <ol className="sheet-nav">
               {sheet.sections.map((s) => (
-                <a key={s.number} className="chip" href={`#section-${s.number}`}>
-                  {s.number} {s.title}
-                </a>
+                <li key={s.number}>
+                  <Link
+                    to={`#section-${s.number}`}
+                    replace
+                    aria-current={part === s.number ? "true" : undefined}
+                  >
+                    <span className="sheet-nav-number">{s.number}</span> <span>{s.title}</span>
+                  </Link>
+                </li>
               ))}
-            </nav>
-            <div className="sheet-actions">
-              <Button size="sm" aria-pressed={recall} onClick={() => setRecall((value) => !value)}>
-                Recall mode
-              </Button>
-              <Button size="sm" onClick={() => window.print()}>
-                Print
-              </Button>
-            </div>
+              <li>
+                <Link to="#exams" replace aria-current={part === "exams" ? "true" : undefined}>
+                  <span className="sheet-nav-number" /> <span>Past exams</span>
+                </Link>
+              </li>
+            </ol>
+          </nav>
+          <div className="sheet-actions">
+            <Button size="sm" aria-pressed={recall} onClick={() => setRecall((value) => !value)}>
+              Test yourself
+            </Button>
+            <Button size="sm" variant="quiet" onClick={() => window.print()}>
+              Print
+            </Button>
           </div>
-
-          <section className="sheet-summary" aria-label="Exam history">
-            <h2 className="sheet-summary-title">Asked in the exam</h2>
-            {strip(sheet.exam, "this unit")}
-            {!sheet.resolved_to_unit && (
-              <p className="text-secondary">
-                These marks are counted for the whole chapter: they could not be told apart by unit.
-              </p>
-            )}
-            {sheet.weightage && <Weightage weightage={sheet.weightage} />}
-          </section>
-
-          {sheet.examiner_said.length > 0 && (
-            <section className="sheet-summary" aria-label="What the examiner said">
-              <h2 className="sheet-summary-title">What the examiner said</h2>
-              {sheet.examiner_said.map((c) => (
-                <div key={c.comment_id} id={`comment-${c.comment_id}`}>
-                  <ExaminerSaid
-                    text={c.text}
-                    source={`${c.label ?? "paper level"}, ${attemptLabel(c.attempt)}`}
-                    {...(c.item_id !== null ? { href: itemHref(c.item_id) } : {})}
-                  />
-                </div>
-              ))}
-            </section>
-          )}
-
-          <div key={recall ? "recall" : "read"}>
-            {sheet.sections.map((section) => (
-              <SheetSection
-                key={section.number}
-                number={section.number}
-                title={section.title}
-                subtitle={section.subtitle}
-                anchor={`section-${section.number}`}
-                drafted={false}
-                citation={
-                  section.cites.length > 0 ? (
-                    <>
-                      Summarises <Cites cites={section.cites} openCite={ctx.openCite} />
-                    </>
-                  ) : (
-                    "Summarises this unit"
-                  )
-                }
-                lead={section.exam ? strip(section.exam, `section ${section.number}`) : undefined}
-              >
-                {section.blocks.map((block) => (
-                  <BlockView key={block.id} block={block} ctx={ctx} />
-                ))}
-              </SheetSection>
-            ))}
+        </div>
+        {/* Every part stays in the page, so printing gives the whole sheet. */}
+        <div className="sheet-main" key={recall ? "recall" : "read"}>
+          {sheet.sections.map((section, i) => {
+            const next = sheet.sections[i + 1];
+            const notes = section.blocks.filter(isNote);
+            const lead = section.exam ? strip(section.exam, `section ${section.number}`) : null;
+            return (
+              <div key={section.number} className="sheet-part" hidden={part !== section.number}>
+                <SheetSection
+                  number={section.number}
+                  title={section.title}
+                  subtitle={section.subtitle}
+                  drafted={false}
+                  citation={
+                    section.cites.length > 0 && (
+                      <>
+                        Summarises <Cites cites={section.cites} openCite={ctx.openCite} ends />
+                      </>
+                    )
+                  }
+                  {...(notes.length > 0 || lead
+                    ? {
+                        notes: (
+                          <>
+                            {lead}
+                            {notes.map((block) => (
+                              <BlockView key={block.id} block={block} ctx={ctx} />
+                            ))}
+                          </>
+                        ),
+                      }
+                    : {})}
+                >
+                  {section.blocks
+                    .filter((block) => !isNote(block))
+                    .map((block) => (
+                      <BlockView key={block.id} block={block} ctx={ctx} />
+                    ))}
+                </SheetSection>
+                <p className="sheet-next">
+                  <Link
+                    className="btn btn-secondary btn-md"
+                    to={next ? `#section-${next.number}` : "#exams"}
+                    replace
+                  >
+                    Next: {next ? next.title : "Past exams"}
+                  </Link>
+                </p>
+              </div>
+            );
+          })}
+          <div className="sheet-part" hidden={part !== "exams"}>
+            <PastExams sheet={sheet} />
           </div>
-
-          {sheet.omitted.length > 0 && (
-            <section className="sheet-summary" aria-label="Left out of this sheet">
-              <h2 className="sheet-summary-title">Left out of this sheet</h2>
-              <ul>
-                {sheet.omitted.map((o, i) => (
-                  <li key={i}>
-                    {o.topic ? `${displayTitle(o.topic.title)}: ` : ""}
-                    {o.reason}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
         {open && (
           <SourcePanel
@@ -311,19 +408,19 @@ export function SheetPage() {
   const sheet = useSheet(id, valid);
   if (!valid)
     return (
-      <Page title="Revise">
+      <Page title="Summaries">
         <EmptyState title="Not a sheet address" />
       </Page>
     );
   if (sheet.isPending)
     return (
-      <Page title="Revise">
+      <Page title="Summaries">
         <Skeleton label="Loading sheet" variant="rows" />
       </Page>
     );
   if (sheet.isError)
     return (
-      <Page title="Revise">
+      <Page title="Summaries">
         <ProblemMessage error={sheet.error} onRetry={() => void sheet.refetch()} />
       </Page>
     );

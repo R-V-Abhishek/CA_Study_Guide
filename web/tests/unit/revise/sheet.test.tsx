@@ -19,6 +19,9 @@ function json(body: unknown, status = 200) {
 
 beforeEach(() => {
   posted.length = 0;
+  // jsdom has no layout, so it leaves these out.
+  Element.prototype.scrollIntoView = vi.fn();
+  vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal(
     "fetch",
     vi.fn(async (request: Request) => {
@@ -92,27 +95,41 @@ describe("the sheet view", () => {
     expect(screen.getByText(/Invented comment/).tagName).toBe("BLOCKQUOTE");
     expect(screen.getByText(/ICAI declares 10 to 15% of the paper for section I/)).toBeTruthy();
     expect(screen.getByText(/full width is 15% of the paper/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: "Past exams" }));
     const links = screen.getAllByRole("link", { name: /Q4\(b\), May 2026/ });
     expect(links.length).toBeGreaterThan(1);
     expect(links.every((l) => l.getAttribute("href") === "/library/items/501")).toBe(true);
     const chips = within(screen.getByRole("navigation", { name: "Sections" }));
-    expect(chips.getByRole("link", { name: "2 Rates" }).getAttribute("href")).toBe("#section-2");
+    expect(chips.getByRole("link", { name: "2 Rates" }).getAttribute("href")).toBe("/7#section-2");
     expect(screen.getByLabelText("Memory aid")).toBeTruthy();
     expect(document.querySelector(".formula math")).not.toBeNull();
+  });
+
+  it("shows one section at a time and follows the address", async () => {
+    const user = userEvent.setup();
+    await openSheet();
+    expect(screen.getByRole("heading", { level: 2, name: "1 Widgets" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2, name: "2 Rates" })).toBeNull();
+    await user.click(screen.getByRole("link", { name: "Next: Rates" }));
+    expect(screen.getByRole("heading", { level: 2, name: "2 Rates" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2, name: "1 Widgets" })).toBeNull();
+    await user.click(screen.getByRole("link", { name: "See what the examiner said." }));
+    expect(screen.getByRole("heading", { level: 2, name: "What the examiner said" })).toBeTruthy();
   });
 
   it("recall mode blurs definitions and answers until tapped", async () => {
     const user = userEvent.setup();
     await openSheet();
     expect(screen.queryByRole("button", { name: /^Show definition/ })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Recall mode" }));
-    expect(screen.getByRole("button", { name: "Recall mode" }).getAttribute("aria-pressed")).toBe(
+    await user.click(screen.getByRole("button", { name: "Test yourself" }));
+    expect(screen.getByRole("button", { name: "Test yourself" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
     await user.click(screen.getByRole("button", { name: "Show definition of Widget" }));
     expect(screen.queryByRole("button", { name: "Show definition of Widget" })).toBeNull();
     expect(screen.getByText("A small made item.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Show definition of Batch" })).toBeTruthy();
+    await user.click(screen.getByRole("link", { name: "2 Rates" }));
     expect(screen.getByRole("button", { name: "Show the answer" })).toBeTruthy();
   });
 

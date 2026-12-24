@@ -31,10 +31,10 @@ test("marking a chapter previews its topics, shows them learnt, and unmarking re
   await dialog.getByRole("button", { name: `Mark ${n} topics` }).click();
   await expect(page.getByText(`Marked ${n} topics as studied`)).toBeVisible();
 
-  // All N are learnt on Today ...
-  await page.goto("/");
-  const learnt = page.getByRole("region", { name: "Learnt today" });
-  await expect(learnt.getByRole("link")).toHaveCount(n);
+  // All N are learnt on today's page ...
+  await page.goto(`/plan/days/${me.today}`);
+  const day = page.getByRole("region", { name: new RegExp(formatDay(me.today)) });
+  await expect(day.getByRole("listitem")).toHaveCount(n);
   // ... and on today's calendar cell.
   const calendar = await getJson<{ days: Day[] }>(
     page.request,
@@ -44,6 +44,7 @@ test("marking a chapter previews its topics, shows them learnt, and unmarking re
   expect(calendar.days[0]!.learnt).toHaveLength(n);
   expect(pages).toBeGreaterThan(0);
   await page.goto("/plan/calendar");
+  await expect(page.getByText(`${n} topics learnt, ${pagesLabel(pages)}.`)).toBeVisible();
   await expect(
     page.getByRole("link", {
       name: new RegExp(
@@ -58,10 +59,8 @@ test("marking a chapter previews its topics, shows them learnt, and unmarking re
   await expect(dialog.getByRole("heading", { level: 2 })).toHaveText(`Unmark ${n} topics?`);
   await dialog.getByRole("button", { name: `Unmark ${n} topics` }).click();
   await expect(page.getByText(`Unmarked ${n} topics`)).toBeVisible();
-  await page.goto("/");
-  await expect(page.getByRole("region", { name: "Learnt today" })).toContainText(
-    "Nothing logged today",
-  );
+  await page.goto("/plan/calendar");
+  await expect(page.getByText("Nothing marked as learnt.")).toBeVisible();
   const after = await getJson<{ days: Day[] }>(
     page.request,
     `/api/calendar?from=${me.today}&to=${me.today}`,
@@ -101,6 +100,8 @@ test("a past day shows that day's marks and none of today's", async ({ page }, t
   // From the calendar to the past day.
   await page.goto(`/plan/calendar?month=${past.slice(0, 7)}`);
   await page.getByRole("link", { name: new RegExp(`^${formatDay(past)}:`) }).click();
+  await expect(page).toHaveURL(new RegExp(`day=${past}`));
+  await page.getByRole("link", { name: "Topic by topic" }).click();
   await expect(page).toHaveURL(new RegExp(`/plan/days/${past}$`));
   const learnt = page.getByRole("listitem").filter({ hasText: "Lessee accounting" });
   await expect(learnt).toHaveCount(1);

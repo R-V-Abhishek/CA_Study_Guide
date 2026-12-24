@@ -8,21 +8,13 @@
   font-size: 16px;
   margin: 24px 0 8px;
 }
-.analysis-papers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  margin: 0 0 20px;
-  padding: 0;
-  list-style: none;
-}
-.analysis-papers a[aria-current="page"] {
-  font-weight: 600;
-  color: var(--ink);
-  text-decoration-thickness: 3px;
+.analysis-headline {
+  margin: 8px 0 20px;
+  font-size: 20px;
 }
 .analysis-tabs-wrap .tabs [role="tablist"] {
   flex-wrap: wrap;
+  row-gap: 0;
   overflow-x: visible;
 }
 
@@ -41,13 +33,13 @@
   padding: 0;
   list-style: none;
 }
-.slot-facts {
+.slot-kind {
+  display: block;
+  color: var(--secondary);
   font-size: 13px;
 }
-.slot-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
+.table-wrap .slot-cell p a {
+  color: var(--ledger);
 }
 
 /* ---------- heat cells: ledger tint by share of the table's largest cell ---------- */
@@ -78,9 +70,8 @@
   color: var(--hook);
 }
 .examiner-comment {
+  max-width: 80ch;
   margin: 0;
-  padding: 2px 0 2px 12px;
-  border-left: 3px solid var(--hook);
   white-space: pre-line;
 }
 .examiner-comment-meta {
@@ -99,13 +90,7 @@
   font-weight: 600;
   margin-bottom: 4px;
 }
-
-/* ---------- marks at risk ---------- */
-.risk-bar {
-  display: inline-block;
-  height: 8px;
-  min-width: 2px;
-  background: var(--margin);
-  border-radius: 1px;
-  vertical-align: middle;
+.analysis-picker {
+  max-width: 480px;
+  margin-bottom: 24px;
 }

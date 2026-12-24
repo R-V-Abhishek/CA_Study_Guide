@@ -1,5 +1,5 @@
 // Exit 6 (U11): every manifest route renders; unknown paths and unknown API paths fail properly.
-import { MANIFEST } from "../../src/shell/manifest";
+import { MANIFEST, SECTIONS } from "../../src/shell/manifest";
 import { expect, signIn, test } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
@@ -16,22 +16,32 @@ test("every manifest entry renders its page", async ({ page }) => {
   expect(visited).toBe(MANIFEST.length);
   expect(visited).toBeGreaterThan(0);
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(
-    MANIFEST.length,
+    SECTIONS.length,
   );
 });
 
-test("the rail marks the current page and the title follows it", async ({ page }) => {
+test("the header marks the current page and the title follows it", async ({ page }) => {
   await page.goto("/");
-  const rail = page.getByRole("navigation", { name: "Main" });
-  await expect(rail.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
-  await rail.getByRole("link", { name: "Settings" }).click();
-  await expect(page).toHaveTitle("Settings — CA Final study");
-  await expect(rail.getByRole("link", { name: "Settings" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await expect(rail.getByRole("link", { name: "Today" })).not.toHaveAttribute("aria-current");
+  const header = page.getByRole("navigation", { name: "Main" });
+  const link = (name: string) => header.getByRole("link", { name });
+  await expect(link("Today")).toHaveAttribute("aria-current", "page");
+  await link("Study").click();
+  await expect(page).toHaveTitle("Study — CA Final study");
+  await expect(link("Study")).toHaveAttribute("aria-current", "page");
+  await expect(link("Today")).not.toHaveAttribute("aria-current");
   await expect(page.getByRole("main")).toBeFocused();
+  // A page inside a section lights up its section.
+  for (const [path, section] of [
+    ["/revise", "Study"],
+    ["/plan/topics", "Study"],
+    ["/mocks", "Practice"],
+    ["/plan/calendar", "Progress"],
+    ["/analysis/2", "Exam patterns"],
+  ] as const) {
+    await page.goto(path);
+    await expect(link(section)).toHaveAttribute("aria-current", "page");
+    await expect(header.locator("[aria-current]")).toHaveCount(1);
+  }
 });
 
 test("an unknown path shows the not-found page inside the shell", async ({ page }) => {

@@ -28,7 +28,8 @@ function Recallable({
 
 export type TermGridProps = {
   label: string;
-  terms: readonly { term: string; definition: ReactNode; cite?: ReactNode }[];
+  /** `shown` draws the term when plain text is not enough, e.g. a symbol with a subscript. */
+  terms: readonly { term: string; shown?: ReactNode; definition: ReactNode; cite?: ReactNode }[];
   /** Recall mode: definitions stay blurred until tapped. */
   recall?: boolean;
 };
@@ -36,9 +37,9 @@ export type TermGridProps = {
 export function TermGrid({ label, terms, recall = false }: TermGridProps) {
   return (
     <dl className="terms" aria-label={label}>
-      {terms.map(({ term, definition, cite }) => (
+      {terms.map(({ term, shown, definition, cite }) => (
         <div key={term} className="terms-row">
-          <dt>{term}</dt>
+          <dt>{shown ?? term}</dt>
           <dd>
             <Recallable recall={recall} name={`definition of ${term}`}>
               {definition}
@@ -164,6 +165,8 @@ export function Formula({ mathml, display = true, label }: FormulaProps) {
 
 export type WorkedExampleProps = {
   title: string;
+  /** Leave the heading out when the block around it already shows the title. */
+  titleHidden?: boolean;
   given: ReactNode;
   steps: readonly ReactNode[];
   /** The result, double-ruled like a total. */
@@ -177,6 +180,7 @@ export type WorkedExampleProps = {
 
 export function WorkedExample({
   title,
+  titleHidden = false,
   given,
   steps,
   answer,
@@ -186,9 +190,11 @@ export function WorkedExample({
 }: WorkedExampleProps) {
   return (
     <div className="worked">
-      <h3>
-        {title} {cite}
-      </h3>
+      {!titleHidden && (
+        <h3>
+          {title} {cite}
+        </h3>
+      )}
       <div className="worked-given">{given}</div>
       {grid && (
         <div
@@ -269,11 +275,11 @@ export function WeightBar({ label, share, scaleMax, range, note }: WeightBarProp
 
 export type ExamHookProps = { children: ReactNode; cite?: ReactNode };
 
-/** The amber callout; used only on revision sheets. */
+/** How the exam has asked this; used only on revision sheets. */
 export function ExamHook({ children, cite }: ExamHookProps) {
   return (
-    <aside className="hook" aria-label="Exam hook">
-      <strong>Exam hook.</strong> {children} {cite}
+    <aside className="hook" aria-label="In past exams">
+      <strong>In past exams</strong> {children} {cite}
     </aside>
   );
 }
@@ -335,7 +341,7 @@ export type KeyIdeaProps = CalloutProps;
 export function KeyIdea({ children, cite }: KeyIdeaProps) {
   return (
     <aside className="callout callout-idea" aria-label="Key idea">
-      <strong>Key idea.</strong> {children} {cite}
+      {children} {cite}
     </aside>
   );
 }
@@ -345,8 +351,8 @@ export type PitfallProps = CalloutProps;
 /** A common mistake, often the one the examiner's comments name. */
 export function Pitfall({ children, cite }: PitfallProps) {
   return (
-    <aside className="callout callout-pitfall" aria-label="Common pitfall">
-      <strong>Common pitfall.</strong> {children} {cite}
+    <aside className="callout callout-pitfall" aria-label="Common mistake">
+      <strong>Common mistake</strong> {children} {cite}
     </aside>
   );
 }
@@ -354,7 +360,7 @@ export function Pitfall({ children, cite }: PitfallProps) {
 export type MemoryAidProps = {
   form: "mnemonic" | "analogy";
   children: ReactNode;
-  /** Where the aid applies, e.g. "Encodes block 1.1". */
+  /** Where the aid applies, e.g. "For: Key terms". */
   encodes?: ReactNode;
 };
 
@@ -362,8 +368,10 @@ export type MemoryAidProps = {
 export function MemoryAid({ form, children, encodes }: MemoryAidProps) {
   return (
     <aside className="callout callout-aid" aria-label="Memory aid">
-      <strong>Memory aid</strong> <span className="callout-form">({form}).</span> {children}{" "}
-      {encodes}
+      <strong>
+        Memory aid <span className="callout-form">({form})</span>
+      </strong>{" "}
+      {children} {encodes}
     </aside>
   );
 }

@@ -21,6 +21,7 @@ import {
 } from "../../ui";
 import { typedBody, type BlockBody, type FlowNode } from "./bodies";
 import { sanitizeMathml } from "./mathml";
+import { texText } from "./texText";
 
 /** What a block needs from the sheet around it. */
 export type BlockContext = {
@@ -31,6 +32,8 @@ export type BlockContext = {
   questions: ReadonlyMap<number, string>;
   /** The "Examiner said" anchors that exist on the page, by comment id. */
   commentAnchors: ReadonlySet<number>;
+  /** Block titles by their number in the sheet ("1.2"), which memory aids refer to. */
+  blockTitles: ReadonlyMap<string, string>;
 };
 
 /** The printed folio when the API has one, else the file page. */
@@ -41,9 +44,12 @@ export function citeLabel(cite: SheetCiteOut): string {
 export function Cites({
   cites,
   openCite,
+  ends = false,
 }: {
   cites: readonly SheetCiteOut[];
   openCite: BlockContext["openCite"];
+  /** Show only the first and last page of a longer list. */
+  ends?: boolean;
 }) {
   const seen = new Set<string>();
   const unique = cites.filter((c) => {
@@ -52,16 +58,21 @@ export function Cites({
     seen.add(key);
     return true;
   });
+  const first = unique[0];
+  const last = unique.at(-1);
+  const shown = ends && first && last && unique.length > 2 ? [first, last] : unique;
   return (
     <span className="cites">
-      {unique.map((c) => (
-        <SourceCite
-          key={`${c.document_id}:${c.page}`}
-          documentId={c.document_id}
-          page={c.page}
-          label={citeLabel(c)}
-          onOpen={openCite}
-        />
+      {shown.map((c, i) => (
+        <span key={`${c.document_id}:${c.page}`}>
+          {shown !== unique && i === 1 && "to "}
+          <SourceCite
+            documentId={c.document_id}
+            page={c.page}
+            label={citeLabel(c)}
+            onOpen={openCite}
+          />
+        </span>
       ))}
     </span>
   );
@@ -110,15 +121,30 @@ function FlagButton({
   ctx: BlockContext;
 }) {
   return (
-    <Button
-      variant="quiet"
-      size="sm"
-      aria-label={`Flag block: ${title}`}
-      onClick={() => ctx.flag(block, title)}
-    >
-      Flag
-    </Button>
+    <span className="sheet-flag">
+      <Button
+        variant="quiet"
+        size="sm"
+        aria-label={`Flag block: ${title}`}
+        onClick={() => ctx.flag(block, title)}
+      >
+        Flag
+      </Button>
+    </span>
   );
+}
+
+/** The blocks that sit beside a section instead of in it. */
+export function isNote(block: SheetBlockOut): boolean {
+  return block.kind === "hook" || block.kind === "pitfall" || block.kind === "memory_aid";
+}
+
+/** A block's own title, for the kinds that have one. */
+export function blockTitle(block: SheetBlockOut): string | null {
+  const body = typedBody(block.kind, block.body);
+  if ("label" in body) return body.label;
+  if ("caption" in body) return body.caption;
+  return body.kind === "example" ? body.title : null;
 }
 
 /** One drafted block, drawn by its kind. Text is plain with `**bold**`; MathML is sanitised. */
@@ -126,11 +152,11 @@ export function BlockView({ block, ctx }: { block: SheetBlockOut; ctx: BlockCont
   const body: BlockBody = typedBody(block.kind, block.body);
   const cite =
     block.cites.length > 0 ? <Cites cites={block.cites} openCite={ctx.openCite} /> : null;
-  const titled = (title: string, children: ReactNode, wide = true) => (
+  const titled = (title: string, children: ReactNode) => (
     <SheetBlock
       title={title}
       cite={cite}
-      wide={wide}
+      wide
       tools={<FlagButton block={block} title={title} ctx={ctx} />}
     >
       {children}
@@ -176,18 +202,22 @@ export function BlockView({ block, ctx }: { block: SheetBlockOut; ctx: BlockCont
           {body.where.length > 0 && (
             <TermGrid
               label={`Where, in ${body.label}`}
-              terms={body.where.map((w) => ({ term: w.symbol, definition: richText(w.meaning) }))}
+              terms={body.where.map((w) => ({
+                term: w.symbol,
+                shown: texText(w.symbol),
+                definition: richText(w.meaning),
+              }))}
             />
           )}
         </>,
-        false,
       );
     }
     case "example":
       return titled(
-        "Worked example",
+        body.title,
         <WorkedExample
           title={body.title}
+          titleHidden
           given={richText(body.given)}
           {...(body.grid ? { grid: body.grid } : {})}
           steps={body.steps.map(richText)}
@@ -199,7 +229,6 @@ export function BlockView({ block, ctx }: { block: SheetBlockOut; ctx: BlockCont
       return titled(
         body.caption,
         <Entries caption={body.caption} lines={body.lines} narration={body.narration ?? null} />,
-        false,
       );
     case "key_idea":
       return (
@@ -212,15 +241,13 @@ export function BlockView({ block, ctx }: { block: SheetBlockOut; ctx: BlockCont
         ctx.commentAnchors.has(id),
       );
       return (
-        <Callout block={block} title="Common pitfall" ctx={ctx}>
+        <Callout block={block} title="Common mistake" ctx={ctx}>
           <Pitfall cite={cite}>
             {richText(body.text)}
             {comments.map((id) => (
               <span key={id}>
                 {" "}
-                <a className="text-link" href={`#comment-${id}`}>
-                  See what the examiner said.
-                </a>
+                <TextLink to={`#comment-${id}`}>See what the examiner said.</TextLink>
               </span>
             ))}
           </Pitfall>
@@ -230,7 +257,7 @@ export function BlockView({ block, ctx }: { block: SheetBlockOut; ctx: BlockCont
     case "hook": {
       const asked = [...idList(block.body.exam_item_ids)].filter((id) => ctx.questions.has(id));
       return (
-        <Callout block={block} title="Exam hook" ctx={ctx}>
+        <Callout block={block} title="In past exams" ctx={ctx}>
           <ExamHook cite={cite}>
             {richText(body.text)}
             {asked.map((id) => (
@@ -248,7 +275,11 @@ export function BlockView({ block, ctx }: { block: SheetBlockOut; ctx: BlockCont
         <Callout block={block} title="Memory aid" ctx={ctx}>
           <MemoryAid
             form={body.form}
-            encodes={<span className="text-secondary">Encodes block {body.encodes}.</span>}
+            encodes={
+              ctx.blockTitles.has(body.encodes) && (
+                <span className="text-secondary">For: {ctx.blockTitles.get(body.encodes)}.</span>
+              )
+            }
           >
             {richText(body.text)}
           </MemoryAid>

@@ -30,7 +30,7 @@ test("a timed mock: answer, reload, run out of time, finish, and read the result
 }) => {
   test.setTimeout(60_000);
   await page.goto("/mocks");
-  await expect(page.getByRole("heading", { level: 1, name: "Mocks" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Timed papers" })).toBeVisible();
   await page.getByRole("button", { name: "Start mock, Mtp P1" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Time limit (minutes)").fill("0.25"); // 15 seconds
@@ -128,7 +128,7 @@ test("a timed mock: answer, reload, run out of time, finish, and read the result
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: /^Result: / })).toBeVisible();
   await page.goto("/mocks");
-  await expect(page.getByText("(15 / 20 marks)")).toBeVisible();
+  await expect(page.getByText("15 / 20", { exact: true })).toBeVisible();
 });
 
 test("the client says so when the server refuses an answer as expired", async ({ page }) => {
@@ -174,7 +174,8 @@ test("an open mock is resumed from the list, and papers that cannot be mocks lin
   await expect(page.getByRole("navigation", { name: "Questions" })).toBeVisible();
 
   await page.goto("/mocks");
-  await expect(page.getByRole("heading", { name: "Papers that cannot be a mock" })).toBeVisible();
+  await page.getByRole("button", { name: "Papers without a timed version" }).click();
+  await expect(page.getByRole("heading", { name: "Papers without a timed version" })).toBeVisible();
   const practise = page.getByRole("link", { name: "Practise Rtp P1" });
   await expect(practise).toBeVisible();
   await expect(practise).toHaveAttribute("href", /\/practice\/session\?document=\d+/);

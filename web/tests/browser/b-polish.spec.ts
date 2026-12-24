@@ -37,7 +37,7 @@ test.describe("as a throwaway account", () => {
     const errors = watchErrors(page);
     for (const width of [1440, 1024]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/practice");
+      await page.goto("/practice/choose");
       const tree = page.getByRole("list", { name: "Paper 1 chapters" });
       await expect(tree).toBeVisible();
       await expectRowActionsOnFirstLine(
@@ -49,7 +49,7 @@ test.describe("as a throwaway account", () => {
       expect(await links.count()).toBeGreaterThan(0);
       // The count and the action never run together as one word.
       const text = await tree.locator(".tree-row-line").first().innerText();
-      expect(text).not.toMatch(/items?Practise/);
+      expect(text).not.toMatch(/questions?Practise/);
     }
     await expectOneMarginColumn(page);
     expect(errors).toEqual([]);
@@ -58,7 +58,7 @@ test.describe("as a throwaway account", () => {
   test("By document hides the empty paper, says so, and is a table with months", async ({
     page,
   }) => {
-    await page.goto("/practice");
+    await page.goto("/practice/choose");
     const panel = page.getByRole("region", { name: "By document" });
     await expect(panel.getByText(/with no extracted questions (is|are) hidden\./)).toBeVisible();
     await expect(panel.getByRole("cell", { name: "Qp P1" })).toHaveCount(0);
@@ -105,7 +105,7 @@ test.describe("as a throwaway account", () => {
   });
 
   test("searching a key lists concepts and prints the key as written", async ({ page }) => {
-    await page.goto("/library");
+    await page.goto("/library/search");
     await page.getByLabel("Search the library").fill("Ind AS 116");
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page).toHaveURL(/search\?q=Ind(\+|%20)AS(\+|%20)116/);
@@ -119,27 +119,30 @@ test.describe("as a throwaway account", () => {
     await expectOneMarginColumn(page);
   });
 
-  test("the Library search button lines up with the input", async ({ page }) => {
-    await page.goto("/library");
+  test("the search button lines up with the input", async ({ page }) => {
+    await page.goto("/library/search");
     const input = (await page.getByLabel("Search the library").boundingBox())!;
     const button = (await page.getByRole("button", { name: "Search" }).boundingBox())!;
     const inputMid = input.y + input.height / 2;
     expect(Math.abs(button.y + button.height / 2 - inputMid)).toBeLessThan(4);
   });
 
-  test("Library papers count what they list", async ({ page }) => {
+  test("Study opens a paper's chapters straight away, with their counts", async ({ page }) => {
     await page.goto("/library");
-    await expect(page.getByRole("list", { name: "Paper 1 chapters" })).toBeVisible();
-    const lines = await page.locator(".panel-aside").allInnerTexts();
-    expect(lines.length).toBeGreaterThan(0);
-    for (const line of lines)
-      expect(line).toMatch(/^(\d+ modules?, )?[\d,]+ chapters?, [\d,]+ items?$/);
-    await expect(page.getByText(/^Paper 1$/)).toHaveCount(0);
+    const tree = page.getByRole("list", { name: "Paper 1 chapters" });
+    await expect(tree.getByRole("button", { name: "Collapse Module 1" })).toBeVisible();
+    await expect(tree.getByText(/^[\d,]+ questions?$/).first()).toBeVisible();
+    await page
+      .getByRole("navigation", { name: "Papers" })
+      .getByRole("link")
+      .filter({ hasText: "4" })
+      .click();
+    await expect(page.getByRole("list", { name: "Paper 4 chapters" })).toBeVisible();
   });
 
   test("Attention explains extract problems in sentences", async ({ page }) => {
     await page.goto("/attention");
-    await expect(page.getByRole("heading", { level: 1, name: "Attention" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Content problems" })).toBeVisible();
     await expect(page.locator(".problem-list li").first()).toBeVisible();
     expect(await page.locator("main").innerText()).not.toMatch(/\b(mcq|pairing|marks):/);
     const title = await page.locator(".problem-list li").first().getAttribute("title");
@@ -154,12 +157,13 @@ test.describe("as a throwaway account", () => {
       items: { id: number }[];
     };
     const targets: [string, string, string | RegExp][] = [
-      ["Library", "/library", "Library"],
+      ["Study", "/library", "Study"],
       ["Search", "/library/search?q=Ind%20AS%20116", "Search"],
       ["Reader", `/library/items/${items.items[0]!.id}`, /./],
       ["Practice", "/practice", "Practice"],
-      ["Mocks", "/mocks", "Mocks"],
-      ["Attention", "/attention", "Attention"],
+      ["Choose questions", "/practice/choose", "Choose questions"],
+      ["Timed papers", "/mocks", "Timed papers"],
+      ["Content problems", "/attention", "Content problems"],
     ];
     for (const theme of ["light", "dark"] as const) {
       for (const [name, path, heading] of targets) {
@@ -184,17 +188,17 @@ test.describe("as the polish account (read only)", () => {
   test("Mocks names the imported mock with its paper and no time of day", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/mocks");
-    const history = page.getByRole("region", { name: "Your mocks" });
+    const history = page.getByRole("region", { name: "Your results" });
     await expect(history.getByText("MTP Series 1 (Sep 2026), Paper 4")).toBeVisible();
-    await expect(history.getByText("65 / 100 marks", { exact: false })).toBeVisible();
+    await expect(history.getByText("65 / 100", { exact: true })).toBeVisible();
     await expect(history.getByRole("link", { name: /Resume/ })).toHaveCount(0); // a v1 score
     expect(await history.innerText()).not.toContain("00:00");
     expect(await history.innerText()).not.toContain("Imported from v1");
-    // Each date note fits beside its own one-line row instead of spilling into the next.
-    const notes = history.locator(".margin-cell").filter({ hasText: /\d/ });
-    expect(await notes.count()).toBeGreaterThan(0);
-    for (const note of await notes.all()) {
-      const lines = await note.evaluate((el) => {
+    // Each date stays on one line.
+    const dates = history.locator(".chapter-list-pages");
+    expect(await dates.count()).toBeGreaterThan(0);
+    for (const date of await dates.all()) {
+      const lines = await date.evaluate((el) => {
         const range = document.createRange();
         range.selectNodeContents(el);
         const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
@@ -202,15 +206,13 @@ test.describe("as the polish account (read only)", () => {
       });
       expect(lines).toBe(1);
     }
-    const start = page.getByRole("table", { name: "Papers you can start as a mock" });
-    await expect(start.getByRole("columnheader", { name: "Paper" })).toBeVisible();
-    await expect(start.getByRole("columnheader", { name: "Attempt" })).toBeVisible();
-    await expect(start.getByRole("columnheader", { name: "Start" })).toBeVisible();
+    const start = page.getByRole("table", { name: "Papers you can take against the clock" });
+    for (const paper of ["FR", "AFM", "Audit", "DT", "IDT", "IBS"])
+      await expect(start.getByRole("columnheader", { name: paper, exact: true })).toBeVisible();
     expect(await start.innerText()).toMatch(
       /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d\d\b/,
     );
     expect(await page.locator("main").innerText()).not.toMatch(/\b20\d\d-\d\d\b/);
-    await expectOneMarginColumn(page);
     expect(errors).toEqual([]);
   });
 });

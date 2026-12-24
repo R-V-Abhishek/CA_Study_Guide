@@ -3,12 +3,11 @@ import { Link, useSearchParams } from "react-router";
 import { api, unwrap } from "../../api/client";
 import { keys } from "../../api/keys";
 import { useSheetList } from "../../api/sheets";
-import { displayTitle, formatDate, formatNumber } from "../../lib/format";
+import { displayTitle, formatNumber } from "../../lib/format";
 import { reviseHref, sheetHref } from "../../lib/links";
 import { EmptyState, Page, Panel, ProblemMessage, Skeleton, Table } from "../../ui";
 
 const STATUS: Record<string, string> = {
-  published: "Published",
   withdrawn: "Withdrawn",
   verified: "Verified",
   checked: "Checked",
@@ -26,14 +25,11 @@ function Units({ paper }: { paper: number }) {
       captionHidden
       columns={[
         { key: "unit", header: "Unit" },
-        { key: "status", header: "Status" },
         { key: "exam", header: "Asked in the exam" },
-        { key: "blocks", header: "Blocks", align: "end" },
-        { key: "updated", header: "Updated", align: "end" },
       ]}
       empty={
-        <EmptyState title="No sheets for this paper yet">
-          Sheets appear here once they are drafted, checked and published.
+        <EmptyState title="No summaries for this paper yet">
+          They appear here once they are drafted, checked and published.
         </EmptyState>
       }
       rows={sheets.data.entries.map((entry) => ({
@@ -42,17 +38,15 @@ function Units({ paper }: { paper: number }) {
           unit: (
             <>
               <Link to={sheetHref(entry.id)}>{displayTitle(entry.title)}</Link>
-              <br />
-              <span className="text-secondary">{entry.concept.path}</span>
+              {entry.status !== "published" && (
+                <span className="text-secondary"> ({STATUS[entry.status] ?? entry.status})</span>
+              )}
             </>
           ),
-          status: STATUS[entry.status] ?? entry.status,
           exam:
             entry.exam_attempts > 0
               ? `${entry.exam_attempts} ${entry.exam_attempts === 1 ? "attempt" : "attempts"}, ${formatNumber(entry.exam_marks)} marks`
               : "Not asked",
-          blocks: formatNumber(entry.blocks),
-          updated: formatDate(entry.updated_at),
         },
       }))}
     />
@@ -69,10 +63,7 @@ export function ReviseHome() {
   const requested = Number(params.get("paper"));
   const chosen = papers.data?.find((p) => p.paper === requested) ?? papers.data?.[0] ?? null;
   return (
-    <Page
-      title="Revise"
-      context="One short summary for each study unit, drafted from its own pages and labelled as drafted. Every block cites the page it comes from."
-    >
+    <Page title="Summaries" actions={<Link to="/library">Study</Link>}>
       {papers.isPending && <Skeleton label="Loading papers" variant="rows" />}
       {papers.isError && (
         <ProblemMessage error={papers.error} onRetry={() => void papers.refetch()} />

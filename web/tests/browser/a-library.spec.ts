@@ -25,38 +25,48 @@ async function applyScheme(page: Page, theme: "light" | "dark") {
   }, theme);
 }
 
-test("the Library lists papers and expands a chapter with counts", async ({ page }) => {
+test("Study lists the papers and expands a chapter with counts", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/library");
-  await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
-  const papers = page.getByRole("heading", { level: 2, name: /^Paper \d/ });
+  await expect(page.getByRole("heading", { level: 1, name: "Study" })).toBeVisible();
+  const papers = page.getByRole("navigation", { name: "Papers" }).getByRole("link");
   await expect(papers.first()).toBeVisible();
-  expect(await papers.count()).toBeGreaterThan(0);
+  expect(await papers.count()).toBeGreaterThan(1);
   const tree = page.getByRole("list", { name: "Paper 1 chapters" });
   await expect(tree).toBeVisible();
   const toggle = tree.getByRole("button", { name: /^Expand / }).first();
+  const name = (await toggle.getAttribute("aria-label"))!.replace("Expand", "Collapse");
   await toggle.focus();
   await page.keyboard.press("Enter");
-  await expect(tree.getByRole("button", { name: /^Collapse / }).first()).toBeVisible();
-  await expect(tree.getByText(/\d+ items?/).first()).toBeVisible();
+  await expect(tree.getByRole("button", { name })).toBeVisible();
+  await expect(tree.getByText(/\d+ questions?/).first()).toBeVisible();
   await expectOneMarginColumn(page);
   expect(errors).toEqual([]);
 });
 
-test("a concept page shows breadcrumbs, its items and a note can be added, edited and deleted", async ({
-  page,
-}) => {
+test("a chapter page reads, lists its questions, and keeps notes", async ({ page }) => {
   const item = await findItem(page.request, "Inventories");
   const detail = (await (await page.request.get(`/api/items/${item.id}`)).json()) as {
     primary_concept: { id: number };
   };
   await page.goto(`/library/concepts/${detail.primary_concept.id}`);
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
+  const views = page.getByRole("navigation", { name: "Chapter views" });
+  await expect(views.getByRole("link", { name: "Read" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("img", { name: /^Page 1 of / })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Topics" }).locator("[aria-current]")).toHaveCount(1);
+
+  await views.getByRole("link", { name: "Questions" }).click();
+  await expect(page).toHaveURL(/view=questions/);
   const rows = page.getByRole("link", { name: /^(MCQ|Question|Illustration) / });
   await expect(rows.first()).toBeVisible();
   expect(await rows.count()).toBeGreaterThan(0);
+  await expect(page.getByRole("link", { name: "Practise these" })).toHaveAttribute(
+    "href",
+    /\/practice\/session\?concept=\d+/,
+  );
   await expectOneMarginColumn(page);
 
+  await views.getByRole("link", { name: "Notes" }).click();
   await page.getByLabel("New note").fill("Revisit the cost formula");
   await page.getByRole("button", { name: "Add note" }).click();
   const notes = page.getByRole("list", { name: "Notes" });
@@ -68,6 +78,10 @@ test("a concept page shows breadcrumbs, its items and a note can be added, edite
   await notes.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete note" }).click();
   await expect(page.getByRole("list", { name: "Notes" })).toHaveCount(0);
+
+  // Back to the paper it belongs to.
+  await page.getByRole("link", { name: "Paper 1", exact: true }).click();
+  await expect(page).toHaveURL(/\/library\?paper=1$/);
 });
 
 test("documents filter by category", async ({ page }) => {
@@ -149,7 +163,7 @@ test("search finds the 194J item by its key", async ({ page }) => {
     items: unknown[];
   };
   test.fixme(probe.items.length === 0, "browser seed lacks item_citation rows (castudy/testing)");
-  await page.goto("/library");
+  await page.goto("/library/search");
   await page.getByLabel("Search the library").fill("194J");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/library\/search\?q=194J/);
@@ -179,9 +193,10 @@ const pages = async (request: APIRequestContext) => {
     }
   ).primary_concept;
   return [
-    ["Library", "/library", "Library"],
+    ["Study", "/library", "Study"],
     ["Documents", "/library/documents", "Documents"],
-    ["Concept", `/library/concepts/${concept.id}`, concept.title],
+    ["Concept", `/library/concepts/${concept.id}`, null],
+    ["Questions", `/library/concepts/${concept.id}?view=questions`, null],
     ["Document", `/library/documents/${item.document.id}`, null],
     ["Reader", `/library/items/${item.id}`, null],
     ["Source page", `/library/documents/${item.document.id}/pages/1`, null],
@@ -225,12 +240,15 @@ test("the Library pages do not scroll sideways at 375 px and keep one margin col
 test("search works by keyboard alone", async ({ page, browserName }) => {
   const next = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   await page.goto("/library");
+  await page.getByRole("link", { name: "Search" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/library\/search$/);
   const field = page.getByLabel("Search the library");
   await field.focus();
   await page.keyboard.type("inventories");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/search\?q=inventories/);
-  await page.getByRole("link", { name: "Back to the Library" }).focus();
+  await page.getByRole("link", { name: "Back to Study" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/library$/);
   void next;

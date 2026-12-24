@@ -15,6 +15,7 @@ import {
   CheckboxField,
   CheckboxGroup,
   ComparisonTable,
+  Columns,
   ConfirmDialog,
   Dialog,
   EmptyState,
@@ -905,6 +906,12 @@ export default function DesignGallery() {
               { value: "160", label: "pages a day of capacity" },
               { value: "5,268", label: "entries covering 16,109 pages" },
             ]}
+          />
+        </Section>
+        <Section name="Columns" note="Two halves of a laptop screen; stacks below 1000 px.">
+          <Columns
+            start={<p>The one thing to do next.</p>}
+            end={<p>Everything else for the day, one line each.</p>}
           />
         </Section>
         <Section

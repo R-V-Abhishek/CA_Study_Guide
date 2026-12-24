@@ -18,6 +18,9 @@ from castudy.api.schemas import (
     Calendar,
     CalendarDay,
     ConceptRef,
+    EntryMarkChange,
+    EntryMarksIn,
+    EntryMarksResult,
     MarkIn,
     MarkResult,
     OverloadWeek,
@@ -219,6 +222,90 @@ def unmark(
         reopened=[_ref(ctx, i) for i in plan_.reopened],
         confirm=removed,
     )
+
+
+def _entry_targets(
+    db: Session, ctx: store.Context, account_id: int, entry_ids: list[int]
+) -> list[tuple[int, int]]:
+    wanted = set(entry_ids)
+    entries = db.scalars(
+        select(PlanEntry)
+        .where(PlanEntry.account_id == account_id, PlanEntry.id.in_(wanted))
+        .order_by(PlanEntry.id)
+    ).all()
+    missing = wanted - {entry.id for entry in entries}
+    if missing:
+        raise not_found("plan entry", min(missing))
+    for entry in entries:
+        _live(ctx, entry.concept_id)
+    return [(entry.concept_id, entry.pass_no) for entry in entries]
+
+
+def _entry_marks_out(
+    ctx: store.Context, body: EntryMarksIn, today: date, changes: list[rules.LogChange]
+) -> EntryMarksResult:
+    return EntryMarksResult(
+        applied=body.apply and bool(changes),
+        day=today,
+        changes=[
+            EntryMarkChange(
+                concept=_ref(ctx, change.concept_id),
+                pass_no=change.pass_no,  # type: ignore[arg-type]
+                direct=change.root_id is None,
+            )
+            for change in changes
+        ],
+    )
+
+
+@router.post("/study/entry-marks", response_model=EntryMarksResult)
+def mark_entries(
+    body: EntryMarksIn, db: Db, account: CurrentAccount, today: Today
+) -> EntryMarksResult:
+    """Preview (apply=false) or log today the topics of several plan entries, all or none."""
+    ctx = store.load_context(db)
+    targets = _entry_targets(db, ctx, account.id, body.entry_ids)
+    done = store.done_map(store.load_log(db, account.id))
+    try:
+        changes = rules.plan_mark_many(ctx.tree, done, targets, today, body.include_earlier)
+    except rules.PassOrderError as error:
+        raise ApiError(409, "pass_order", str(error)) from error
+    if body.apply and changes:
+        db.add_all(
+            StudyLog(
+                account_id=account.id,
+                concept_id=change.concept_id,
+                pass_no=change.pass_no,
+                day=today,
+                via="direct" if change.root_id is None else "cascade",
+                cascade_root_id=change.root_id,
+            )
+            for change in changes
+        )
+        db.commit()
+    return _entry_marks_out(ctx, body, today, changes)
+
+
+@router.post("/study/entry-marks/undo", response_model=EntryMarksResult)
+def unmark_entries(
+    body: EntryMarksIn, db: Db, account: CurrentAccount, today: Today
+) -> EntryMarksResult:
+    """Preview (apply=false) or remove the marks of several plan entries, all or none."""
+    ctx = store.load_context(db)
+    targets = _entry_targets(db, ctx, account.id, body.entry_ids)
+    done = store.done_map(store.load_log(db, account.id))
+    try:
+        changes = rules.plan_unmark_many(ctx.tree, done, targets, today, body.include_earlier)
+    except rules.PassOrderError as error:
+        raise ApiError(409, "pass_order", str(error)) from error
+    if body.apply and changes:
+        by_pass: defaultdict[int, list[int]] = defaultdict(list)
+        for change in changes:
+            by_pass[change.pass_no].append(change.concept_id)
+        for pass_no, concept_ids in by_pass.items():
+            store.delete_log(db, account.id, pass_no, concept_ids)
+        db.commit()
+    return _entry_marks_out(ctx, body, today, changes)
 
 
 @router.get("/calendar", response_model=Calendar)

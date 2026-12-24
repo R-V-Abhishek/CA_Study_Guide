@@ -28,6 +28,8 @@ export function AnalysisLoaded<T extends AnalysisBase>({
   label,
   isEmpty,
   emptyText,
+  basisLast = false,
+  basisHidden = false,
   children,
 }: {
   query: QueryLike<T>;
@@ -35,6 +37,10 @@ export function AnalysisLoaded<T extends AnalysisBase>({
   /** True when the loaded response holds nothing to show. */
   isEmpty?: (data: T) => boolean;
   emptyText?: string;
+  /** Puts the basis line under the view instead of above it. */
+  basisLast?: boolean;
+  /** For a part of a view whose other part already shows its basis. */
+  basisHidden?: boolean;
   children: (data: T) => ReactNode;
 }) {
   if (query.isPending) return <Skeleton label={label} variant="rows" lines={3} />;
@@ -66,8 +72,9 @@ export function AnalysisLoaded<T extends AnalysisBase>({
   }
   return (
     <>
-      <BasisNote data={data} />
+      {!basisLast && !basisHidden && <BasisNote data={data} />}
       {children(data)}
+      {basisLast && !basisHidden && <BasisNote data={data} />}
     </>
   );
 }

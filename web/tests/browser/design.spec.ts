@@ -37,7 +37,7 @@ test("no horizontal scroll at 375 px", async ({ page }) => {
   expect(widths.scroll).toBeLessThanOrEqual(widths.client);
 });
 
-test("every margin cell lines up in one column left of the red rule", async ({ page }) => {
+test("every note lines up in one column at the right edge", async ({ page }) => {
   await openGallery(page);
   const rights = await page.evaluate(() =>
     [...document.querySelectorAll(".margin-cell, .tree-margin")]
@@ -46,13 +46,10 @@ test("every margin cell lines up in one column left of the red rule", async ({ p
   );
   expect(rights.length).toBeGreaterThan(10);
   expect(new Set(rights).size).toBe(1);
-  const rule = await page.evaluate(() => {
-    const main = document.querySelector("main")!;
-    return Math.round(
-      main.getBoundingClientRect().left + parseFloat(getComputedStyle(main).paddingLeft) + 64,
-    );
-  });
-  expect(rights[0]).toBeLessThanOrEqual(rule);
+  const edge = await page.evaluate(() =>
+    Math.round(document.querySelector("main .page")!.getBoundingClientRect().right),
+  );
+  expect(Math.abs(rights[0]! - edge)).toBeLessThanOrEqual(1);
 });
 
 test("reduced motion removes transitions", async ({ page }) => {

@@ -3,11 +3,22 @@ import { Link, Navigate, Route, Routes, useParams, useSearchParams } from "react
 import type { Schemas } from "../../api/client";
 import { displayTitle } from "../../lib/format";
 import { analysisHref, type AnalysisView } from "../../lib/links";
-import { EmptyState, Page, SelectField, Tabs, type TabItem } from "../../ui";
+import { PAPER_SHORT } from "../../lib/papers";
+import {
+  Button,
+  Columns,
+  EmptyState,
+  Page,
+  Panel,
+  SelectField,
+  Tabs,
+  type TabItem,
+} from "../../ui";
 import { AnalysisLoaded } from "./AnalysisLoaded";
 import { HISTORY_NOTE } from "./analysisLogic";
 import { Abc, Declared, Heatmap, SkipRisk, TypeMix } from "./ChapterViews";
 import { CommentBody, commentWhere } from "./Comments";
+import { PassPanel } from "./PassPanel";
 import { Overlap, Provisions } from "./ProvisionViews";
 import {
   useChapterComments,
@@ -17,43 +28,39 @@ import {
   useRisk,
   useSlots,
 } from "./queries";
-import { RiskList } from "./RiskViews";
+import { Coverage, RiskList, WorthNext } from "./RiskViews";
 import { SlotGrid } from "./SlotGrid";
 
 type ChapterAnalysis = Schemas["ChapterAnalysis"];
 
 const PAPERS = [1, 2, 3, 4, 5, 6] as const;
-const PAPER_SENTENCE = "Past CA Final papers, question by question. Every number shows its n.";
+const PAPER_SENTENCE = "What past CA Final exams asked, and how often.";
 
+/** Most useful first. The ids are in saved addresses, so they stay. */
 const VIEWS: readonly { id: AnalysisView; label: string }[] = [
-  { id: "slots", label: "Slot map" },
-  { id: "heatmap", label: "Chapters" },
-  { id: "declared", label: "Declared" },
-  { id: "abc", label: "ABC" },
-  { id: "types", label: "Type mix" },
-  { id: "skip", label: "Skip risk" },
-  { id: "provisions", label: "Provisions" },
-  { id: "overlap", label: "RTP and MTP" },
+  { id: "heatmap", label: "Marks by chapter" },
+  { id: "slots", label: "Question by question" },
+  { id: "types", label: "MCQ or written" },
   { id: "mistakes", label: "Common mistakes" },
+  { id: "abc", label: "Priority" },
+  { id: "skip", label: "Cost of skipping" },
+  { id: "provisions", label: "Sections asked" },
+  { id: "declared", label: "ICAI weightage" },
+  { id: "overlap", label: "RTP and MTP" },
 ];
 
-function PaperLinks({ current }: { current?: number }) {
+function PaperLinks({ current, view }: { current: number; view: AnalysisView }) {
   return (
-    <nav aria-label="Papers">
-      <ul className="analysis-papers">
-        <li>
-          <Link to={analysisHref()} aria-current={current === undefined ? "page" : undefined}>
-            Marks at risk
-          </Link>
-        </li>
-        {PAPERS.map((paper) => (
-          <li key={paper}>
-            <Link to={analysisHref(paper)} aria-current={current === paper ? "page" : undefined}>
-              Paper {paper}
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <nav className="view-links" aria-label="Papers">
+      {PAPERS.map((paper) => (
+        <Link
+          key={paper}
+          to={analysisHref(paper, view)}
+          aria-current={current === paper ? "page" : undefined}
+        >
+          {PAPER_SHORT[paper]}
+        </Link>
+      ))}
     </nav>
   );
 }
@@ -75,25 +82,28 @@ function Mistakes({ paper }: { paper: number }) {
   }
   return (
     <>
-      <AnalysisLoaded query={chapters} label="Loading chapters">
+      <AnalysisLoaded query={chapters} label="Loading chapters" basisHidden>
         {(data: ChapterAnalysis) => (
-          <SelectField
-            label="Chapter"
-            name="chapter"
-            value={chapterId === null ? "" : String(chapterId)}
-            onChange={setChosen}
-            options={data.chapters.map((c) => ({
-              value: String(c.chapter.id),
-              label: `${displayTitle(c.chapter.title)} (${c.comments})`,
-            }))}
-            hint="The number is how many examiner's comments are linked to this chapter's questions."
-          />
+          <div className="analysis-picker">
+            <SelectField
+              label="Chapter"
+              name="chapter"
+              value={chapterId === null ? "" : String(chapterId)}
+              onChange={setChosen}
+              options={data.chapters.map((c) => ({
+                value: String(c.chapter.id),
+                label: `${displayTitle(c.chapter.title)} (${c.comments})`,
+              }))}
+              hint="The number is how many examiner's comments are linked to this chapter's questions."
+            />
+          </div>
         )}
       </AnalysisLoaded>
       {chapterId !== null && (
         <AnalysisLoaded
           query={comments}
           label="Loading comments"
+          basisLast
           isEmpty={(d) => d.comments.length === 0}
           emptyText="No examiner's comments are linked to this chapter."
         >
@@ -122,7 +132,7 @@ function ChapterTab({
 }) {
   const query = useChapters(paper);
   return (
-    <AnalysisLoaded query={query} label="Loading chapters">
+    <AnalysisLoaded query={query} label="Loading chapters" basisLast>
       {render}
     </AnalysisLoaded>
   );
@@ -131,7 +141,7 @@ function ChapterTab({
 function Slots({ paper }: { paper: number }) {
   const query = useSlots(paper);
   return (
-    <AnalysisLoaded query={query} label="Loading the slot map">
+    <AnalysisLoaded query={query} label="Loading questions" basisLast>
       {(data) => <SlotGrid data={data} />}
     </AnalysisLoaded>
   );
@@ -140,7 +150,7 @@ function Slots({ paper }: { paper: number }) {
 function ProvisionsTab({ paper }: { paper: number }) {
   const query = useProvisions(paper);
   return (
-    <AnalysisLoaded query={query} label="Loading provisions">
+    <AnalysisLoaded query={query} label="Loading provisions" basisLast>
       {(data) => <Provisions data={data} />}
     </AnalysisLoaded>
   );
@@ -149,7 +159,7 @@ function ProvisionsTab({ paper }: { paper: number }) {
 function OverlapTab({ paper }: { paper: number }) {
   const query = useOverlap(paper);
   return (
-    <AnalysisLoaded query={query} label="Loading RTP and MTP coverage">
+    <AnalysisLoaded query={query} label="Loading RTP and MTP coverage" basisLast>
       {(data) => <Overlap data={data} />}
     </AnalysisLoaded>
   );
@@ -182,7 +192,7 @@ function PaperAnalysis() {
   const paper = Number(useParams().paper);
   const [params, setParams] = useSearchParams();
   const requested = params.get("view");
-  const view = VIEWS.find((v) => v.id === requested)?.id ?? "slots";
+  const view = VIEWS.find((v) => v.id === requested)?.id ?? "heatmap";
   if (!Number.isInteger(paper) || paper < 1 || paper > 6)
     return <Navigate to="/analysis" replace />;
   // Only the selected tab's panel is built, so one request is made per view.
@@ -193,11 +203,10 @@ function PaperAnalysis() {
   }));
   return (
     <Page
-      title="Analysis"
-      margin={<b>Paper {paper}</b>}
+      title={`Exam patterns: ${PAPER_SHORT[paper]}`}
       context={`${PAPER_SENTENCE} ${HISTORY_NOTE}`}
+      actions={<PaperLinks current={paper} view={view} />}
     >
-      <PaperLinks current={paper} />
       <div className="analysis-tabs-wrap">
         <Tabs
           label="Analysis views"
@@ -210,27 +219,44 @@ function PaperAnalysis() {
   );
 }
 
-function RiskHome() {
+function ProgressHome() {
   const query = useRisk();
+  const [full, setFull] = useState(false);
+  const built = query.data && query.data.generated_at !== null ? query.data : null;
   return (
-    <Page
-      title="Analysis"
-      margin={<b>Marks at risk</b>}
-      context={`${PAPER_SENTENCE} ${HISTORY_NOTE}`}
-    >
-      <PaperLinks />
-      <AnalysisLoaded query={query} label="Loading marks at risk">
-        {(data) => <RiskList data={data} />}
+    <Page title="Progress" actions={<Link to="/plan/calendar">Open calendar</Link>}>
+      <AnalysisLoaded query={query} label="Loading progress" basisLast>
+        {(data) => (
+          <Columns
+            start={
+              <Panel title="Marks covered">
+                <Coverage data={data} />
+              </Panel>
+            }
+            end={
+              <Panel title="Worth the most marks next">
+                <WorthNext data={data} />
+              </Panel>
+            }
+          />
+        )}
       </AnalysisLoaded>
+      <p>
+        <Button size="sm" variant="quiet" aria-expanded={full} onClick={() => setFull(!full)}>
+          {full ? "Hide details" : "Show details"}
+        </Button>
+      </p>
+      {full && <PassPanel />}
+      {full && built && <RiskList data={built} />}
     </Page>
   );
 }
 
-/** `/analysis` (marks at risk) and `/analysis/:paper?view=` (that paper's analyses). */
+/** `/analysis` (marks covered, and what to study next) and `/analysis/:paper?view=` (that paper's analyses). */
 export default function AnalysisPage() {
   return (
     <Routes>
-      <Route index element={<RiskHome />} />
+      <Route index element={<ProgressHome />} />
       <Route path=":paper" element={<PaperAnalysis />} />
       <Route path="*" element={<Navigate to="/analysis" replace />} />
     </Routes>

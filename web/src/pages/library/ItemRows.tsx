@@ -10,7 +10,16 @@ import { itemLabel } from "../../features";
 export type RowItem = Schemas["ItemSummary"];
 
 /** One item as a ledger row: marks in the margin, number and excerpt in the content column. */
-export function ItemRow({ item, showDocument = false }: { item: RowItem; showDocument?: boolean }) {
+export function ItemRow({
+  item,
+  showDocument = false,
+  within,
+}: {
+  item: RowItem;
+  showDocument?: boolean;
+  /** The concept the list is already about: rows filed directly under it don't repeat it. */
+  within?: number | undefined;
+}) {
   return (
     <MarginRow note={item.marks !== null ? `${item.marks} marks` : undefined}>
       <div className="item-row">
@@ -19,7 +28,7 @@ export function ItemRow({ item, showDocument = false }: { item: RowItem; showDoc
           {itemLabel(item.kind, item.number)}
         </Link>
         {item.outdated && <Badge kind="outdated" />}
-        {item.primary_concept && (
+        {item.primary_concept && item.primary_concept.id !== within && (
           <span className="item-row-concept">{displayTitle(item.primary_concept.title)}</span>
         )}
         <p className="item-row-excerpt">{item.excerpt}</p>
@@ -49,11 +58,11 @@ export function ItemRows({ filters, label }: { filters: Filters; label: string }
   );
   if (list.isPending) return <Skeleton label={`Loading ${label}`} variant="rows" />;
   if (list.error) return <ProblemMessage error={list.error} onRetry={list.refetch} />;
-  if (list.items.length === 0) return <EmptyState title="No items here yet" />;
+  if (list.items.length === 0) return <EmptyState title="No questions here yet" />;
   return (
     <>
       {list.items.map((item) => (
-        <ItemRow key={item.id} item={item} />
+        <ItemRow key={item.id} item={item} within={filters.concept} />
       ))}
       {list.hasMore && (
         <Button busy={list.isFetchingMore} onClick={list.loadMore}>

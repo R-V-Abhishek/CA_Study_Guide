@@ -71,3 +71,60 @@ def plan_unmark(tree: StudyTree, done: Done, concept_id: int, pass_no: int) -> U
     if any(i in later for i in (*removed, *reopened)):
         raise PassOrderError(f"pass {pass_no + 1} is logged; unmark it first")
     return UnmarkPlan(removed, reopened)
+
+
+@dataclass(frozen=True)
+class LogChange:
+    """One study-log row that a batch adds or removes."""
+
+    concept_id: int
+    pass_no: int
+    root_id: int | None  # None: marked directly; else the concept whose mark logged it
+
+
+def _copy(done: Done) -> Done:
+    return {pass_no: dict(rows) for pass_no, rows in done.items()}
+
+
+def plan_mark_many(
+    tree: StudyTree, done: Done, targets: list[tuple[int, int]], day: date, include_earlier: bool
+) -> list[LogChange]:
+    """Mark several (concept, pass) targets as one step, each by the rules of `plan_mark`.
+
+    With `include_earlier`, a target's missing earlier passes are logged first.
+    """
+    state = _copy(done)
+    changes: list[LogChange] = []
+    for concept_id, target_pass in sorted(targets, key=lambda target: target[1]):
+        for pass_no in range(1 if include_earlier else target_pass, target_pass + 1):
+            step = plan_mark(tree, state, concept_id, pass_no)
+            if step.already_done:
+                continue
+            rows = [LogChange(concept_id, pass_no, None)]
+            rows += [LogChange(i, pass_no, concept_id) for i in (*step.cascaded, *step.auto)]
+            state.setdefault(pass_no, {}).update({row.concept_id: day for row in rows})
+            changes += rows
+    return changes
+
+
+def plan_unmark_many(
+    tree: StudyTree, done: Done, targets: list[tuple[int, int]], day: date, include_earlier: bool
+) -> list[LogChange]:
+    """Unmark several (concept, pass) targets as one step, each by the rules of `plan_unmark`.
+
+    With `include_earlier`, a target's earlier passes go too when they were logged on `day`.
+    """
+    state = _copy(done)
+    changes: list[LogChange] = []
+    for concept_id, target_pass in sorted(targets, key=lambda target: -target[1]):
+        for pass_no in range(target_pass, 0 if include_earlier else target_pass - 1, -1):
+            logged = state.get(pass_no, {})
+            if concept_id not in logged:
+                continue
+            if pass_no < target_pass and logged[concept_id] != day:
+                break
+            step = plan_unmark(tree, state, concept_id, pass_no)
+            for i in (*step.removed, *step.reopened):
+                del logged[i]
+                changes.append(LogChange(i, pass_no, None if i == concept_id else concept_id))
+    return changes

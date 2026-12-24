@@ -12,7 +12,10 @@ export type IconName =
   | "expand"
   | "collapse"
   | "close"
-  | "external";
+  | "external"
+  | "search"
+  | "account"
+  | "check";
 
 export type IconProps = {
   name: IconName;
@@ -34,6 +37,9 @@ const PATHS: Record<IconName, string> = {
   expand: "M9 6l6 6-6 6",
   collapse: "M6 9l6 6 6-6",
   close: "M6 6l12 12M18 6L6 18",
+  search: "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.5 15.5L20 20",
+  account: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5 20a7 7 0 0 1 14 0",
+  check: "M5 12.5l4.5 4.5L19 7.5",
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
 };
 

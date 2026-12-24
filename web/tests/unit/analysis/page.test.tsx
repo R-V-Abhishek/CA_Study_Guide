@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "../../../src/api/client";
 import AnalysisPage from "../../../src/pages/analysis/AnalysisPage";
 import { ExamLinksPanel, ExaminerCommentsPanel } from "../../../src/pages/analysis/ItemPanels";
-import { RiskCard } from "../../../src/pages/analysis/RiskViews";
 import { chapterAnalysis, comments, examLinks, never, risk, slotMap } from "./fixtures";
 
 type Handler = (path: string) => Response;
@@ -43,13 +42,13 @@ const page = (path: string) =>
   );
 
 describe("AnalysisPage", () => {
-  it("says history, not a forecast, and shows the slot map for a paper", async () => {
+  it("says history, not a forecast, and shows the questions for a paper", async () => {
     handler = (path) => (path === "/api/analysis/papers/2/slots" ? json(slotMap) : notBuilt());
-    page("/analysis/2");
+    page("/analysis/2?view=slots");
     expect(screen.getByText(/History, not a forecast\./)).toBeTruthy();
     expect(await screen.findByRole("table", { name: /question number by attempt/ })).toBeTruthy();
     expect(screen.getByText(/n = 6 attempts\. Mark rule v1, built/)).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Slot map", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Question by question", selected: true })).toBeTruthy();
   });
 
   it("switches views and requests only that view's data", async () => {
@@ -58,9 +57,9 @@ describe("AnalysisPage", () => {
       asked.push(path);
       return path.endsWith("/chapters") ? json(chapterAnalysis) : json(slotMap);
     };
-    page("/analysis/2");
+    page("/analysis/2?view=slots");
     await screen.findByRole("table", { name: /question number by attempt/ });
-    await userEvent.click(screen.getByRole("tab", { name: "ABC" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Priority" }));
     expect(await screen.findByText(/top 50% of cumulative mean marks/)).toBeTruthy();
     expect(asked).toEqual(["/api/analysis/papers/2/slots", "/api/analysis/papers/2/chapters"]);
   });
@@ -68,6 +67,12 @@ describe("AnalysisPage", () => {
   it("shows a quiet not-built state on 501", async () => {
     page("/analysis/2");
     expect(await screen.findByText("This analysis is not built yet.")).toBeTruthy();
+  });
+
+  it("the index is quiet when the analysis is not built", async () => {
+    page("/analysis");
+    expect(await screen.findByText("This analysis is not built yet.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("shows 'not analysed yet' when generated_at is null", async () => {
@@ -85,17 +90,20 @@ describe("AnalysisPage", () => {
     expect(screen.queryByText("This analysis is not built yet.")).toBeNull();
   });
 
-  it("the index lists marks at risk and links each paper", async () => {
-    handler = () => json(risk);
+  it("the index shows coverage and what to study next, every chapter on request", async () => {
+    handler = (path) => (path === "/api/analysis/me/risk" ? json(risk) : notBuilt());
     page("/analysis");
-    expect(await screen.findByRole("table", { name: "Chapters by marks at risk" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Paper 6" }).getAttribute("href")).toBe("/analysis/6");
+    expect(await screen.findByRole("list", { name: "Marks covered by paper" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Audit planning" })).toBeTruthy();
+    expect(screen.queryByRole("table", { name: "Chapters by marks at risk" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Show details" }));
+    expect(screen.getByRole("table", { name: "Chapters by marks at risk" })).toBeTruthy();
   });
 
   it("an unknown paper goes back to the index", async () => {
     handler = () => json(risk);
     page("/analysis/9");
-    expect(await screen.findByRole("table", { name: "Chapters by marks at risk" })).toBeTruthy();
+    expect(await screen.findByRole("list", { name: "Marks covered by paper" })).toBeTruthy();
   });
 
   it("the common-mistakes view asks for one chapter's comments", async () => {
@@ -118,35 +126,6 @@ describe("AnalysisPage", () => {
     ).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Chapter" })).toBeTruthy();
     expect(asked).toContain("/api/analysis/papers/2/comments");
-  });
-});
-
-describe("RiskCard", () => {
-  it("lists the top chapters on Today", async () => {
-    handler = () => json(risk);
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <div className="page">
-            <RiskCard />
-          </div>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-    expect(await screen.findByRole("heading", { name: "Highest value next" })).toBeTruthy();
-    expect(await screen.findByRole("link", { name: "Audit planning" })).toBeTruthy();
-  });
-
-  it("is quiet on 501", async () => {
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <RiskCard />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-    expect(await screen.findByText("This analysis is not built yet.")).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

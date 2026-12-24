@@ -8,7 +8,7 @@
 .chip {
   display: inline-block;
   padding: 4px 12px;
-  border: 1px solid var(--input-border);
+  border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
@@ -24,71 +24,162 @@
   font-weight: 600;
 }
 
+/* ---------- a sheet: its sections at the left, one section at a time at the right ---------- */
+.sheet-drafted {
+  margin-left: 16px;
+}
 .sheet-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  gap: 32px clamp(32px, 4vw, 64px);
   align-items: start;
 }
 .sheet-layout[data-source="open"] {
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  grid-template-columns: minmax(180px, 220px) minmax(0, 1fr) minmax(320px, 480px);
+}
+.sheet-side {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+.sheet-nav {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet-nav a {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  color: var(--secondary);
+  line-height: 1.4;
+  text-decoration: none;
+}
+.sheet-nav a:hover {
+  color: var(--ink);
+}
+.sheet-nav a[aria-current="true"] {
+  background: var(--ledger-surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+.sheet-nav-number {
+  flex: none;
+  min-width: 20px;
+}
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 12px 0;
 }
 .sheet-main {
   min-width: 0;
 }
-.sheet-head {
-  margin-bottom: 12px;
+.sheet-main .sheet-section h2 {
+  font-size: 26px;
+  letter-spacing: -0.02em;
 }
-.sheet-head .drafted {
-  margin: 0 0 6px;
-}
-.sheet-provenance {
+.sheet-main .sheet-section h2,
+.sheet-main .panel-head {
   margin: 0;
-  font-size: 14px;
+  padding: 0;
 }
-.sheet-stale {
+.sheet-main .sheet-subtitle {
+  margin: 6px 0 0;
+  font-size: 17px;
+}
+.sheet-body {
+  display: grid;
+  gap: 40px clamp(32px, 4vw, 56px);
+  align-items: start;
+  margin-top: 28px;
+}
+.sheet-main .sheet-body {
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+}
+.sheet-layout[data-source="open"] .sheet-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sheet-notes {
+  display: grid;
+  gap: 28px;
+  font-size: 15px;
+}
+.sheet-notes .callout > strong:first-child,
+.sheet-notes .hook > strong:first-child {
+  display: block;
+  margin-bottom: 2px;
+}
+.sheet-citation {
+  margin: 32px 0 0;
+}
+/* Page references are there to check against, so they stay quiet until pointed at. */
+.sheet-main .cite {
+  color: var(--secondary);
+  font-size: 13px;
+  text-decoration-color: var(--border);
+}
+.sheet-main .cite:hover {
+  color: var(--ledger);
+}
+.sheet-block-cite {
   margin: 8px 0 0;
-  padding: 8px 12px;
-  border-left: 3px solid var(--margin);
+}
+/* Flagging a block is rare: its button shows for the block being pointed at or tabbed to. */
+.sheet-block {
+  position: relative;
+}
+.sheet-flag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--paper);
+}
+.sheet-block:has(> .worked) .sheet-flag {
+  top: 20px;
+  right: 24px;
   background: var(--subtle);
 }
-.sheet-tools {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 8px 0;
-  background: var(--paper);
-  border-bottom: 1px solid var(--rule);
-  margin-bottom: 16px;
+@media (hover: hover) {
+  .sheet-flag {
+    opacity: 0;
+  }
+  .sheet-block:hover > .sheet-flag,
+  .sheet-block:hover > .sheet-block-head > .sheet-flag,
+  .sheet-flag:focus-within {
+    opacity: 1;
+  }
 }
-.sheet-tools .sheet-chips {
+@media (hover: none) {
+  .sheet-flag {
+    position: static;
+  }
+}
+.sheet-next {
+  margin: 32px 0 0;
+}
+.sheet-comment {
+  scroll-margin-top: 16px;
+}
+.sheet-omitted {
   margin: 0;
-  flex: 1 1 320px;
+  padding-left: 20px;
+  color: var(--secondary);
 }
-.sheet-actions {
-  display: flex;
-  gap: 8px;
-}
-.sheet-summary {
-  margin-bottom: 20px;
-}
-.sheet-summary-title {
-  font-size: 18px;
-  margin: 0 0 8px;
+.sheet-stale {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--subtle);
 }
 .sheet-weight {
-  margin-top: 8px;
+  margin-top: 20px;
 }
 .sheet-weight p {
   margin: 0 0 6px;
-}
-.sheet-section {
-  scroll-margin-top: 72px;
 }
 
 .sheet-source {
@@ -111,13 +202,24 @@
   margin: 0 0 8px;
 }
 
-@media (max-width: 900px) {
-  .sheet-layout[data-source="open"] {
+@media (max-width: 1000px) {
+  .sheet-layout,
+  .sheet-layout[data-source="open"],
+  .sheet-main .sheet-body {
     grid-template-columns: minmax(0, 1fr);
   }
-  .sheet-tools {
+  /* The text comes before the list of other sections. */
+  .sheet-side {
+    order: 2;
     position: static;
+    max-height: none;
   }
+  .sheet-drafted {
+    display: block;
+    margin-left: 0;
+  }
+}
+@media (max-width: 1000px) {
   .sheet-source {
     position: fixed;
     inset: auto 0 0 0;
@@ -126,6 +228,16 @@
     border: 1px solid var(--border);
     border-top: 2px solid var(--ink);
     box-shadow: 0 -8px 24px color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+}
+
+/* Paper gets every section. Tailwind hides [hidden] with !important in its base layer, which only
+ * a more specific rule in the same layer can undo. */
+@layer base {
+  @media print {
+    .sheet-part[hidden] {
+      display: block !important;
+    }
   }
 }
 
@@ -153,11 +265,13 @@
     background: #fff;
     font-size: 11pt;
   }
-  .rail,
+  .topbar,
   .skip-link,
-  .sheet-tools,
+  .sheet-side,
+  .sheet-next,
+  .sheet-flag,
+  .page-head .view-links,
   .sheet-source,
-  .sheet-block-head .btn,
   .toast-region,
   .main::before {
     display: none !important;
@@ -175,9 +289,6 @@
   .sheet-layout,
   .sheet-layout[data-source="open"] {
     display: block;
-  }
-  .sheet-grid {
-    grid-template-columns: 1fr 1fr;
   }
   .sheet-section {
     border-top: 2px solid #000;

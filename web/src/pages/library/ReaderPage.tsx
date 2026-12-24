@@ -143,19 +143,19 @@ export function ReaderPage() {
 
   if (!valid)
     return (
-      <Page title="Library">
+      <Page title="Question">
         <EmptyState title="Not an item address" />
       </Page>
     );
   if (item.isPending)
     return (
-      <Page title="Library">
+      <Page title="Question">
         <Skeleton label="Loading item" variant="rows" />
       </Page>
     );
   if (item.isError)
     return (
-      <Page title="Library">
+      <Page title="Question">
         <ProblemMessage error={item.error} onRetry={() => void item.refetch()} />
       </Page>
     );

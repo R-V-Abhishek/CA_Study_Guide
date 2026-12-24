@@ -33,13 +33,10 @@ async function ready(page: Page, name: string) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   if (name === "Today") {
     await expect(
-      page.getByRole("region", { name: "Learnt today" }).getByRole("link").first(),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("region", { name: "Progress" }).getByText(/pages read/),
+      page.getByRole("region", { name: "Next chapter" }).getByRole("link"),
     ).toBeVisible();
   } else if (name.startsWith("Calendar")) {
-    await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
     await expect(page.getByText(/pages planned, \d+ learnt/)).toBeVisible();
   } else if (name === "Topics") {
     await expect(page.getByRole("button", { name: /Unmark: Ind AS 116/ })).toBeVisible();
@@ -61,7 +58,7 @@ test("every lane C page: axe in both themes, one margin column, no sideways scro
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(path);
     await ready(page, name);
-    await expectOneMarginColumn(page, 2);
+    await expectOneMarginColumn(page, 0);
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme });
       await page.evaluate((value) => {
@@ -82,57 +79,20 @@ test("every lane C page: axe in both themes, one margin column, no sideways scro
   expect(errors).toEqual([]);
 });
 
-test("Today lists planned entries and revisions, marks by keyboard, and links to practice", async ({
-  page,
-}, testInfo) => {
-  const me = await withPlan(page, "today", testInfo.project.name);
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
-  await expect(page.getByText(formatDay(me.today)).first()).toBeVisible();
-  const planned = page.getByRole("region", { name: "Planned today" });
-  const buttons = planned.getByRole("button", { name: /Mark as studied/ });
-  await expect(buttons.first()).toBeVisible();
-  expect(await buttons.count()).toBeGreaterThan(0);
-  await expect(planned.getByRole("link", { name: "Practise" }).first()).toHaveAttribute(
-    "href",
-    /^\/practice\/session\?concept=\d+&mode=unattempted$/,
-  );
-  await expect(page.getByRole("region", { name: "Revisions due" })).toContainText(
-    "No revisions due",
-  );
-
-  // Keyboard: Tab to the first "Mark as studied" and press Enter.
-  await page.getByRole("link", { name: "Skip to content" }).focus();
-  await page.keyboard.press("Enter");
-  const target = buttons.first();
-  let steps = 0;
-  while (!(await target.evaluate((el) => el === document.activeElement))) {
-    await page.keyboard.press("Tab");
-    expect(++steps, "Mark as studied should be reachable by Tab").toBeLessThan(80);
-  }
-  const name = (await target.getAttribute("aria-label"))!;
-  await page.keyboard.press("Enter");
-  await expect(page.getByText(/Marked .* as studied/)).toBeVisible();
-  await expect(page.getByRole("button", { name })).toHaveCount(0);
-});
-
 test("Today says what fills an empty plan", async ({ page }, testInfo) => {
   await startAccount(page, "empty", testInfo.project.name, { exam_date: null });
   await page.goto("/");
-  const planned = page.getByRole("region", { name: "Planned today" });
-  await expect(planned).toContainText("No plan yet.");
-  await expect(planned.getByRole("link", { name: "Set it in Settings" })).toHaveAttribute(
+  const next = page.getByRole("region", { name: "Next chapter" });
+  await expect(next).toContainText("No plan yet.");
+  await expect(next.getByRole("link", { name: "Set it in Settings" })).toHaveAttribute(
     "href",
     "/settings",
-  );
-  await expect(page.getByRole("region", { name: "Learnt today" })).toContainText(
-    "Nothing logged today",
   );
 
   await startAccount(page, "empty", testInfo.project.name); // exam date set, still no plan
   await page.goto("/");
-  await expect(planned).toContainText("No plan yet. Draft one.");
-  await planned.getByRole("link", { name: "Draft a plan" }).click();
+  await expect(next).toContainText("Draft a plan to fill your days");
+  await next.getByRole("link", { name: "Draft a plan" }).click();
   await expect(page).toHaveURL(/\/plan\/draft$/);
 });
 

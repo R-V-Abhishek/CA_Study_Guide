@@ -36,19 +36,23 @@ export function isNotBuilt(error: unknown): boolean {
 const KIND_TEXT: Record<SlotCell["kind"], string> = {
   mcq: "MCQ",
   case_scenario: "case scenario",
-  descriptive: "descriptive",
+  descriptive: "written",
 };
 
-/** The small print of a slot cell: marks, type, parts, choice and OR markers. */
+/** What holds for a question number in every exam: its type, and whether it is a choice. */
+export function rowFacts(row: Schemas["SlotRow"]): string {
+  const kinds = [...new Set(row.cells.map((cell) => KIND_TEXT[cell.kind]))];
+  const groups = [...new Set(row.cells.flatMap((cell) => cell.choice_group ?? []))];
+  const choices = groups.map((group) => `choose ${group}`);
+  return [...kinds, ...(row.compulsory ? ["compulsory"] : []), ...choices].join(", ");
+}
+
+/** What is particular to one exam's question: its marks, an OR, and marks without a chapter. */
 export function cellFacts(cell: SlotCell): string[] {
-  const facts: string[] = [];
-  if (cell.marks !== null) facts.push(`${marksText(cell.marks)} marks`);
-  facts.push(KIND_TEXT[cell.kind]);
-  if (cell.parts.length > 0) facts.push(`parts ${cell.parts.join(" ")}`);
-  if (cell.choice_group) facts.push(`choice: ${cell.choice_group}`);
+  const facts = [cell.marks === null ? "Marks not known" : `${marksText(cell.marks)} marks`];
   if (cell.has_or) facts.push("has OR");
   if (Number(cell.unattributed_marks) > 0)
-    facts.push(`${marksText(cell.unattributed_marks)} marks unattributed`);
+    facts.push(`${marksText(cell.unattributed_marks)} without a chapter`);
   return facts;
 }
 
@@ -57,6 +61,14 @@ export function heatLevel(marks: number, max: number): 0 | 1 | 2 | 3 | 4 {
   if (marks <= 0 || max <= 0) return 0;
   const share = marks / max;
   return share > 0.75 ? 4 : share > 0.5 ? 3 : share > 0.25 ? 2 : 1;
+}
+
+/** How many of the heaviest chapters it takes to reach half of all the marks; 0 without marks. */
+export function chaptersForHalf(marks: readonly number[]): number {
+  const total = marks.reduce((sum, m) => sum + m, 0);
+  if (total <= 0) return 0;
+  let sum = 0;
+  return [...marks].sort((a, b) => b - a).findIndex((m) => (sum += m) >= total / 2) + 1;
 }
 
 export function percentText(share: number): string {

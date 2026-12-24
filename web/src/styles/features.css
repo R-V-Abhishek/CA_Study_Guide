@@ -135,10 +135,10 @@
   font-size: 14px;
 }
 .item-row-excerpt {
-  flex-basis: 100%;
+  flex: 0 0 100%;
   margin: 2px 0 0;
+  padding-right: max(0px, 100% - 70ch);
   font: 400 15px/1.5 var(--font-serif-stack);
-  max-width: 70ch;
 }
 .link-list {
   list-style: none;
@@ -235,19 +235,14 @@
 .cell-not_published {
   color: var(--secondary);
 }
-/* Tabs whose panels hold margin-grid Panels (Attention): the wrappers add no box, so the
-   panel rows keep their cells in the page's one margin column. */
-.page > .tabs {
-  display: contents;
+/* Tabs whose panels hold margin-grid Panels (content problems): the panel is the page grid. */
+.page > .tabs,
+.page > .tabs > [role="tabpanel"]:not([hidden]) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
-.page > .tabs > [role="tablist"] {
-  grid-column: 2;
-  margin-bottom: 16px;
-}
-.page > .tabs > [role="tabpanel"] {
-  display: contents;
-}
-.page > .tabs > [role="tabpanel"] > .margin-grid {
+.page > .tabs > * {
   grid-column: 1 / -1;
 }
 /* Links that sit in running text are underlined, so they never rely on colour alone. */
@@ -276,7 +271,8 @@
   color: var(--ink);
 }
 .btn[data-correct]:disabled {
-  border-color: var(--ink);
+  border-color: var(--ledger);
+  background: var(--ledger-surface);
   color: var(--ink);
   font-weight: 600;
 }

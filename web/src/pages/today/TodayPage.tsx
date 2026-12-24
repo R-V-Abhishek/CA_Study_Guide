@@ -1,387 +1,276 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { api, invalidate, meQuery, unwrap, type Schemas } from "../../api/client";
 import { keys, STALE_AFTER } from "../../api/keys";
-import { displayTitle, formatDay, formatNumber } from "../../lib/format";
-import { conceptHref, dayHref, practiceHref, sheetHref } from "../../lib/links";
+import { displayTitle, formatDay, formatNumber, formatWeekday } from "../../lib/format";
+import { chapterHref } from "../../lib/links";
 import {
-  Badge,
   Button,
+  Columns,
+  ConfirmDialog,
   EmptyState,
-  MarginRow,
   Page,
   Panel,
-  PASS_LABELS,
   ProblemMessage,
   Skeleton,
-  Table,
   TextLink,
   useToast,
-  type PassNo,
 } from "../../ui";
-import { RiskCard } from "../analysis/RiskViews";
-import { addDays } from "../plan/dates";
-import { PlannedList } from "./PlannedList";
-import {
-  Loaded,
-  MarkLine,
-  RowShell,
-  SETTINGS_PATH,
-  useCalendar,
-  useStudySettings,
-  VIA_NOTE,
-} from "../plan/shared";
+import { addDays, daysBetween, isIsoDay } from "../plan/dates";
+import { Loaded, pagesText, SETTINGS_PATH, useCalendar, useStudySettings } from "../plan/shared";
+import { ChapterList } from "./ChapterList";
+import { chapterRows, taskLine, totalPages, verb, type ChapterRow } from "./chapterRows";
+import { useEntryMarks, type EntryMarks } from "./useEntryMarks";
 
-function scheduledLater(n: number): string {
-  return `${n} more ${n === 1 ? "is" : "are"} scheduled for later.`;
+type CalendarDay = Schemas["CalendarDay"];
+type RevisionDue = Schemas["RevisionDue"];
+
+/** How far ahead the page looks, to tell "no plan" from "nothing today". */
+const LOOKAHEAD_DAYS = 13;
+const STRIP_DAYS = 7;
+const DUE_SHOWN = 3;
+
+function WeekStrip({ days, today, chosen }: { days: string[]; today: string; chosen: string }) {
+  return (
+    <nav aria-label="Next seven days">
+      <ul className="week-strip">
+        {days.map((day) => (
+          <li key={day}>
+            <Link
+              to={day === today ? "/" : `/?day=${day}`}
+              aria-current={day === chosen ? "date" : undefined}
+            >
+              <span>{formatWeekday(day)}</span> <b>{Number(day.slice(8))}</b>
+              <span className="sr-only"> {formatDay(day, { year: false }).split(" ")[1]}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
 }
 
-type MarkTarget = { concept: number; title: string; pass: PassNo };
+function NextUp({ row, marks }: { row: ChapterRow; marks: EntryMarks }) {
+  return (
+    <section className="next-up" aria-label="Next chapter">
+      <h2>{row.title}</h2>
+      <p>{taskLine(row)}</p>
+      <div className="next-up-actions">
+        <Link
+          className="btn btn-primary btn-md"
+          to={chapterHref(row.concept.id, { topic: row.entries[0]!.concept.id })}
+        >
+          {row.pass === 1 ? "Start reading" : "Start revising"}
+        </Link>
+        <Button
+          variant="quiet"
+          busy={marks.busyKey === row.key}
+          aria-label={`${verb(row)} ${row.title}: mark as done`}
+          onClick={() => marks.set(row, true)}
+        >
+          Mark as done
+        </Button>
+      </div>
+    </section>
+  );
+}
 
-/** How far ahead the planned list looks, to tell "no plan" from "nothing today". */
-const LOOKAHEAD_DAYS = 13;
+function NoPlan({ days }: { days: readonly CalendarDay[] }) {
+  const settings = useStudySettings();
+  const next = days.find((day) => day.planned.length > 0);
+  if (next)
+    return (
+      <EmptyState title="Nothing planned today.">
+        The next planned day is <TextLink to={`/?day=${next.day}`}>{formatDay(next.day)}</TextLink>.
+      </EmptyState>
+    );
+  if (settings.data?.exam_date === null)
+    return (
+      <EmptyState title="No plan yet.">
+        A plan needs an exam date. <TextLink to={SETTINGS_PATH}>Set it in Settings</TextLink>, then
+        draft a plan.
+      </EmptyState>
+    );
+  return (
+    <EmptyState title="No plan yet.">
+      <TextLink to="/plan/draft">Draft a plan</TextLink> to fill your days up to the exam.
+    </EmptyState>
+  );
+}
 
-function useMarkToday(today: string) {
+function useMarkDue(today: string) {
   const toast = useToast();
-  const [problem, setProblem] = useState<unknown>(null);
-  const mutation = useMutation({
-    mutationFn: (target: MarkTarget) =>
+  return useMutation({
+    mutationFn: (due: RevisionDue) =>
       unwrap(
         api.POST("/api/study/marks", {
-          body: { concept_id: target.concept, pass_no: target.pass, day: today, apply: true },
+          body: { concept_id: due.concept.id, pass_no: due.pass_no, day: today, apply: true },
         }),
       ),
-    onSuccess: (result, target) => {
-      setProblem(null);
-      const topics = 1 + result.cascaded.length;
-      toast.show({
-        message: result.already_done
-          ? `${target.title} was already marked`
-          : `Marked ${target.title} as studied (${topics} ${topics === 1 ? "topic" : "topics"})`,
-      });
-      void invalidate(STALE_AFTER.study);
+    onSuccess: (_result, due) => {
+      toast.show({ message: `Marked ${displayTitle(due.concept.title)}` });
+      return invalidate(STALE_AFTER.study);
     },
-    onError: setProblem,
   });
-  return { mutation, problem };
 }
 
-function MarkButton({
-  target,
-  mutation,
-}: {
-  target: MarkTarget;
-  mutation: ReturnType<typeof useMarkToday>["mutation"];
-}) {
-  const busy =
-    mutation.isPending &&
-    mutation.variables.concept === target.concept &&
-    mutation.variables.pass === target.pass;
-  return (
-    <Button
-      size="sm"
-      busy={busy}
-      aria-label={`Mark as studied: ${target.title}, ${PASS_LABELS[target.pass]}`}
-      onClick={() => mutation.mutate(target)}
-    >
-      Mark as studied
-    </Button>
-  );
-}
-
-function PlannedToday({
-  today,
-  mutation,
-}: {
-  today: string;
-  mutation: ReturnType<typeof useMarkToday>["mutation"];
-}) {
-  const calendar = useCalendar(today, addDays(today, LOOKAHEAD_DAYS));
-  const settings = useStudySettings();
-  return (
-    <Panel title="Planned today">
-      <Loaded query={calendar} label="Loading today's plan">
-        {({ days }) => {
-          const planned = days[0]?.planned ?? [];
-          if (planned.length > 0) {
-            return (
-              <PlannedList
-                entries={planned}
-                actions={(entry) => (
-                  <>
-                    <TextLink quiet to={practiceHref({ concept: entry.concept.id })}>
-                      Practise
-                    </TextLink>
-                    {!entry.done && (
-                      <MarkButton
-                        mutation={mutation}
-                        target={{
-                          concept: entry.concept.id,
-                          title: entry.concept.title,
-                          pass: entry.pass_no,
-                        }}
-                      />
-                    )}
-                  </>
-                )}
-              />
-            );
-          }
-          const next = days.find((day) => day.planned.length > 0);
-          const noExam = settings.data !== undefined && settings.data.exam_date === null;
-          return (
-            <MarginRow>
-              {next ? (
-                <EmptyState title="Nothing planned today.">
-                  The next planned day is{" "}
-                  <TextLink to={dayHref(next.day)}>{formatDay(next.day)}</TextLink>.
-                </EmptyState>
-              ) : noExam ? (
-                <EmptyState title="No plan yet.">
-                  A plan needs an exam date.{" "}
-                  <TextLink to={SETTINGS_PATH}>Set it in Settings</TextLink>, then draft a plan.
-                </EmptyState>
-              ) : (
-                <EmptyState title="No plan yet. Draft one.">
-                  Planned topics and revisions for the coming days fill this list.{" "}
-                  <TextLink to="/plan/draft">Draft a plan</TextLink>.
-                </EmptyState>
-              )}
-            </MarginRow>
-          );
-        }}
-      </Loaded>
-    </Panel>
-  );
-}
-
-function RevisionsDue({
-  today,
-  mutation,
-}: {
-  today: string;
-  mutation: ReturnType<typeof useMarkToday>["mutation"];
-}) {
+/** Revisions whose interval has passed. Hidden when there are none. */
+function RevisionsDue({ today }: { today: string }) {
+  const [all, setAll] = useState(false);
+  const mark = useMarkDue(today);
   const queue = useQuery({
     queryKey: keys.revisionQueue(),
     queryFn: () => unwrap(api.GET("/api/revision-queue")),
   });
+  if (queue.isError)
+    return <ProblemMessage error={queue.error} onRetry={() => void queue.refetch()} />;
+  const due = (queue.data?.entries ?? []).filter((entry) => entry.due <= today);
+  if (due.length === 0) return null;
   return (
-    <Panel title="Revisions due">
-      <Loaded query={queue} label="Loading revisions">
-        {({ entries }) => {
-          const due = entries.filter((entry) => entry.due <= today);
-          const later = entries.length - due.length;
-          if (due.length === 0) {
-            return (
-              <MarginRow>
-                <EmptyState title="No revisions due.">
-                  A topic joins this list once its revision interval has passed after you mark the
-                  earlier pass.
-                  {later > 0 && ` ${scheduledLater(later)}`}
-                </EmptyState>
-              </MarginRow>
-            );
-          }
-          return (
-            <>
-              {due.map((entry) => (
-                <MarginRow
-                  key={`${entry.concept.id}-${entry.pass_no}`}
-                  note={
-                    entry.overdue_days > 0 ? (
-                      <span className="text-margin">
-                        <b>{entry.overdue_days}</b>
-                        {entry.overdue_days === 1 ? "day late" : "days late"}
-                      </span>
-                    ) : (
-                      "due today"
-                    )
-                  }
-                >
-                  <RowShell
-                    actions={
-                      <>
-                        {entry.sheet_id != null && (
-                          <TextLink to={sheetHref(entry.sheet_id)}>Revision sheet</TextLink>
-                        )}
-                        <TextLink to={practiceHref({ concept: entry.concept.id })}>
-                          Practise
-                        </TextLink>
-                        <MarkButton
-                          mutation={mutation}
-                          target={{
-                            concept: entry.concept.id,
-                            title: entry.concept.title,
-                            pass: entry.pass_no,
-                          }}
-                        />
-                      </>
-                    }
-                  >
-                    <span>
-                      <Badge kind="pass" pass={entry.pass_no} />{" "}
-                      <TextLink to={conceptHref(entry.concept.id)}>
-                        {displayTitle(entry.concept.title)}
-                      </TextLink>{" "}
-                      <span className="text-secondary">
-                        {entry.concept.path}, due {formatDay(entry.due)}
-                        {entry.compressed ? " (shortened before the exam)" : ""}
-                      </span>
-                    </span>
-                  </RowShell>
-                </MarginRow>
-              ))}
-              {later > 0 && (
-                <MarginRow>
-                  <p className="text-secondary">{scheduledLater(later)}</p>
-                </MarginRow>
-              )}
-            </>
-          );
-        }}
-      </Loaded>
-    </Panel>
-  );
-}
-
-function LearntToday({ today }: { today: string }) {
-  const calendar = useCalendar(today, addDays(today, LOOKAHEAD_DAYS));
-  return (
-    <Panel title="Learnt today">
-      <Loaded query={calendar} label="Loading what you learnt today">
-        {({ days }) => {
-          const learnt = days[0]?.learnt ?? [];
-          if (learnt.length === 0) {
-            return (
-              <MarginRow>
-                <EmptyState title="Nothing logged today.">
-                  Topics you mark as studied today appear here.
-                </EmptyState>
-              </MarginRow>
-            );
-          }
-          return learnt.map((mark) => (
-            <MarginRow key={`${mark.concept.id}-${mark.pass_no}`} note={VIA_NOTE[mark.via]}>
-              <RowShell>
-                <MarkLine mark={mark} />
-              </RowShell>
-            </MarginRow>
-          ));
-        }}
-      </Loaded>
-    </Panel>
-  );
-}
-
-type Progress = Schemas["Progress"];
-
-const PASS_COLUMNS = [1, 2, 3, 4] as const;
-
-function ProgressLines({ progress, papers }: { progress: Progress; papers: number[] }) {
-  const shown = progress.papers.filter((p) => papers.includes(p.paper));
-  if (shown.length === 0) {
-    return (
-      <MarginRow>
-        <EmptyState title="No papers selected.">
-          Choose your papers in <TextLink to={SETTINGS_PATH}>Settings</TextLink>.
-        </EmptyState>
-      </MarginRow>
-    );
-  }
-  return (
-    <MarginRow>
-      <Table
-        caption="Topics studied in each pass, and pages read, by paper"
-        columns={[
-          { key: "paper", header: "Paper" },
-          ...PASS_COLUMNS.map((pass) => ({
-            key: `pass${pass}` as const,
-            header: PASS_LABELS[pass],
-            align: "end" as const,
-          })),
-          { key: "pages", header: "Pages read", align: "end" as const },
-        ]}
-        rows={shown.map((paper) => ({
-          key: paper.paper,
-          cells: {
-            paper: `Paper ${paper.paper}`,
-            ...Object.fromEntries(
-              PASS_COLUMNS.map((no) => {
-                const pass = paper.passes.find((p) => p.pass_no === no);
-                return [
-                  `pass${no}`,
-                  pass ? `${formatNumber(pass.done)} of ${formatNumber(pass.total)} topics` : "",
-                ];
-              }),
-            ),
-            pages:
-              paper.pages_total === 0
-                ? "cited by section, no page count"
-                : `${formatNumber(paper.pages_done)} of ${formatNumber(paper.pages_total)} pages`,
-          } as Record<"paper" | "pass1" | "pass2" | "pass3" | "pass4" | "pages", string>,
-        }))}
-      />
-    </MarginRow>
-  );
-}
-
-function ProgressPanel() {
-  const progress = useQuery({
-    queryKey: keys.progress(),
-    queryFn: () => unwrap(api.GET("/api/progress")),
-  });
-  const settings = useStudySettings();
-  return (
-    <Panel title="Progress">
-      {progress.isPending || settings.isPending ? (
-        <Skeleton label="Loading progress" variant="rows" lines={2} />
-      ) : progress.isError || settings.isError ? (
-        <ProblemMessage
-          error={progress.error ?? settings.error}
-          onRetry={() => {
-            void progress.refetch();
-            void settings.refetch();
-          }}
-        />
-      ) : (
-        <ProgressLines progress={progress.data} papers={settings.data.papers} />
-      )}
-    </Panel>
-  );
-}
-
-export default function TodayPage() {
-  const me = useQuery(meQuery);
-  const settings = useStudySettings();
-  const today = me.data?.today;
-  const { mutation, problem } = useMarkToday(today ?? "");
-  const examDate = settings.data?.exam_date;
-  const toExam =
-    today && examDate ? Math.round((Date.parse(examDate) - Date.parse(today)) / 86_400_000) : null;
-  return (
-    <Page
-      title="Today"
-      margin={today ? formatDay(today) : undefined}
-      context={
-        toExam !== null
-          ? `${formatNumber(toExam)} days to the exam on ${formatDay(examDate!)}`
-          : undefined
+    <Panel
+      title="Revisions due"
+      aside={
+        due.length > DUE_SHOWN && (
+          <Button size="sm" variant="quiet" onClick={() => setAll(!all)}>
+            {all ? "Show fewer" : `Show all ${formatNumber(due.length)}`}
+          </Button>
+        )
       }
     >
-      {me.isError && <ProblemMessage error={me.error} />}
-      {problem !== null && <ProblemMessage error={problem} />}
-      {today ? (
-        <>
-          <PlannedToday today={today} mutation={mutation} />
-          <RevisionsDue today={today} mutation={mutation} />
-          <RiskCard />
-          <LearntToday today={today} />
-          <ProgressPanel />
-        </>
+      {mark.isError && <ProblemMessage error={mark.error} />}
+      <ul className="chapter-list" aria-label="Revisions due">
+        {(all ? due : due.slice(0, DUE_SHOWN)).map((entry) => (
+          <li key={`${entry.concept.id}-${entry.pass_no}`}>
+            <input
+              type="checkbox"
+              aria-label={`Revise ${displayTitle(entry.concept.title)}: done`}
+              checked={mark.isPending && mark.variables === entry}
+              disabled={mark.isPending}
+              onChange={() => mark.mutate(entry)}
+            />
+            <Link className="row-link chapter-list-title" to={chapterHref(entry.concept.id)}>
+              {displayTitle(entry.concept.title)}
+            </Link>
+            <span className="chapter-list-paper">Paper {entry.concept.paper}</span>
+            <span className="chapter-list-pages">
+              {entry.overdue_days > 0
+                ? `${entry.overdue_days} ${entry.overdue_days === 1 ? "day" : "days"} late`
+                : "today"}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function DayPlan({ day, rows, marks }: { day: string; rows: ChapterRow[]; marks?: EntryMarks }) {
+  const label = marks ? "Later today" : `${formatWeekday(day)} ${formatDay(day, { year: false })}`;
+  const chapters = `${rows.length} ${rows.length === 1 ? "chapter" : "chapters"}`;
+  return (
+    <Panel title={label} aside={rows.length > 0 && `${chapters}, ${pagesText(totalPages(rows))}`}>
+      {rows.length > 0 ? (
+        <ChapterList rows={rows} label={label} {...(marks ? { marks } : {})} />
       ) : (
-        !me.isError && <Skeleton label="Loading today" variant="rows" />
+        <EmptyState title={marks ? "Nothing else today." : "Nothing planned on this day."} />
       )}
+    </Panel>
+  );
+}
+
+function TodayLoaded({ today, days }: { today: string; days: CalendarDay[] }) {
+  const [params] = useSearchParams();
+  const marks = useEntryMarks();
+  const settings = useStudySettings();
+  const strip = Array.from({ length: STRIP_DAYS }, (_, i) => addDays(today, i));
+  const asked = params.get("day");
+  const chosen = isIsoDay(asked) && days.some((day) => day.day === asked) ? asked : today;
+  const rows = chapterRows(days[0]?.planned ?? []);
+  const next = rows.find((row) => !row.done);
+  const exam = settings.data?.exam_date;
+  const toExam = exam ? daysBetween(today, exam) : null;
+  return (
+    <>
+      <Columns
+        start={
+          <>
+            <WeekStrip days={strip} today={today} chosen={chosen} />
+            {marks.problem !== null && <ProblemMessage error={marks.problem} />}
+            {next ? (
+              <NextUp row={next} marks={marks} />
+            ) : rows.length > 0 ? (
+              <section className="next-up" aria-label="Next chapter">
+                <h2>Done for today</h2>
+                <p>{pagesText(totalPages(rows))} covered.</p>
+                <div className="next-up-actions">
+                  <Link className="btn btn-primary btn-md" to="/practice">
+                    Practise questions
+                  </Link>
+                </div>
+              </section>
+            ) : (
+              <section className="next-up" aria-label="Next chapter">
+                <NoPlan days={days} />
+              </section>
+            )}
+            {toExam !== null && toExam >= 0 && (
+              <p className="today-countdown">
+                {formatNumber(toExam)} {toExam === 1 ? "day" : "days"} to go
+              </p>
+            )}
+          </>
+        }
+        end={
+          <>
+            {chosen === today ? (
+              rows.length > 0 && (
+                <DayPlan day={today} rows={rows.filter((row) => row !== next)} marks={marks} />
+              )
+            ) : (
+              <DayPlan
+                day={chosen}
+                rows={chapterRows(days.find((day) => day.day === chosen)?.planned ?? [])}
+              />
+            )}
+            <RevisionsDue today={today} />
+          </>
+        }
+      />
+      <ConfirmDialog
+        open={marks.ask !== null}
+        title="Mark the first read as done too?"
+        confirmLabel="Mark both as done"
+        busy={marks.busyKey !== null}
+        onConfirm={marks.confirm}
+        onCancel={marks.cancel}
+      >
+        <p>
+          The earlier pass of {marks.ask?.title} isn&apos;t marked yet, and a revision comes after
+          it. Both will be logged today, for the planned topics only.
+        </p>
+      </ConfirmDialog>
+    </>
+  );
+}
+
+/** `/`: the next chapter, the rest of the day, and the week ahead. */
+export default function TodayPage() {
+  const me = useQuery(meQuery);
+  const today = me.data?.today;
+  return (
+    <Page title="Today" titleHidden>
+      {me.isError && <ProblemMessage error={me.error} />}
+      {today ? <TodayDays today={today} /> : !me.isError && <Skeleton label="Loading today" />}
     </Page>
+  );
+}
+
+function TodayDays({ today }: { today: string }) {
+  const calendar = useCalendar(today, addDays(today, LOOKAHEAD_DAYS));
+  return (
+    <Loaded query={calendar} label="Loading today's plan">
+      {({ days }) => <TodayLoaded today={today} days={days} />}
+    </Loaded>
   );
 }
