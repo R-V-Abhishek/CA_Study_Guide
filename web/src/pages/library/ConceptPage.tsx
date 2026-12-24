@@ -13,6 +13,7 @@ import {
 import { EmptyState, Icon, Page, Panel, ProblemMessage, Skeleton } from "../../ui";
 import { ChapterReader } from "./ChapterReader";
 import { isRead, topicsUnder, type ChapterTopic, type TreeNode } from "./chapterModel";
+import { ExamRecord } from "./ExamRecord";
 import { ItemRows } from "./ItemRows";
 import { LinksList } from "./LinksList";
 import { Notes } from "./Notes";
@@ -177,7 +178,12 @@ function Chapter({ concept }: { concept: ConceptDetail }) {
   return (
     <Page
       title={title}
-      context={<Link to={`/library?paper=${root.paper}`}>Paper {root.paper}</Link>}
+      context={
+        <>
+          <Link to={`/library?paper=${root.paper}`}>Paper {root.paper}</Link>
+          <ExamRecord paper={root.paper} chapter={root.id} />
+        </>
+      }
       actions={
         <nav className="view-links" aria-label="Chapter views">
           {readable && tab("read", "Read")}

@@ -21,6 +21,10 @@
   font-weight: 600;
 }
 
+.exam-record {
+  margin-left: 16px;
+}
+
 /* ---------- a list at the left, its content at the right ---------- */
 .chapter {
   display: grid;

@@ -1,17 +1,9 @@
 /** The timed papers as a grid (U1): one row per attempt and kind, one column per CA Final paper. */
 import type { Schemas } from "../../api/client";
+import { PAPER_SHORT } from "../../lib/papers";
 import { attemptLabel, categoryLabel } from "../practice/practiceLogic";
 
 type DocumentSummary = Schemas["DocumentSummary"];
-
-export const PAPER_SHORT: Readonly<Record<number, string>> = {
-  1: "FR",
-  2: "AFM",
-  3: "Audit",
-  4: "DT",
-  5: "IDT",
-  6: "IBS",
-};
 
 export type GridRow = {
   key: string;

@@ -14,6 +14,8 @@ export type SheetSectionProps = {
   drafted?: boolean;
   /** Content above the blocks, e.g. the section's exam strip. */
   lead?: ReactNode;
+  /** Short notes beside the blocks: exam hooks, common mistakes, memory aids. */
+  notes?: ReactNode;
   children: ReactNode;
 };
 
@@ -26,6 +28,7 @@ export function SheetSection({
   anchor,
   drafted = true,
   lead,
+  notes,
   children,
 }: SheetSectionProps) {
   const id = useId();
@@ -38,9 +41,12 @@ export function SheetSection({
         {drafted && <span className="drafted">Drafted summary, check against source</span>}
       </div>
       {subtitle && <p className="sheet-subtitle">{subtitle}</p>}
-      <p className="sheet-citation">{citation}</p>
       {lead}
-      <div className="sheet-grid">{children}</div>
+      <div className="sheet-body">
+        <div className="sheet-grid">{children}</div>
+        {notes !== undefined && <div className="sheet-notes">{notes}</div>}
+      </div>
+      <p className="sheet-citation">{citation}</p>
     </section>
   );
 }
@@ -56,17 +62,16 @@ export type SheetBlockProps = {
   children: ReactNode;
 };
 
-/** A titled block inside a SheetSection, with its citation beside the title. */
+/** A titled block inside a SheetSection, with its citation under the content. */
 export function SheetBlock({ title, cite, wide = false, tools, children }: SheetBlockProps) {
   return (
     <div className={wide ? "sheet-block sheet-block-wide" : "sheet-block"}>
       <div className="sheet-block-head">
-        <h3>
-          {title} {cite}
-        </h3>
+        <h3>{title}</h3>
         {tools}
       </div>
       {children}
+      {cite && <p className="sheet-block-cite">{cite}</p>}
     </div>
   );
 }

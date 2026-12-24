@@ -4,10 +4,17 @@ U1 is built on `u1-minimal-ui`. It isn't merged or released. The plan and owner 
 
 ## Delivered
 - **API 1.7.0:** mark and undo planned entries in one request, so a chapter tick logs only that day's topics.
-- **Look:** Instrument Sans, white ground (dark theme too), green for actions and progress only, two columns across the laptop's width, four navigation entries.
+- **Look:** Instrument Sans, white ground (dark theme too), green for actions and progress only, two columns across the laptop's width, five navigation entries.
 - **Today:** a week strip, one next chapter, one row per remaining chapter, revisions due.
 - **Chapter page:** topics on the left; Read (two ICAI pages side by side), Summary, Questions and Notes on the right.
 - **Practice, timed papers, Progress, calendar, Settings and content problems** on the same layout.
+
+## After the owner's first look (2026-12-24)
+- **Summaries were still cluttered.** The first pass left their page almost unchanged. A sheet now shows one section at a time, with the section list at the left and exam notes, common mistakes and memory aids at the right. The boxes, repeated page links and internal text are gone, formula symbols are drawn instead of shown as code, and "Flag" appears on hover. Printing still gives the whole sheet.
+- **The exam analysis seemed to be missing.** It was only linked from Progress, under names like "Slot map". It now has its own header entry, **Exam patterns**, opens on marks by chapter, and uses plain names. Each chapter page says how often it was asked.
+- Navigation therefore has five entries, not the four in the plan.
+- The per-cell source link, part letters and "Min to max" column were removed: the question page shows its source page and parts, and the cells show every exam's marks.
+- Only Paper 1 (FR) has summaries. The other papers need a drafting wave (R1's process).
 
 ## Exit criteria
 | # | Result |

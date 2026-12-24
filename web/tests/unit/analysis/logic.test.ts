@@ -4,10 +4,12 @@ import {
   attemptLabel,
   basisLine,
   cellFacts,
+  chaptersForHalf,
   examQuestionLabel,
   heatLevel,
   isNotBuilt,
   minutesText,
+  rowFacts,
   trendText,
 } from "../../../src/pages/analysis/analysisLogic";
 import { GENERATED, slotMap } from "./fixtures";
@@ -37,16 +39,18 @@ describe("analysisLogic", () => {
     expect(isNotBuilt(new TypeError("offline"))).toBe(false);
   });
 
-  it("lists a cell's markers: marks, type, parts, choice, OR, unattributed", () => {
-    const [first, second] = slotMap.rows[0]!.cells;
-    expect(cellFacts(first!)).toEqual(["16 marks", "descriptive", "parts (a) (b)"]);
-    expect(cellFacts(second!)).toEqual([
-      "14 marks",
-      "case scenario",
-      "choice: 4 of Q2-Q6",
-      "has OR",
-      "6 marks unattributed",
-    ]);
+  it("names a question's type and choice, and what is particular to each exam", () => {
+    const row = slotMap.rows[0]!;
+    expect(rowFacts(row)).toBe("written, case scenario, compulsory, choose 4 of Q2-Q6");
+    expect(cellFacts(row.cells[0]!)).toEqual(["16 marks"]);
+    expect(cellFacts(row.cells[1]!)).toEqual(["14 marks", "has OR", "6 without a chapter"]);
+  });
+
+  it("counts the heaviest chapters that reach half the marks", () => {
+    expect(chaptersForHalf([10, 40, 20, 30])).toBe(2);
+    expect(chaptersForHalf([50, 50])).toBe(1);
+    expect(chaptersForHalf([0, 0])).toBe(0);
+    expect(chaptersForHalf([])).toBe(0);
   });
 
   it("maps marks to heat levels against the largest cell", () => {

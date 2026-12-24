@@ -7,7 +7,8 @@ import { useCursorList } from "../../api/useCursorList";
 import { mockHref } from "../../lib/links";
 import { Button, Dialog, EmptyState, ProblemMessage, Skeleton, TextField } from "../../ui";
 import { minutesToSeconds } from "./mockLogic";
-import { PAPER_SHORT, paperGrid } from "./paperGrid";
+import { PAPER_SHORT } from "../../lib/papers";
+import { paperGrid } from "./paperGrid";
 
 type DocumentSummary = Schemas["DocumentSummary"];
 

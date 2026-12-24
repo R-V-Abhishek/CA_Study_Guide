@@ -36,6 +36,7 @@ test("the header marks the current page and the title follows it", async ({ page
     ["/plan/topics", "Study"],
     ["/mocks", "Practice"],
     ["/plan/calendar", "Progress"],
+    ["/analysis/2", "Exam patterns"],
   ] as const) {
     await page.goto(path);
     await expect(link(section)).toHaveAttribute("aria-current", "page");

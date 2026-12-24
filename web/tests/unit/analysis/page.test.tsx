@@ -42,13 +42,13 @@ const page = (path: string) =>
   );
 
 describe("AnalysisPage", () => {
-  it("says history, not a forecast, and shows the slot map for a paper", async () => {
+  it("says history, not a forecast, and shows the questions for a paper", async () => {
     handler = (path) => (path === "/api/analysis/papers/2/slots" ? json(slotMap) : notBuilt());
-    page("/analysis/2");
+    page("/analysis/2?view=slots");
     expect(screen.getByText(/History, not a forecast\./)).toBeTruthy();
     expect(await screen.findByRole("table", { name: /question number by attempt/ })).toBeTruthy();
     expect(screen.getByText(/n = 6 attempts\. Mark rule v1, built/)).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Slot map", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Question by question", selected: true })).toBeTruthy();
   });
 
   it("switches views and requests only that view's data", async () => {
@@ -57,9 +57,9 @@ describe("AnalysisPage", () => {
       asked.push(path);
       return path.endsWith("/chapters") ? json(chapterAnalysis) : json(slotMap);
     };
-    page("/analysis/2");
+    page("/analysis/2?view=slots");
     await screen.findByRole("table", { name: /question number by attempt/ });
-    await userEvent.click(screen.getByRole("tab", { name: "ABC" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Priority" }));
     expect(await screen.findByText(/top 50% of cumulative mean marks/)).toBeTruthy();
     expect(asked).toEqual(["/api/analysis/papers/2/slots", "/api/analysis/papers/2/chapters"]);
   });
@@ -98,7 +98,6 @@ describe("AnalysisPage", () => {
     expect(screen.queryByRole("table", { name: "Chapters by marks at risk" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Show details" }));
     expect(screen.getByRole("table", { name: "Chapters by marks at risk" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Paper 6" }).getAttribute("href")).toBe("/analysis/6");
   });
 
   it("an unknown paper goes back to the index", async () => {

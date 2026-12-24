@@ -14,32 +14,30 @@ test.describe("degrades", () => {
 
   test("the analysis page shows a state, never a crash", async ({ page }) => {
     await page.goto("/analysis/2");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Paper 2 past papers" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Exam patterns: AFM" })).toBeVisible();
     await expect(page.getByText(/History, not a forecast\./).first()).toBeVisible();
     await expect(
       page
-        .getByRole("table", { name: /question number by attempt/ })
+        .getByRole("table", { name: /marks per chapter in each attempt/ })
         .or(page.getByText("This analysis is not built yet."))
         .or(page.getByText("Not analysed yet.")),
     ).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Slot map", selected: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Marks by chapter", selected: true })).toBeVisible();
   });
 
-  test("Progress is in the header and its paper links work", async ({ page }) => {
+  test("Exam patterns is in the header and its paper links work", async ({ page }) => {
     await page.goto("/");
     await page
       .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Progress" })
+      .getByRole("link", { name: "Exam patterns" })
       .click();
-    await expect(page).toHaveURL(/\/analysis$/);
+    await expect(page).toHaveURL(/\/analysis\/1$/);
     await page
       .getByRole("navigation", { name: "Papers" })
-      .getByRole("link", { name: "Paper 3" })
+      .getByRole("link", { name: "Audit" })
       .click();
-    await expect(page).toHaveURL(/\/analysis\/3$/);
-    await page.getByRole("tab", { name: "ABC" }).click();
+    await expect(page).toHaveURL(/\/analysis\/3\?view=heatmap$/);
+    await page.getByRole("tab", { name: "Priority" }).click();
     await expect(page).toHaveURL(/view=abc/);
   });
 });
@@ -94,28 +92,21 @@ test.describe("exit 7 on real data", () => {
   });
 
   test("P2 slot grid: click a cell through to its source page", async ({ page }) => {
-    await page.goto("/analysis/2");
+    await page.goto("/analysis/2?view=slots");
     const grid = page.getByRole("table", { name: /question number by attempt/ });
     await expect(grid).toBeVisible();
     await expect(page.getByText(/n = \d+ attempts?\. Mark rule v\d+, built/)).toBeVisible();
     await expect(grid.getByText("Q1", { exact: true })).toBeVisible();
-    await expect(grid.getByText("compulsory", { exact: true }).first()).toBeVisible();
+    await expect(grid.getByText(/compulsory/).first()).toBeVisible();
     await expectOneMarginColumn(page);
 
+    // The question opens beside its source page, so a cell needs one link.
     await grid
-      .getByRole("link", { name: /^Open Q1,/ })
+      .getByRole("link", { name: /: open Q1,/ })
       .first()
       .click();
     await expect(page).toHaveURL(/\/library\/items\/\d+$/);
-    await page.goBack();
-
-    await page
-      .getByRole("table", { name: /question number by attempt/ })
-      .getByRole("link", { name: /^Source page of Q1,/ })
-      .first()
-      .click();
-    await expect(page).toHaveURL(/\/library\/documents\/\d+\/pages\/\d+$/);
-    await expect(page.getByRole("main")).toBeVisible();
+    await expect(page.getByRole("img", { name: /^Source page/ })).toBeVisible();
   });
 
   test("P2 heatmap, ABC and the P6 note", async ({ page }) => {
@@ -123,7 +114,7 @@ test.describe("exit 7 on real data", () => {
     await expect(
       page.getByRole("table", { name: /marks per chapter in each attempt/ }),
     ).toBeVisible();
-    await page.getByRole("tab", { name: "ABC" }).click();
+    await page.getByRole("tab", { name: "Priority" }).click();
     await expect(page.getByText(/cumulative mean marks/)).toBeVisible();
     await page.goto("/analysis/6?view=heatmap");
     await expect(page.getByText("Paper 6 has no chapter view.")).toBeVisible();

@@ -827,8 +827,8 @@ tr > :last-child {
 }
 .sheet-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px 28px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
 }
 .sheet-block {
   min-width: 0;
@@ -838,8 +838,14 @@ tr > :last-child {
 }
 .sheet-block h3,
 .worked h3 {
-  font-size: 16px;
+  font-size: 17px;
   margin-bottom: 8px;
+}
+/* A worked example is the one block with a ground of its own. */
+.sheet-block:has(> .worked) {
+  padding: 20px 24px;
+  border-radius: 12px;
+  background: var(--subtle);
 }
 .weight-line {
   display: grid;
@@ -886,9 +892,7 @@ tr > :last-child {
   margin: 0;
 }
 .formula {
-  background: var(--subtle);
-  border-radius: var(--radius);
-  padding: 6px 14px;
+  padding: 6px 0 14px;
   overflow-x: auto;
 }
 .formula + .formula {
@@ -956,11 +960,6 @@ tr > :last-child {
 .flow-tree-wrap .flow-step {
   display: inline-block;
 }
-.hook {
-  background: var(--hook-surface);
-  padding: 10px 14px;
-  border-radius: var(--radius);
-}
 .hook strong {
   color: var(--hook);
 }
@@ -974,16 +973,13 @@ tr > :last-child {
 }
 .total {
   font-weight: 600;
-  text-decoration: underline double;
-  text-underline-offset: 4px;
 }
 
 /* ---------- below 1000 px the columns stack; below 640 px the navigation moves to the bottom ---------- */
 @media (max-width: 1000px) {
   .columns,
   .columns[data-wide="end"],
-  .split,
-  .sheet-grid {
+  .split {
     grid-template-columns: minmax(0, 1fr);
   }
   .tree-row-line {
@@ -1046,19 +1042,6 @@ tr > :last-child {
   justify-content: space-between;
   gap: 8px;
 }
-.sheet-block-head h3 {
-  margin-bottom: 8px;
-}
-.sheet-block-callout {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-.sheet-block-callout > aside {
-  flex: 1;
-  min-width: 0;
-}
 .cites {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1120,51 +1103,36 @@ tr > :last-child {
   color: var(--secondary);
   font-size: 14px;
 }
-.callout {
-  padding: 10px 14px;
-  background: var(--ledger-surface);
-  border-radius: var(--radius);
-}
 .callout p {
   margin: 0;
 }
 .callout p + p {
   margin-top: 4px;
 }
-.callout-pitfall {
-  background: var(--subtle);
-}
-.callout-aid {
-  background: var(--subtle);
-}
 .callout-form {
   color: var(--secondary);
+  font-weight: 400;
 }
-.callout-printed {
-  background: var(--subtle);
+/* The one thing to remember reads as the section's opening text, not as a box. */
+.callout-idea {
+  font-size: 18px;
+  line-height: 1.55;
 }
 .exam-strip {
-  margin: 8px 0 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  font-size: 14px;
+  margin: 0;
 }
 .exam-strip p {
   margin: 0;
 }
 .exam-strip-questions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
+  display: grid;
+  gap: 2px;
   margin: 4px 0 0;
   padding: 0;
   list-style: none;
 }
 .examiner {
-  margin: 0 0 12px;
-  padding-left: 14px;
+  margin: 0 0 28px;
 }
 .examiner blockquote {
   margin: 0;

@@ -56,6 +56,8 @@ A calm app for someone studying all day: it opens on the next chapter, shows onl
 - **One main action per screen.** Rows are links or checkboxes, never rows of buttons.
 - **Copy:** verbs first ("Read Audit Evidence"), full units, no internal codes.
 
+**As built:** a fifth entry, **Exam patterns**, was added after the owner's first look, for the per-paper analysis.
+
 | Entry | Contains | Replaces |
 |---|---|---|
 | Today | week strip, next chapter, the day's other chapters, revisions due | Today |

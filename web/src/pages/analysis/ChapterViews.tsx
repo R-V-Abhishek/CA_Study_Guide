@@ -3,7 +3,7 @@ import type { Schemas } from "../../api/client";
 import { displayTitle, formatNumber } from "../../lib/format";
 import { conceptHref } from "../../lib/links";
 import { EmptyState, Table, TextLink, type TableColumn, type TableRow } from "../../ui";
-import { attemptLabel, heatLevel, marksText, trendText } from "./analysisLogic";
+import { attemptLabel, chaptersForHalf, heatLevel, marksText, trendText } from "./analysisLogic";
 
 type ChapterAnalysis = Schemas["ChapterAnalysis"];
 type ChapterStats = Schemas["ChapterStats"];
@@ -30,7 +30,21 @@ function lastAsked(stats: ChapterStats): string {
   return `${attemptLabel(stats.last_asked)}${since > 0 ? `, ${since} ${since === 1 ? "attempt" : "attempts"} ago` : ""}`;
 }
 
-/** Analysis 2: chapter by attempt, with asked k of n, mean, range, last asked and trend. */
+/** The table's main point in a sentence: how few chapters carry half the marks. */
+function Headline({ chapters }: { chapters: readonly ChapterStats[] }) {
+  const half = chaptersForHalf(chapters.map((c) => Number(c.mean_marks)));
+  if (half === 0) return null;
+  return (
+    <p className="analysis-headline">
+      {half === 1
+        ? `One chapter of ${chapters.length} carries`
+        : `${half} of ${chapters.length} chapters carry`}{" "}
+      half the marks.
+    </p>
+  );
+}
+
+/** Analysis 2: chapter by attempt, with asked k of n, mean, last asked and trend. */
 export function Heatmap({ data }: { data: ChapterAnalysis }) {
   if (!data.chapter_level) return <NoChapters paper={data.paper} />;
   const max = Math.max(
@@ -40,15 +54,14 @@ export function Heatmap({ data }: { data: ChapterAnalysis }) {
   const columns: TableColumn<string>[] = [
     { key: "chapter", header: "Chapter" },
     { key: "asked", header: "Asked", align: "end" },
-    { key: "mean", header: "Mean", align: "end" },
-    { key: "range", header: "Min to max", align: "end" },
-    { key: "last", header: "Last asked" },
-    { key: "trend", header: "Trend" },
+    { key: "mean", header: "Average marks", align: "end" },
     ...data.attempts.map((a) => ({
       key: `a:${a.attempt}`,
       header: attemptLabel(a.attempt),
       align: "end" as const,
     })),
+    { key: "last", header: "Last asked" },
+    { key: "trend", header: "Trend" },
   ];
   const rows: TableRow<string>[] = data.chapters.map((c) => ({
     key: c.chapter.id,
@@ -56,7 +69,6 @@ export function Heatmap({ data }: { data: ChapterAnalysis }) {
       chapter: <ChapterLink stats={c} />,
       asked: `${c.asked} of ${c.n}`,
       mean: formatNumber(c.mean_marks, 1),
-      range: `${marksText(c.min_marks)} to ${marksText(c.max_marks)}`,
       last: lastAsked(c),
       trend: trendText(c.trend),
       ...Object.fromEntries(
@@ -80,19 +92,21 @@ export function Heatmap({ data }: { data: ChapterAnalysis }) {
   }));
   return (
     <>
-      <p className="text-secondary">
-        Marks per attempt, with OR alternatives counted once (* marks a share that came through an
-        OR). A trend appears only when at least 4 attempts are held.
-        {data.unattributed_marks !== "0" &&
-          Number(data.unattributed_marks) > 0 &&
-          ` ${marksText(data.unattributed_marks)} marks are not attributed to any chapter.`}
-      </p>
+      <Headline chapters={data.chapters} />
       <Table
         caption={`Paper ${data.paper}: marks per chapter in each attempt`}
+        captionHidden
         columns={columns}
         rows={rows}
         empty="No chapters analysed."
       />
+      <p className="analysis-basis text-secondary">
+        Marks in each exam. OR alternatives are counted once, and * marks a share that came through
+        an OR. A trend needs at least 4 exams.
+        {data.unattributed_marks !== "0" &&
+          Number(data.unattributed_marks) > 0 &&
+          ` ${marksText(data.unattributed_marks)} marks are not attributed to any chapter.`}
+      </p>
     </>
   );
 }
@@ -104,6 +118,7 @@ export function Declared({ data }: { data: ChapterAnalysis }) {
     <>
       <Table
         caption={`Paper ${data.paper}: observed share against ICAI's declared range, by section`}
+        captionHidden
         columns={[
           { key: "section", header: "Section" },
           { key: "declared", header: "Declared range", align: "end" },
@@ -148,6 +163,7 @@ export function Abc({ data }: { data: ChapterAnalysis }) {
       </p>
       <Table
         caption={`Paper ${data.paper}: chapters by class, mean marks and marks per study page`}
+        captionHidden
         columns={[
           { key: "chapter", header: "Chapter" },
           { key: "abc", header: "Class" },
@@ -177,6 +193,7 @@ export function TypeMix({ data }: { data: ChapterAnalysis }) {
   return (
     <Table
       caption={`Paper ${data.paper}: question type mix and part sizes by chapter`}
+      captionHidden
       columns={[
         { key: "chapter", header: "Chapter" },
         { key: "mcq", header: "MCQ marks", align: "end" },
@@ -220,6 +237,7 @@ export function SkipRisk({ data }: { data: ChapterAnalysis }) {
       </p>
       <Table
         caption={`Paper ${data.paper}: marks lost by skipping each chapter`}
+        captionHidden
         columns={columns}
         rows={data.chapters.map((c) => ({
           key: c.chapter.id,

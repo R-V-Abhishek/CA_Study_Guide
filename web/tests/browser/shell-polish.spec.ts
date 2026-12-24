@@ -33,11 +33,11 @@ test("the account menu opens, closes on Escape and outside clicks, and leads to 
   await expect(menu).toBeHidden(); // closes on navigation
 });
 
-test("at 375 px the four sections sit at the bottom of the screen", async ({ page }) => {
+test("at 375 px the sections sit at the bottom of the screen", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("link")).toHaveCount(4);
+  await expect(nav.getByRole("link")).toHaveCount(5);
   const box = (await nav.boundingBox())!;
   expect(Math.round(box.y + box.height)).toBe(800);
   await nav.getByRole("link", { name: "Study" }).click();

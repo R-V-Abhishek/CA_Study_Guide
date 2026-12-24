@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { api, unwrap } from "../../api/client";
 import { keys } from "../../api/keys";
 import { useSheetList } from "../../api/sheets";
-import { displayTitle, formatDate, formatNumber } from "../../lib/format";
+import { displayTitle, formatNumber } from "../../lib/format";
 import { reviseHref, sheetHref } from "../../lib/links";
 import { EmptyState, Page, Panel, ProblemMessage, Skeleton, Table } from "../../ui";
 
@@ -26,11 +26,10 @@ function Units({ paper }: { paper: number }) {
       columns={[
         { key: "unit", header: "Unit" },
         { key: "exam", header: "Asked in the exam" },
-        { key: "updated", header: "Updated", align: "end" },
       ]}
       empty={
-        <EmptyState title="No sheets for this paper yet">
-          Sheets appear here once they are drafted, checked and published.
+        <EmptyState title="No summaries for this paper yet">
+          They appear here once they are drafted, checked and published.
         </EmptyState>
       }
       rows={sheets.data.entries.map((entry) => ({
@@ -48,7 +47,6 @@ function Units({ paper }: { paper: number }) {
             entry.exam_attempts > 0
               ? `${entry.exam_attempts} ${entry.exam_attempts === 1 ? "attempt" : "attempts"}, ${formatNumber(entry.exam_marks)} marks`
               : "Not asked",
-          updated: formatDate(entry.updated_at),
         },
       }))}
     />
