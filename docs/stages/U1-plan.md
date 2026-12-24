@@ -1,6 +1,6 @@
 # U1 — Minimal UI: detailed stage plan
 
-Status: **approved 2026-12-24** (D1 a, D2 a), with the owner's change: use the laptop's full width. Building on `u1-minimal-ui`.
+Status: **approved 2026-12-24** (D1 a, D2 a), with the owner's change: use the laptop's full width. Built on `u1-minimal-ui`; see [U1-retro](U1-retro.md). Changes made while building are marked **As built**.
 
 Inputs:
 - [R1-retro](R1-retro.md): the previous stage's retro
@@ -28,7 +28,7 @@ A calm app for someone studying all day: it opens on the next chapter, shows onl
 - every page restyled, light and dark
 - the new Today, chapter page, Practice home, Progress and Calendar
 - API **1.7.0**: marking and unmarking planned entries in one request (C1)
-- redirects from every old address
+- every old address keeps working
 
 **Out:** planner logic, content, extraction, revision-sheet text, new analysis, a database migration, and the release to caf-home (the owner's word, by the upgrade runbook).
 
@@ -74,9 +74,9 @@ Search is an icon in the header on every page. Choosing a day in the strip shows
   - Undo removes those topics' marks for that pass and reopens their parents. With `include_earlier` it also removes earlier passes logged today for the same topics. It refuses if a later pass depends on them.
   - Entries of another account return 404. `POST /api/study/marks` doesn't change.
 - **C2 Chapter rows:** `chapterRows(entries)` groups by chapter and pass. The first unfinished row is the next chapter; order is the planner's.
-- **C3 Navigation:** `manifest.ts` holds the four entries and the account menu. `lib/links.ts` stays the only way to link across pages. Every old address redirects with its query and hash kept.
-- **C4 Components:** `ui/index.ts` gains `WeekStrip`, `ChapterRow`, `NextUp` and `PaperGrid`; margin components go once no page uses them.
-- **C5 Layout test:** `expectOneMarginColumn` is replaced by `expectPageGrid` (columns share their top and edges; no horizontal scroll). No behavioural test or golden fixture is weakened.
+- **C3 Navigation:** `manifest.ts` holds the four entries and the account menu. `lib/links.ts` stays the only way to link across pages. **As built:** no address was removed, so no redirects were needed. One was added: `/practice/choose`.
+- **C4 Components:** `ui/index.ts` gains `WeekStrip`, `ChapterRow`, `NextUp` and `PaperGrid`; margin components go once no page uses them. **As built:** `ui` gains only `Columns`; the week strip, next chapter, chapter list and timed-paper grid each serve one or two pages and live there. The margin components stay as a right-hand notes column.
+- **C5 Layout test:** `expectOneMarginColumn` is replaced by `expectPageGrid` (columns share their top and edges; no horizontal scroll). No behavioural test or golden fixture is weakened. **As built:** `expectPageGrid` is new; `expectOneMarginColumn` stays and checks each column separately.
 
 ## Lanes
 The integrator builds these in order, with every check after each one (D2).
@@ -94,10 +94,22 @@ The integrator builds these in order, with every check after each one (D2).
 |---|---|---|---|---|---|
 | U1 | What ticking a chapter does today | Unread topics get logged | **Checked:** `POST /api/study/marks` cascades to the whole chapter. Foreign Exchange has 1 topic planned today and would log 18. 600 of 751 planned chapter groups cover only part of a chapter. Hence C1 | One request per topic, which can half-finish | no |
 | U2 | Revision rows whose earlier pass isn't marked | The tick is refused | **Checked:** all three Revise chapters on 24 Dec return `409 pass_order` | D1 (b) | **yes**, D1 |
-| U3 | Page numbers per topic | "Page 1 of 12" may not be possible for every topic | L0 spike: count topics with a page range, by paper | Open at the topic's first page, without a count | no |
+| U3 | Page numbers per topic | "Page 1 of 12" may not be possible for every topic | **Checked:** every topic has a page range; 3 Paper 6 chapters have none | Open at the topic's first page, without a count | no |
 | U4 | Chapters without a sheet (only Paper 1 has them) | An empty Summary tab | Show the tab only when a sheet exists | — | no |
 | U5 | Bundle size with a new font | Over the 250 KB limit | Subset the variable font; `check:size` | Fewer weights | no |
-| U6 | Lost features during the move | Something used daily disappears | Inventory of every current action against its new place, checked at exit 3 | Keep the old page at its address | no |
+| U6 | Lost features during the move | Something used daily disappears | **Checked:** see the inventory below | Keep the old page at its address | no |
+
+## Inventory (U6)
+Compared by script with the code before U1: no API call and no address was removed. Four labels are gone:
+
+| Old action | Now |
+|---|---|
+| "Practise this topic" on a concept | "Practise these" on the chapter's Questions view |
+| "Open the source page" in practice | "Show the source page", which opens it in place |
+| "Show more papers" in Mocks | "Show earlier attempts" |
+| "Back to mocks" | "Back to Timed papers" |
+
+Moved: the per-pass progress table is under Progress, "Show details"; what was learnt on a day is in the calendar's day panel; Settings, content problems and Sign out are in the account menu.
 
 ## Owner decisions (2026-12-24: D1 a, D2 a)
 - **D1 Ticking "Revise" when the first read isn't marked:** (a) ask once, "Mark the first read as done too?" *(recommended)*; (b) show no tick on that row until the first read is marked.
@@ -108,7 +120,7 @@ The integrator builds these in order, with every check after each one (D2).
 |---|---|---|
 | 1 | All checks green | ruff, strict mypy, pytest; web format, lint, types, API, Vitest, build, size; a fresh `build:test`, then Playwright in Chromium and WebKit |
 | 2 | A chapter tick logs only that day's topics | API tests: partial chapter, all-or-nothing, pass order, undo, another account; browser test: tick, reload, untick |
-| 3 | Nothing lost | The U6 inventory complete; every old address redirects (browser test) |
+| 3 | Nothing lost | The U6 inventory complete; every old address still opens (browser test) |
 | 4 | Today fits | On a copy of the real plan with 9 chapters: no vertical scroll at 1440 × 820 or 1280 × 800, one primary button |
 | 5 | Practice home is short | At most 1,200 px before "Show earlier attempts" |
 | 6 | No internal wording | Browser test: no concept path or scoring rule on Today, Study or Practice |
