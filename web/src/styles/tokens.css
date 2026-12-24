@@ -1,36 +1,30 @@
 /*
- * Ledger tokens (F0-1, approved from the S5 design proof). Pages and the shell use only these,
+ * Tokens (U1, docs/stages/U1-plan.md): white ground, one green for actions and progress. The names
+ * are F0's (`ledger` is the accent, `margin` the warning red). Pages and the shell use only these,
  * through Tailwind token utilities (bg-paper, text-ink, border-rule, ...) or ui/ components.
  * Tailwind's default palette and font stacks are removed, so a raw colour class does nothing.
  */
 :root {
-  --paper: #f1f3f7;
+  --paper: #ffffff;
   --surface: #ffffff;
-  --subtle: #e7ebf2;
-  --ink: #121a2e;
-  --secondary: #4a5670;
-  --border: #c9d1e0;
-  --rule: #dce2ee;
-  --ledger: #2438a8;
-  --ledger-surface: #e3e8fb;
+  --subtle: #f2f5f3;
+  --ink: #16201b;
+  --secondary: #5e6b64;
+  --border: #c9d1cc;
+  --rule: #e6eae7;
+  --ledger: #0b6b47;
+  --ledger-surface: #eef4f0;
   --ledger-ink: #ffffff;
-  --margin: #c23a2c;
-  --rail: #101a36;
-  --rail-text: #c5cee6;
-  --rail-active: #1d2a52;
-  --rail-strong: #ffffff;
-  --hook: #9a5b0e;
-  --hook-surface: #f7ead6;
+  --margin: #b3362a;
+  --hook: #8a520c;
+  --hook-surface: #f8efdf;
   --page-surface: #ffffff; /* behind rendered source pages, in both themes */
 
-  --font-sans-stack: "Plex Sans", system-ui, sans-serif;
+  --font-sans-stack: "Instrument Sans", system-ui, sans-serif;
   --font-serif-stack: "Plex Serif", Georgia, serif;
-  --rail-width: 184px;
-  --margin-width: 64px;
-  --margin-gap: 40px; /* between the margin column (and its red rule) and the content */
-  --main-pad: 40px;
-  --input-border: #7a869f; /* 3:1 against paper and surface (WCAG 1.4.11) */
-  --radius: 4px;
+  --main-pad: clamp(16px, 3.4vw, 48px);
+  --input-border: #75837b; /* 3:1 against paper and surface (WCAG 1.4.11) */
+  --radius: 8px;
   --focus-ring: 3px solid var(--ledger);
   --motion: 120ms ease-out;
   color-scheme: light;
@@ -38,45 +32,39 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0d1220;
-    --surface: #151c2e;
-    --subtle: #1e2740;
-    --ink: #e7ebf5;
-    --secondary: #aeb9d2;
-    --border: #2e3957;
-    --rule: #243050;
-    --ledger: #9db0ff;
-    --ledger-surface: #1f2a57;
-    --ledger-ink: #0d1440;
-    --margin: #ff8a7a;
-    --rail: #0a0f1e;
-    --rail-text: #aeb9d2;
-    --rail-active: #17203a;
+    --paper: #111815;
+    --surface: #111815;
+    --subtle: #1a2420;
+    --ink: #e8eeea;
+    --secondary: #a3b0a9;
+    --border: #3a4741;
+    --rule: #26302b;
+    --ledger: #6fd3a4;
+    --ledger-surface: #1e2b25;
+    --ledger-ink: #0c1512;
+    --margin: #ff9486;
     --hook: #e3ae5c;
-    --hook-surface: #3a2c17;
-    --input-border: #6c7aa0;
+    --hook-surface: #332816;
+    --input-border: #74837b;
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --paper: #0d1220;
-  --surface: #151c2e;
-  --subtle: #1e2740;
-  --ink: #e7ebf5;
-  --secondary: #aeb9d2;
-  --border: #2e3957;
-  --rule: #243050;
-  --ledger: #9db0ff;
-  --ledger-surface: #1f2a57;
-  --ledger-ink: #0d1440;
-  --margin: #ff8a7a;
-  --rail: #0a0f1e;
-  --rail-text: #aeb9d2;
-  --rail-active: #17203a;
+  --paper: #111815;
+  --surface: #111815;
+  --subtle: #1a2420;
+  --ink: #e8eeea;
+  --secondary: #a3b0a9;
+  --border: #3a4741;
+  --rule: #26302b;
+  --ledger: #6fd3a4;
+  --ledger-surface: #1e2b25;
+  --ledger-ink: #0c1512;
+  --margin: #ff9486;
   --hook: #e3ae5c;
-  --hook-surface: #3a2c17;
-  --input-border: #6c7aa0;
+  --hook-surface: #332816;
+  --input-border: #74837b;
   color-scheme: dark;
 }
 
@@ -93,9 +81,6 @@
   --color-ledger-surface: var(--ledger-surface);
   --color-ledger-ink: var(--ledger-ink);
   --color-margin: var(--margin);
-  --color-rail: var(--rail);
-  --color-rail-text: var(--rail-text);
-  --color-rail-active: var(--rail-active);
   --color-hook: var(--hook);
   --color-hook-surface: var(--hook-surface);
   --color-transparent: transparent;
@@ -120,6 +105,6 @@
 
   --radius-*: initial;
   --radius-DEFAULT: var(--radius);
-  --radius-sm: 2px;
+  --radius-sm: 4px;
   --shadow-*: initial;
 }

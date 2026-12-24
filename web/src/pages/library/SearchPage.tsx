@@ -21,7 +21,7 @@ export function SearchPage() {
     <Page
       title="Search"
       context={q ? `Results for "${q}"` : "Search concepts and questions."}
-      actions={<Link to="/library">Back to the Library</Link>}
+      actions={<Link to="/library">Back to Study</Link>}
     >
       <SearchForm key={q} initial={q} />
       {q === "" && <EmptyState title="Type a word or a section to search" />}

@@ -136,7 +136,7 @@ function Question({
   const expiredError = save.error instanceof ApiProblem && save.error.code === "mock_expired";
 
   const mcqOptions = (
-    <div role="group" aria-label="Choose an answer" className="grid gap-2">
+    <div role="group" aria-label="Choose an answer" className="options">
       {(detail.mcq_options ?? []).map((option, index) => {
         const letter = choiceLetter(index);
         return (
@@ -192,6 +192,7 @@ function Question({
       <ItemView
         item={detail}
         sourcePage={false}
+        answerBeside
         showAnswer={row.answerable && !isMcq && revealed}
         {...(row.answerable && !isMcq && !locked ? { onShowAnswer: () => setRevealed(true) } : {})}
         mcqOptions={row.answerable && isMcq ? mcqOptions : undefined}
@@ -216,7 +217,6 @@ function ResultView({ mock }: { mock: Mock }) {
       title={`Result: ${mock.document.title}`}
       margin={mock.finished_at ? formatDateTime(mock.finished_at) : undefined}
       context="This mock is finished. Marks for written answers come from your own grades. Open a question to see it beside its source page."
-      actions={<Link to="/mocks">Back to mocks</Link>}
     >
       <Panel title="Score">
         <p>
@@ -318,53 +318,59 @@ function Active({ mock }: { mock: Mock }) {
           <p>Answers are no longer saved. Finish the mock to see your result.</p>
         </div>
       )}
-      <Panel title="Questions" aside={`${answeredCount} answered`}>
-        <nav aria-label="Questions" className="margin-grid">
-          {rows.map((row) => {
-            const answered = answers.has(row.question.item_id);
-            return (
-              <MarginRow key={row.question.item_id} note={marksNote(row.question.marks)}>
-                <div className={row.level === 0 ? "" : row.level === 1 ? "pl-6" : "pl-12"}>
-                  <Button
-                    size="sm"
-                    variant={row.question.item_id === selectedId ? "primary" : "secondary"}
-                    aria-current={row.question.item_id === selectedId ? "true" : undefined}
-                    onClick={() => {
-                      setPicked(true);
-                      setSelectedId(row.question.item_id);
-                    }}
-                  >
-                    {row.label}
-                  </Button>{" "}
-                  <span className="text-secondary">
-                    {answered ? "answered" : row.answerable ? "not answered" : "has parts"}
-                  </span>
-                </div>
-              </MarginRow>
-            );
-          })}
-        </nav>
-        {mock.choices.length > 0 && (
-          <ul aria-label="Choices in this paper">
-            {mock.choices.map((group) => (
-              <li key={group.numbers.join(",")}>{choiceNote(group)}</li>
-            ))}
-          </ul>
-        )}
-      </Panel>
-      {selected ? (
-        <Question
-          key={selected.question.item_id}
-          mock={mock}
-          row={selected}
-          answer={answers.get(selected.question.item_id)}
-          locked={expired}
-          focusOnLoad={picked}
-          onExpired={() => setServerExpired(true)}
-        />
-      ) : (
-        <EmptyState title="This mock has no questions" />
-      )}
+      <div className="chapter">
+        <div className="column">
+          <Panel title="Questions" aside={`${answeredCount} answered`}>
+            <nav aria-label="Questions" className="margin-grid">
+              {rows.map((row) => {
+                const answered = answers.has(row.question.item_id);
+                return (
+                  <MarginRow key={row.question.item_id} note={marksNote(row.question.marks)}>
+                    <div className={row.level === 0 ? "" : row.level === 1 ? "pl-6" : "pl-12"}>
+                      <Button
+                        size="sm"
+                        variant={row.question.item_id === selectedId ? "primary" : "secondary"}
+                        aria-current={row.question.item_id === selectedId ? "true" : undefined}
+                        onClick={() => {
+                          setPicked(true);
+                          setSelectedId(row.question.item_id);
+                        }}
+                      >
+                        {row.label}
+                      </Button>{" "}
+                      <span className="text-secondary">
+                        {answered ? "answered" : row.answerable ? "not answered" : "has parts"}
+                      </span>
+                    </div>
+                  </MarginRow>
+                );
+              })}
+            </nav>
+            {mock.choices.length > 0 && (
+              <ul aria-label="Choices in this paper">
+                {mock.choices.map((group) => (
+                  <li key={group.numbers.join(",")}>{choiceNote(group)}</li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+        <div className="column">
+          {selected ? (
+            <Question
+              key={selected.question.item_id}
+              mock={mock}
+              row={selected}
+              answer={answers.get(selected.question.item_id)}
+              locked={expired}
+              focusOnLoad={picked}
+              onExpired={() => setServerExpired(true)}
+            />
+          ) : (
+            <EmptyState title="This mock has no questions" />
+          )}
+        </div>
+      </div>
       <ConfirmDialog
         open={confirming}
         title="Finish this mock?"
@@ -395,7 +401,7 @@ export default function MockRun() {
   if (!valid)
     return (
       <Page title="Mock">
-        <EmptyState title="No such mock" action={<Link to="/mocks">Back to mocks</Link>} />
+        <EmptyState title="No such mock" action={<Link to="/mocks">Timed papers</Link>} />
       </Page>
     );
   if (mock.isPending)
@@ -406,7 +412,7 @@ export default function MockRun() {
     );
   if (mock.isError)
     return (
-      <Page title="Mock" actions={<Link to="/mocks">Back to mocks</Link>}>
+      <Page title="Mock" actions={<Link to="/mocks">Timed papers</Link>}>
         <ProblemMessage error={mock.error} onRetry={() => void mock.refetch()} />
       </Page>
     );

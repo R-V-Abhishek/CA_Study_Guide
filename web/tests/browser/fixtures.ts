@@ -80,19 +80,46 @@ export async function setSettings(
 }
 
 /**
- * The layout rule as a test (F1/F2 contract 7, F0 lesson): every margin cell on the page sits
- * in the one margin column. Call it on every new page once its content has loaded.
- * `atLeast` guards against passing on a page with no margin cells (U10).
+ * The layout rule as a test (F1/F2 contract 7, U1 contract C5): within a page, or within each of
+ * its two columns, every note sits in one notes column. Call it on every new page once its
+ * content has loaded. `atLeast` guards against passing on a page with no notes (U10).
  */
 export async function expectOneMarginColumn(page: Page, atLeast = 1): Promise<void> {
-  const edges = await page.evaluate(() =>
-    [...document.querySelectorAll("main .margin-cell, main .tree-margin")].map((el) => {
-      const box = el.getBoundingClientRect();
-      return [Math.round(box.left), Math.round(box.right)].join("-");
-    }),
-  );
-  expect(edges.length).toBeGreaterThanOrEqual(atLeast);
-  expect(new Set(edges).size).toBe(1);
+  const { count, uneven } = await page.evaluate(() => {
+    const groups = new Map<Element | null, Set<string>>();
+    const cells = [...document.querySelectorAll("main .margin-cell, main .tree-margin")];
+    for (const cell of cells) {
+      const grid = cell.closest(".column, .page");
+      const box = cell.getBoundingClientRect();
+      const edges = [Math.round(box.left), Math.round(box.right)].join("-");
+      groups.set(grid, (groups.get(grid) ?? new Set()).add(edges));
+    }
+    return {
+      count: cells.length,
+      uneven: [...groups.values()].filter((edges) => edges.size > 1).map((edges) => [...edges]),
+    };
+  });
+  expect(count).toBeGreaterThanOrEqual(atLeast);
+  expect(uneven).toEqual([]);
+}
+
+/** Two-column pages: the columns start at one height, don't overlap, and nothing scrolls sideways. */
+export async function expectPageGrid(page: Page): Promise<void> {
+  const grid = await page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    columns: [...document.querySelectorAll("main .columns")].map((el) =>
+      [...el.children].map((child) => {
+        const box = child.getBoundingClientRect();
+        return { top: Math.round(box.top), left: box.left, right: box.right };
+      }),
+    ),
+  }));
+  expect(grid.overflow).toBeLessThanOrEqual(0);
+  expect(grid.columns.length).toBeGreaterThan(0);
+  for (const [start, end] of grid.columns) {
+    expect(start!.top).toBe(end!.top);
+    expect(end!.left).toBeGreaterThan(start!.right);
+  }
 }
 
 /** The browser seed's account with a grouped plan for today and an imported v1 mock (F12 L0). */

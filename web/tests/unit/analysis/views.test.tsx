@@ -11,7 +11,7 @@ import {
 import { ExamLinksView, ExaminerCommentsView } from "../../../src/pages/analysis/ItemPanels";
 import { MockAnalyticsBody } from "../../../src/pages/analysis/MockAnalytics";
 import { Overlap, Provisions } from "../../../src/pages/analysis/ProvisionViews";
-import { RiskCardBody, RiskList } from "../../../src/pages/analysis/RiskViews";
+import { Coverage, RiskList, WorthNext } from "../../../src/pages/analysis/RiskViews";
 import { SlotGrid } from "../../../src/pages/analysis/SlotGrid";
 import {
   chapterAnalysis,
@@ -131,21 +131,21 @@ describe("provisions and overlap", () => {
 });
 
 describe("marks at risk", () => {
-  it("the Today card lists the top few chapters and links to the full list", () => {
-    inRouter(<RiskCardBody data={risk} />);
-    expect(
-      screen.getAllByRole("link", { name: /Audit planning|Leases|Group audits|Ethics/ }),
-    ).toHaveLength(4);
-    expect(screen.queryByRole("link", { name: "Other" })).toBeNull();
-    expect(screen.getByText("8.8")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "See the full list" }).getAttribute("href")).toBe(
-      "/analysis",
-    );
-    expect(screen.getByText(/History, not a forecast/)).toBeTruthy();
+  it("the next chapters are listed by marks at risk, each a link", () => {
+    inRouter(<WorthNext data={risk} />);
+    const list = screen.getByRole("list", { name: "Worth the most marks next" });
+    expect(within(list).getAllByRole("link")).toHaveLength(risk.next.length);
+    expect(within(list).getAllByText("9 marks").length).toBeGreaterThan(0); // 8.8 at risk
   });
 
-  it("the card is an empty state with no chapters", () => {
-    inRouter(<RiskCardBody data={{ ...risk, next: [] }} />);
+  it("coverage shows covered of expected marks for each paper", () => {
+    inRouter(<Coverage data={risk} />);
+    const list = screen.getByRole("list", { name: "Marks covered by paper" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(risk.papers.length);
+  });
+
+  it("no chapters is an empty state", () => {
+    inRouter(<WorthNext data={{ ...risk, next: [] }} />);
     expect(screen.getByText("Nothing at risk yet.")).toBeTruthy();
   });
 

@@ -4,8 +4,8 @@ import { Page } from "../../ui";
 
 const SECTIONS = [
   { to: "/plan/calendar", label: "Calendar" },
-  { to: "/plan/topics", label: "Topics" },
-  { to: "/plan/draft", label: "Draft" },
+  { to: "/plan/topics", label: "Mark topics" },
+  { to: "/plan/draft", label: "Change plan" },
 ];
 
 /** The h1 stays "Plan" on every sub-page; the section navigation sits beside it. */
@@ -15,13 +15,9 @@ export function PlanFrame({ context, children }: { context?: ReactNode; children
       title="Plan"
       {...(context !== undefined ? { context } : {})}
       actions={
-        <nav aria-label="Plan sections" className="flex gap-4">
+        <nav aria-label="Plan sections" className="view-links">
           {SECTIONS.map((section) => (
-            <NavLink
-              key={section.to}
-              to={section.to}
-              className={({ isActive }) => (isActive ? "font-semibold underline" : "")}
-            >
+            <NavLink key={section.to} to={section.to}>
               {section.label}
             </NavLink>
           ))}

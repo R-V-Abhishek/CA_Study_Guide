@@ -1,5 +1,4 @@
-/* Component styles for src/ui, the shell classes and the gallery frame (lifted from the S5
- * design proof: web/README.md). Colours, fonts and sizes come from tokens.css. */
+/* Component styles for src/ui, the shell classes and the gallery frame. Colours, fonts and sizes come from tokens.css. */
 
 /* ---------- shell ---------- */
 .skip-link {
@@ -17,91 +16,96 @@
   top: 8px;
 }
 .app {
-  display: grid;
-  grid-template-columns: var(--rail-width) minmax(0, 1fr);
   min-height: 100vh;
 }
-.rail {
-  background: var(--rail);
-  color: var(--rail-text);
-  padding: 20px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
-}
-.rail-brand {
-  font-weight: 600;
-  font-stretch: 80%;
-  font-size: 20px;
-  color: var(--rail-strong);
-  padding: 0 10px 18px;
-}
-.rail a,
-.rail-action {
+.topbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  color: inherit;
-  text-decoration: none;
-  padding: 8px 10px;
-  border-radius: var(--radius);
-  font-size: 15px;
-  transition: background var(--motion);
+  justify-content: space-between;
+  gap: 8px 24px;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 14px var(--main-pad);
 }
-.rail a:hover,
-.rail-action:hover {
-  background: var(--rail-active);
-  color: var(--rail-strong);
-}
-.rail a[aria-current="page"] {
-  background: var(--rail-active);
-  color: var(--rail-strong);
-  box-shadow: inset 3px 0 0 var(--margin); /* the active bar; the only inset rule in the app */
-}
-.rail-action {
-  width: 100%;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  text-align: left;
-}
-.rail-spacer {
-  flex: 1;
-}
-.rail-links {
+.topbar-nav {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
+  gap: 0 28px;
 }
-.rail-menu {
-  display: none;
+.topbar a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--secondary);
+  text-decoration: none;
 }
-.rail :focus-visible {
-  outline-color: var(--rail-strong);
+.topbar a:hover {
+  color: var(--ink);
+}
+.topbar-nav a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.topbar-tools > a,
+.account-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--secondary);
+  font-size: 20px;
+  cursor: pointer;
+}
+.account-toggle:hover,
+.account-toggle[aria-expanded="true"] {
+  background: var(--ledger-surface);
+  color: var(--ink);
+}
+.account {
+  position: relative;
+}
+.account-menu {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  z-index: 40;
+  min-width: 220px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.account-menu a,
+.account-menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.account-menu a:hover,
+.account-menu button:hover,
+.account-menu a[aria-current="page"] {
+  background: var(--ledger-surface);
 }
 .main {
-  position: relative;
-  padding: 28px var(--main-pad) 80px;
-  min-width: 0;
-  min-height: 100vh;
-}
-/* The one bold element: a single red rule down the full height of the page, at the right
- * edge of the margin column. */
-.main::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--main-pad) + var(--margin-width));
-  width: 2px;
-  background: var(--margin);
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 24px var(--main-pad) 64px;
 }
 .main:focus {
   outline: none;
@@ -110,24 +114,20 @@
   max-width: 420px;
   margin: 12vh auto 0;
   padding: 28px;
-  background: var(--surface);
-  border-top: 2px solid var(--ink);
-  border-radius: 0 0 var(--radius) var(--radius);
 }
 .sign-in > :last-child {
   margin-bottom: 0;
 }
 
-/* ---------- the margin grid ----------
- * A Page is a two-column grid: the margin column (left of the red rule) and the content.
- * Rows (.margin-row, .margin-grid) span both columns and use subgrid, so every margin cell,
- * however deeply a row is nested in a Panel or a Tree, lines up in the one margin column.
- * Rows must be direct children of a Page, Panel, Tree or another row: a plain wrapper
- * element in between breaks the chain. Any other child goes in the content column. */
-.page {
+/* ---------- the page grid ----------
+ * A Page (and each side of Columns) is a two-column grid: the content, then a notes column at
+ * the right that is only as wide as its longest note. Rows (.margin-row, .margin-grid) span both
+ * and use subgrid, so notes line up however deeply a row is nested in a Panel or a Tree. Rows
+ * must be direct children of a Page, Column, Panel, Tree or another row. */
+.page,
+.column {
   display: grid;
-  grid-template-columns: var(--margin-width) minmax(0, 1fr);
-  column-gap: var(--margin-gap);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-content: start;
 }
 .margin-grid,
@@ -138,49 +138,48 @@
   align-items: start;
 }
 .page > *,
+.column > *,
 .margin-grid > * {
-  grid-column: 2;
+  grid-column: 1 / -1;
   min-width: 0;
 }
-.page > .margin-row,
-.page > .margin-grid,
-.margin-grid > .margin-row,
-.margin-grid > .margin-grid {
-  grid-column: 1 / -1;
-}
 .margin-row > .margin-cell {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 1;
 }
 .margin-row > .margin-content {
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 1;
   min-width: 0;
 }
 .margin-cell {
   text-align: right;
-  padding-right: 12px;
-  font-size: 13px;
-  line-height: 1.3;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--secondary);
-  overflow-wrap: anywhere;
+}
+.margin-cell:not(:empty) {
+  padding-left: 24px;
 }
 .margin-cell b {
-  display: block;
   font-weight: 600;
   color: var(--ink);
 }
 .page-head.margin-row {
-  margin-bottom: 28px;
+  margin-bottom: 24px;
+}
+.page-head > .margin-cell:empty + .margin-content,
+.panel > .margin-cell:empty + .margin-content {
+  grid-column: 1 / -1;
 }
 .page-head .margin-cell {
-  padding-top: 14px;
+  padding-top: 10px;
 }
 .page-title {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 16px;
+  gap: 8px 24px;
   flex-wrap: wrap;
 }
 .page-context {
@@ -191,45 +190,28 @@
 .margin-row {
   margin-bottom: 12px;
 }
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px clamp(40px, 7vw, 112px);
+  align-items: start;
+}
+.columns[data-wide="end"] {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
+}
 
-/* ---------- panel: a 2 px ink top rule, no shadow ---------- */
+/* ---------- panel: a heading and its rows, with no box ---------- */
 .panel {
-  --inset: 24px;
-  position: relative;
-  isolation: isolate;
-  padding-block: 20px;
-  margin-bottom: 28px;
-}
-.panel::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset-block: 0;
-  inset-inline: calc(var(--margin-width) + var(--margin-gap)) 0;
-  background: var(--surface);
-  border-top: 2px solid var(--ink);
-  border-radius: 0 0 var(--radius) var(--radius);
-}
-.panel > .margin-cell {
-  padding-top: 5px;
-}
-.panel .margin-content,
-.panel .tree-row-line,
-.panel > :not(.margin-row, .margin-grid, .margin-cell) {
-  margin-inline: var(--inset);
+  margin-bottom: 40px;
 }
 .panel-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 16px;
+  gap: 4px 24px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-.panel-head h2,
-.sheet-section h2 {
-  font-size: 20px;
-  font-stretch: 100%;
+  min-height: 44px;
+  padding-bottom: 8px;
 }
 .panel-aside {
   color: var(--secondary);
@@ -239,6 +221,22 @@
   margin-bottom: 0;
 }
 
+/* ---------- quiet links: rows and tables name things, so their links read as text ---------- */
+.row-link,
+.tree-title > a:first-child,
+.item-row > a,
+td a:not(.btn, .text-link) {
+  color: var(--ink);
+  text-decoration: none;
+}
+.row-link:hover,
+.tree-title > a:first-child:hover,
+.item-row > a:hover,
+td a:not(.btn, .text-link):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* ---------- tree ---------- */
 .tree {
   list-style: none;
@@ -246,18 +244,19 @@
   padding: 0;
 }
 .tree-margin {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 1;
   align-self: center;
   text-align: right;
-  padding-right: 12px;
-  font-size: 13px;
-  line-height: 1.3;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--secondary);
-  overflow-wrap: anywhere;
+}
+.tree-margin:not(:empty) {
+  padding-left: 24px;
 }
 .tree-row-line {
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 1;
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto 92px 70px;
@@ -398,7 +397,7 @@ button.tree-toggle:hover {
 .icon-btn {
   white-space: nowrap;
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
   border-radius: var(--radius);
   border: 1px solid var(--ledger);
   cursor: pointer;
@@ -407,16 +406,18 @@ button.tree-toggle:hover {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition:
-    background var(--motion),
-    color var(--motion),
-    border-color var(--motion);
+  transition: border-color var(--motion);
+}
+.btn {
+  border-radius: 999px;
+  font-family: var(--font-sans-stack);
 }
 .btn-md {
-  padding: 8px 16px;
+  min-height: 44px;
+  padding: 8px 22px;
 }
 .btn-sm {
-  padding: 4px 10px;
+  padding: 4px 14px;
   font-size: 14px;
 }
 .btn-primary {
@@ -424,24 +425,34 @@ button.tree-toggle:hover {
   color: var(--ledger-ink);
 }
 .btn-primary:hover {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+  background: color-mix(in srgb, var(--ledger) 82%, var(--ink));
+  border-color: transparent;
 }
 .btn-secondary {
+  border-color: var(--border);
   background: var(--surface);
   color: var(--ledger);
 }
 .btn-secondary:hover {
   background: var(--ledger-surface);
 }
+/* Text actions: no pill, so they line up with the text around them. */
 .btn-quiet {
+  padding-inline: 0;
   background: transparent;
   border-color: transparent;
   color: var(--ledger);
 }
 .btn-quiet:hover {
-  background: var(--ledger-surface);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.btn-quiet:disabled {
+  background: transparent;
+  border-color: transparent;
+}
+:is(.page, .column, .panel) > .btn {
+  justify-self: start;
 }
 .btn:disabled,
 .icon-btn:disabled {
@@ -570,16 +581,14 @@ button.tree-toggle:hover {
   padding: 24px;
   background: var(--surface);
   color: var(--ink);
-  border: 0;
-  border-top: 2px solid var(--ink);
-  border-radius: 0 0 var(--radius) var(--radius);
+  border: 1px solid var(--border);
+  border-radius: 16px;
 }
 .dialog::backdrop {
   background: color-mix(in srgb, var(--ink) 55%, transparent);
 }
 .dialog h2 {
   font-size: 20px;
-  font-stretch: 100%;
   padding-right: 36px;
   margin-bottom: 10px;
 }
@@ -608,9 +617,7 @@ button.tree-toggle:hover {
 
 /* ---------- states ---------- */
 .empty-state {
-  border: 1px dashed var(--input-border);
-  border-radius: var(--radius);
-  padding: 24px;
+  padding: 12px 0;
   color: var(--secondary);
 }
 .empty-state-title {
@@ -623,9 +630,7 @@ button.tree-toggle:hover {
 }
 .problem {
   border: 1px solid var(--border);
-  border-left: 3px solid var(--margin);
-  background: var(--surface);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-radius: var(--radius);
   padding: 10px 14px;
 }
 .problem-title {
@@ -688,15 +693,14 @@ kbd {
   padding: 10px 12px 10px 14px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--ink);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-radius: 12px;
   animation: toast-in var(--motion);
 }
 .toast > span:first-child {
   flex: 1;
 }
 .toast-error {
-  border-left-color: var(--margin);
+  border-color: var(--margin);
 }
 @keyframes toast-in {
   from {
@@ -710,15 +714,15 @@ kbd {
 /* ---------- tabs ---------- */
 .tabs [role="tablist"] {
   display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--border);
+  gap: 28px;
   overflow-x: auto;
 }
 .tabs [role="tab"] {
   font: inherit;
-  padding: 8px 14px;
+  min-height: 44px;
+  padding: 8px 0;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
   background: none;
   color: var(--secondary);
   cursor: pointer;
@@ -731,7 +735,7 @@ kbd {
 .tabs [role="tab"][aria-selected="true"] {
   color: var(--ink);
   font-weight: 600;
-  border-bottom-color: var(--ink);
+  border-bottom-color: var(--ledger);
 }
 .tabs [role="tabpanel"] {
   padding-top: 16px;
@@ -756,18 +760,25 @@ th,
 td {
   text-align: left;
   vertical-align: top;
-  padding: 8px 10px;
+  padding: 12px 16px 12px 0;
   border-bottom: 1px solid var(--rule);
 }
 th {
-  font-weight: 600;
-  border-bottom: 2px solid var(--ink);
+  font-weight: 400;
+  color: var(--secondary);
+  font-size: 14px;
+  border-bottom: 1px solid var(--border);
 }
 tbody th {
+  color: inherit;
+  font-size: inherit;
   border-bottom: 1px solid var(--rule);
 }
 [data-align="end"] {
   text-align: right;
+}
+tr > :last-child {
+  padding-right: 0;
 }
 
 /* ---------- reader ---------- */
@@ -794,11 +805,7 @@ tbody th {
 
 /* ---------- revision sheets ---------- */
 .sheet-section {
-  background: var(--surface);
-  border-top: 2px solid var(--ink);
-  border-radius: 0 0 var(--radius) var(--radius);
-  padding: 20px 24px;
-  margin-bottom: 28px;
+  margin-bottom: 48px;
 }
 .drafted {
   font-size: 14px;
@@ -951,9 +958,8 @@ tbody th {
 }
 .hook {
   background: var(--hook-surface);
-  border-left: 3px solid var(--hook);
   padding: 10px 14px;
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-radius: var(--radius);
 }
 .hook strong {
   color: var(--hook);
@@ -972,63 +978,42 @@ tbody th {
   text-underline-offset: 4px;
 }
 
-/* ---------- below 900 px: no rail column, no margin column; notes flow inline ---------- */
-@media (max-width: 900px) {
-  .app {
-    grid-template-columns: 1fr;
+/* ---------- below 1000 px the columns stack; below 640 px the navigation moves to the bottom ---------- */
+@media (max-width: 1000px) {
+  .columns,
+  .columns[data-wide="end"],
+  .split,
+  .sheet-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .rail {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    height: auto;
-    padding: 8px 12px;
+  .tree-row-line {
+    grid-template-columns: 28px minmax(0, 1fr) auto auto auto;
   }
-  .rail-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+}
+@media (max-width: 640px) {
+  .topbar {
+    padding-block: 4px;
+    justify-content: flex-end;
   }
-  .rail-brand {
-    padding: 0 10px;
-    font-size: 18px;
+  .topbar-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    justify-content: space-around;
+    gap: 0;
+    border-top: 1px solid var(--rule);
+    background: var(--paper);
   }
-  .rail-menu {
-    display: inline-flex;
-    align-items: center;
-    min-height: 40px;
-    padding: 6px 12px;
-    border: 1px solid var(--rail-active);
-    border-radius: var(--radius);
-    background: none;
-    color: var(--rail-strong);
-    font: inherit;
+  .topbar-nav a {
+    min-height: 56px;
+    padding-inline: 8px;
     font-size: 15px;
-    cursor: pointer;
-  }
-  .rail-links {
-    display: none;
-    padding: 8px 0 4px;
-  }
-  .rail[data-open="true"] .rail-links {
-    display: flex;
-  }
-  .rail-spacer {
-    display: block;
-    flex: none;
-    height: 1px;
-    margin: 6px 10px;
-    background: var(--rail-active);
   }
   .main {
-    padding: 20px 16px 64px;
-    min-height: 0;
-  }
-  .main::before {
-    display: none;
+    padding: 8px 16px 96px;
   }
   .page,
+  .column,
   .margin-grid,
   .margin-row,
   .tree,
@@ -1036,44 +1021,17 @@ tbody th {
     display: block;
   }
   .margin-cell,
-  .tree-margin {
+  .margin-cell:not(:empty),
+  .tree-margin,
+  .tree-margin:not(:empty) {
     text-align: left;
     padding: 0;
-    margin-bottom: 2px;
-  }
-  .margin-cell:empty,
-  .tree-margin:empty {
-    display: none;
-  }
-  .page-head .margin-cell,
-  .panel > .margin-cell {
-    padding-top: 0;
-  }
-  .panel {
-    --inset: 0px;
-    padding: 16px;
-    background: var(--surface);
-    border-top: 2px solid var(--ink);
-    border-radius: 0 0 var(--radius) var(--radius);
-  }
-  .panel::before {
-    display: none;
-  }
-  .tree-row-line {
-    grid-template-columns: 28px minmax(0, 1fr) auto auto auto;
-  }
-  .split,
-  .sheet-grid {
-    grid-template-columns: 1fr;
-  }
-  .sheet-section {
-    padding: 16px;
   }
   .weight-line {
     grid-template-columns: 96px minmax(0, 1fr) 56px;
   }
   .toast-region {
-    right: 16px;
+    bottom: 72px;
   }
 }
 
@@ -1164,9 +1122,8 @@ tbody th {
 }
 .callout {
   padding: 10px 14px;
-  border-left: 3px solid var(--ledger);
   background: var(--ledger-surface);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-radius: var(--radius);
 }
 .callout p {
   margin: 0;
@@ -1175,18 +1132,15 @@ tbody th {
   margin-top: 4px;
 }
 .callout-pitfall {
-  border-left-color: var(--margin);
   background: var(--subtle);
 }
 .callout-aid {
-  border-left: 3px dashed var(--secondary);
   background: var(--subtle);
 }
 .callout-form {
   color: var(--secondary);
 }
 .callout-printed {
-  border-left-color: var(--margin);
   background: var(--subtle);
 }
 .exam-strip {
@@ -1211,7 +1165,6 @@ tbody th {
 .examiner {
   margin: 0 0 12px;
   padding-left: 14px;
-  border-left: 3px solid var(--hook);
 }
 .examiner blockquote {
   margin: 0;

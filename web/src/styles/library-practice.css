@@ -1,4 +1,161 @@
-/* F12 polish lane B: Library, Practice, Mocks, Attention (owner: lane B). */
+/* Study, Practice and content problems. */
+
+/* ---------- links to a page's other views, in its header ---------- */
+.view-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.view-links a {
+  padding: 6px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--secondary);
+  text-decoration: none;
+}
+.view-links a:hover {
+  color: var(--ink);
+}
+.view-links a[aria-current="page"] {
+  border-color: var(--ledger);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---------- a list at the left, its content at the right ---------- */
+.chapter {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: 32px clamp(32px, 4vw, 64px);
+  align-items: start;
+}
+.topic-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.topic-list a,
+.topic-all {
+  display: flex;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  color: var(--secondary);
+  line-height: 1.4;
+  text-decoration: none;
+}
+.topic-all {
+  padding-left: 40px;
+}
+.topic-list a:hover,
+.topic-all:hover {
+  color: var(--ink);
+}
+.topic-list a[aria-current="true"],
+.topic-all[aria-current="true"] {
+  background: var(--ledger-surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+.topic-tick {
+  flex: none;
+  width: 20px;
+  color: var(--ledger);
+}
+.topic-unit {
+  margin: 20px 12px 6px;
+  font-size: 15px;
+}
+
+/* ---------- reading ICAI's pages, two at a time ---------- */
+.reader-pages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.reader-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  background: var(--paper);
+}
+.reader-turn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--secondary);
+}
+.options {
+  display: grid;
+  gap: 10px;
+}
+.options .btn {
+  justify-content: flex-start;
+  min-height: 56px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font: 400 17px/1.5 var(--font-serif-stack);
+  text-align: left;
+}
+.options .btn-secondary {
+  color: var(--ink);
+}
+.options .btn-secondary:not(:disabled):hover {
+  border-color: var(--ledger);
+}
+.session-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  margin: 32px 0 12px;
+}
+
+/* ---------- timed papers: attempts down, papers across ---------- */
+.paper-grid {
+  table-layout: fixed;
+}
+.paper-grid th:first-child {
+  width: 26%;
+}
+.paper-grid :is(td, thead th) {
+  padding: 4px 0;
+}
+.paper-grid tbody th[scope="row"] {
+  font-weight: 400;
+  padding: 10px 0;
+}
+.paper-grid abbr {
+  text-decoration: none;
+}
+.paper-grid-attempt th {
+  padding: 22px 0 6px;
+  font-weight: 600;
+}
+@media (max-width: 1000px) {
+  .chapter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Reading comes before the list of other topics. */
+  .chapter[data-reading] > :first-child {
+    order: 2;
+  }
+}
+@media (max-width: 640px) {
+  .reader-pages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reader-bar {
+    bottom: 56px;
+  }
+  .paper-grid {
+    min-width: 520px;
+  }
+}
 
 /* ---------- Library search form: the button sits on the input's line, not the hint's ---------- */
 .search-form {
@@ -62,6 +219,14 @@
   max-height: calc(100vh - 24px);
   overflow: auto;
 }
+/* The page's h1 already names the question. */
+.reader .item-text header h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .reader-tools {
   display: flex;
   flex-wrap: wrap;
@@ -84,7 +249,11 @@
   }
 }
 
-/* ---------- Attention: each problem as its own sentence ---------- */
+/* ---------- Content problems: one ruled row each, each problem as its own sentence ---------- */
+.page > .tabs .panel > .margin-row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
 .problem-list {
   list-style: none;
   margin: 2px 0 0;

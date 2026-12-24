@@ -203,7 +203,7 @@ export function AttentionHome() {
   const categories = Object.keys(status.data?.documents ?? {}).sort();
   return (
     <Page
-      title="Attention"
+      title="Content problems"
       context="Items that need a look: extraction problems, items not yet filed under a concept, and your flags."
       actions={<Link to="/attention/sources">Sources and ingest status</Link>}
     >

@@ -1,6 +1,6 @@
 /**
- * The manifest (`manifest.ts`) paired with lazy pages. The router and the rail are built from
- * these lists; each page module default-exports its page component.
+ * The manifest (`manifest.ts`) paired with lazy pages. The router is built from
+ * this list; each page module default-exports its page component.
  *
  * Each entry's `path` is its root: the router also matches everything below it
  * (`/library/*`), so owners nest their own routes inside their page with <Routes>.
@@ -31,8 +31,6 @@ export const ROUTES: readonly RouteEntry[] = MANIFEST.map((entry) => ({
   ...entry,
   page: PAGES[entry.id],
 }));
-export const RAIL = ROUTES.filter((entry) => entry.place === "main");
-export const RAIL_FOOTER = ROUTES.filter((entry) => entry.place === "footer");
 
 /** Outside the shell: the sign-in screen. Unknown paths get the not-found page. */
 export const SignInPage = lazy(() => import("../pages/sign-in/SignInPage"));

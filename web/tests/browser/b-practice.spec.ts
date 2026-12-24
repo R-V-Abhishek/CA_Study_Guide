@@ -23,10 +23,11 @@ test("practise an MCQ and a descriptive item, and open the source page", async (
   await expect(page.getByRole("heading", { level: 1, name: "Practice" })).toBeVisible();
   await expect(page.getByText(`${before} not yet attempted in this set`)).toBeVisible();
 
-  // The source page opens from the item.
-  await page.getByRole("link", { name: "Open the source page" }).click();
-  await expect(page).toHaveURL(/\/library\/documents\/\d+\/pages\/1$/);
-  await page.goBack();
+  // The source page opens beside the question, and closes again.
+  await page.getByRole("button", { name: "Show the source page" }).click();
+  await expect(page.getByRole("img", { name: /^Source page 1 of / })).toBeVisible();
+  await page.getByRole("button", { name: "Hide the source page" }).click();
+  await expect(page.getByRole("img", { name: /^Source page/ })).toHaveCount(0);
 
   const seen = { mcq: false, descriptive: false };
   for (let i = 0; i < 2; i++) {
@@ -116,6 +117,8 @@ test("weak areas link into weak-mode practice", async ({ page }) => {
 test("the chooser offers topics and documents", async ({ page }) => {
   await page.goto("/practice");
   await expect(page.getByRole("heading", { level: 1, name: "Practice" })).toBeVisible();
+  await page.getByRole("link", { name: "Choose a chapter" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Choose questions" })).toBeVisible();
   const practise = page.getByRole("link", { name: /^Practise Rtp P1$/ });
   await expect(practise).toBeVisible();
   await expect(practise).toHaveAttribute(

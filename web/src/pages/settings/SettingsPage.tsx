@@ -6,6 +6,7 @@ import { draftHref } from "../../lib/links";
 import { applyTheme, readTheme, type ThemeChoice } from "../../lib/theme";
 import {
   Button,
+  Columns,
   CheckboxField,
   CheckboxGroup,
   Page,
@@ -207,20 +208,30 @@ export default function SettingsPage() {
   });
   const me = useQuery(meQuery);
   return (
-    <Page title="Settings" context="Planner and practice settings, the theme and your account.">
-      {settings.isPending && <Skeleton label="Loading settings" variant="rows" />}
-      {settings.isError && (
-        <ProblemMessage error={settings.error} onRetry={() => void settings.refetch()} />
-      )}
-      {settings.isSuccess && <SettingsEditor saved={settings.data} />}
-      <Panel title="Appearance">
-        <ThemeControl />
-      </Panel>
-      {me.isSuccess && (
-        <Panel title="Account">
-          <p>Signed in as {me.data.email ?? me.data.display_name}.</p>
-        </Panel>
-      )}
+    <Page title="Settings">
+      <Columns
+        start={
+          <>
+            {settings.isPending && <Skeleton label="Loading settings" variant="rows" />}
+            {settings.isError && (
+              <ProblemMessage error={settings.error} onRetry={() => void settings.refetch()} />
+            )}
+            {settings.isSuccess && <SettingsEditor saved={settings.data} />}
+          </>
+        }
+        end={
+          <>
+            <Panel title="Appearance">
+              <ThemeControl />
+            </Panel>
+            {me.isSuccess && (
+              <Panel title="Account">
+                <p>Signed in as {me.data.email ?? me.data.display_name}.</p>
+              </Panel>
+            )}
+          </>
+        }
+      />
     </Page>
   );
 }

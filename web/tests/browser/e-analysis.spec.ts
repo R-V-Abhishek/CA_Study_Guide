@@ -4,18 +4,19 @@
 // (castudy/testing/analysis_seed.py: two exam attempts, a comment file, an MTP that reproduces
 // one exam question, built with the real `analyse` code). Ids are found through the API.
 import { getJson } from "./b-helpers";
-import { expect, expectOneMarginColumn, signIn, test, type SignedIn } from "./fixtures";
+import { expect, expectOneMarginColumn, signIn, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 test.describe("degrades", () => {
-  let me: SignedIn;
   test.beforeEach(async ({ page }, info) => {
-    me = await signIn(page.request, `dev|a1-web-${info.project.name}`, "A1 web");
+    await signIn(page.request, `dev|a1-web-${info.project.name}`, "A1 web");
   });
 
   test("the analysis page shows a state, never a crash", async ({ page }) => {
     await page.goto("/analysis/2");
-    await expect(page.getByRole("heading", { level: 1, name: "Analysis" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Paper 2 past papers" }),
+    ).toBeVisible();
     await expect(page.getByText(/History, not a forecast\./).first()).toBeVisible();
     await expect(
       page
@@ -26,11 +27,11 @@ test.describe("degrades", () => {
     await expect(page.getByRole("tab", { name: "Slot map", selected: true })).toBeVisible();
   });
 
-  test("the rail has an Analysis entry and the paper links work", async ({ page }) => {
+  test("Progress is in the header and its paper links work", async ({ page }) => {
     await page.goto("/");
     await page
       .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Analysis" })
+      .getByRole("link", { name: "Progress" })
       .click();
     await expect(page).toHaveURL(/\/analysis$/);
     await page
@@ -40,13 +41,6 @@ test.describe("degrades", () => {
     await expect(page).toHaveURL(/\/analysis\/3$/);
     await page.getByRole("tab", { name: "ABC" }).click();
     await expect(page).toHaveURL(/view=abc/);
-  });
-
-  test("Today keeps working with the Highest value next card", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { level: 2, name: "Highest value next" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
-    expect(me.today).toBeTruthy();
   });
 });
 
@@ -162,14 +156,17 @@ test.describe("exit 7 on real data", () => {
     await expect(page).toHaveURL(/\/library\/items\/\d+$/);
   });
 
-  test("marks at risk: on Today and in full", async ({ page }) => {
-    await page.goto("/");
-    const card = page.getByRole("region", { name: "Highest value next" });
-    await expect(card).toBeVisible();
-    await expect(card.getByText(/expected marks, covered \d+%/).first()).toBeVisible();
-    await card.getByRole("link", { name: "See the full list" }).click();
-    await expect(page).toHaveURL(/\/analysis$/);
-    await expect(page.getByRole("table", { name: "Chapters by marks at risk" })).toBeVisible();
+  test("marks at risk: what to study next, and in full", async ({ page }) => {
+    await page.goto("/analysis");
+    await expect(page.getByRole("list", { name: "Marks covered by paper" })).toBeVisible();
+    const next = page.getByRole("list", { name: "Worth the most marks next" });
+    await expect(next.getByRole("link").first()).toHaveAttribute(
+      "href",
+      /\/library\/concepts\/\d+/,
+    );
+    await expect(next.getByText(/^\d+ marks$/).first()).toBeVisible();
     await expect(page.getByText(/History, not a forecast\./).first()).toBeVisible();
+    await page.getByRole("button", { name: "Show details" }).click();
+    await expect(page.getByRole("table", { name: "Chapters by marks at risk" })).toBeVisible();
   });
 });

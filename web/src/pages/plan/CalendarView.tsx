@@ -7,6 +7,8 @@ import { formatDay, formatNumber, formatWeekday } from "../../lib/format";
 import { dayHref } from "../../lib/links";
 import {
   Button,
+  Columns,
+  EmptyState,
   MarginRow,
   Panel,
   ProblemMessage,
@@ -16,6 +18,7 @@ import {
   useToast,
 } from "../../ui";
 import {
+  isIsoDay,
   isMonth,
   monthLabel,
   monthOf,
@@ -24,6 +27,8 @@ import {
   shiftMonth,
   weekStart,
 } from "./dates";
+import { ChapterList } from "../today/ChapterList";
+import { chapterRows } from "../today/chapterRows";
 import { PlanFrame } from "./PlanFrame";
 import { buildSegments, foldLabel, visibleWeeks } from "./weeks";
 import { EntryLine, pagesText, useCalendar, type PlanEntry } from "./shared";
@@ -59,7 +64,17 @@ function useMoveEntry(onMoved?: (day: string) => void) {
   return { move: mutation.mutate, problem, pending: mutation.isPending };
 }
 
-function MonthGrid({ month, days, today }: { month: string; days: CalendarDay[]; today: string }) {
+function MonthGrid({
+  month,
+  days,
+  today,
+  chosen,
+}: {
+  month: string;
+  days: CalendarDay[];
+  today: string;
+  chosen: string;
+}) {
   const byDay = new Map(days.map((day) => [day.day, day]));
   return (
     <table className="w-full table-fixed border-collapse text-sm">
@@ -87,8 +102,10 @@ function MonthGrid({ month, days, today }: { month: string; days: CalendarDay[];
               return (
                 <td key={day} className="border border-rule p-0 align-top">
                   <Link
-                    to={dayHref(day)}
+                    to={`?${new URLSearchParams({ month, day })}`}
+                    replace
                     aria-current={day === today ? "date" : undefined}
+                    data-chosen={day === chosen || undefined}
                     data-outside={monthOf(day) !== month}
                     className="cal-cell"
                   >
@@ -120,6 +137,35 @@ function MonthGrid({ month, days, today }: { month: string; days: CalendarDay[];
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** The chosen day beside the month: its chapters, and what was learnt. */
+function DayPanel({ day, today, info }: { day: string; today: string; info?: CalendarDay }) {
+  const rows = chapterRows(info?.planned ?? []);
+  const label = `${formatWeekday(day)} ${formatDay(day, { year: false })}`;
+  const learnt = info?.learnt.length ?? 0;
+  return (
+    <Panel
+      title={day === today ? `Today, ${label}` : label}
+      aside={rows.length > 0 && pagesText(info?.planned_pages ?? 0)}
+    >
+      {rows.length > 0 ? (
+        <ChapterList rows={rows} label={`Planned on ${label}`} />
+      ) : (
+        <EmptyState title="Nothing planned on this day." />
+      )}
+      <p className="day-more">
+        {day <= today && (
+          <span className="text-secondary">
+            {learnt === 0
+              ? "Nothing marked as learnt."
+              : `${topicCount(learnt)} learnt, ${pagesText(info?.learnt_pages ?? 0)}.`}{" "}
+          </span>
+        )}
+        <TextLink to={dayHref(day)}>Topic by topic</TextLink>
+      </p>
+    </Panel>
   );
 }
 
@@ -325,6 +371,7 @@ export default function CalendarView() {
   const requested = params.get("month");
   const month = isMonth(requested) ? requested : today ? monthOf(today) : null;
   const view: View = params.get("view") === "weeks" ? "weeks" : "month";
+  const askedDay = params.get("day");
   const [edit, setEdit] = useState(false);
   const range = month ? monthRange(month) : { from: "", to: "" };
   const calendar = useCalendar(range.from, range.to);
@@ -359,83 +406,94 @@ export default function CalendarView() {
     }),
     { planned: 0, learnt: 0 },
   );
-  return (
-    <PlanFrame context="Pages planned against pages learnt, day by day.">
-      <Panel
-        title={monthLabel(month)}
-        margin={formatDay(today)}
-        aside={
-          <span className="flex flex-wrap items-baseline gap-3">
-            {link(shiftMonth(month, -1), "Previous month")}
-            {link(monthOf(today), "This month")}
-            {link(shiftMonth(month, 1), "Next month")}
-          </span>
-        }
-      >
-        <MarginRow>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-            <span className="flex gap-2">
+  const chosen =
+    isIsoDay(askedDay) && askedDay >= range.from && askedDay <= range.to
+      ? askedDay
+      : monthOf(today) === month
+        ? today
+        : `${month}-01`;
+  const main = (
+    <Panel
+      title={monthLabel(month)}
+      aside={
+        <span className="flex flex-wrap items-baseline gap-3">
+          {link(shiftMonth(month, -1), "Previous month")}
+          {link(monthOf(today), "This month")}
+          {link(shiftMonth(month, 1), "Next month")}
+        </span>
+      }
+    >
+      <MarginRow>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+          <span className="flex gap-2">
+            <Button
+              size="sm"
+              variant={view === "month" ? "primary" : "secondary"}
+              aria-pressed={view === "month"}
+              onClick={() => setView("month")}
+            >
+              Month
+            </Button>
+            <Button
+              size="sm"
+              variant={view === "weeks" ? "primary" : "secondary"}
+              aria-pressed={view === "weeks"}
+              onClick={() => setView("weeks")}
+            >
+              Weeks
+            </Button>
+            {view === "weeks" && (
               <Button
                 size="sm"
-                variant={view === "month" ? "primary" : "secondary"}
-                aria-pressed={view === "month"}
-                onClick={() => setView("month")}
+                variant={edit ? "primary" : "secondary"}
+                aria-pressed={edit}
+                onClick={() => setEdit(!edit)}
               >
-                Month
+                Edit plan
               </Button>
-              <Button
-                size="sm"
-                variant={view === "weeks" ? "primary" : "secondary"}
-                aria-pressed={view === "weeks"}
-                onClick={() => setView("weeks")}
-              >
-                Weeks
-              </Button>
-              {view === "weeks" && (
-                <Button
-                  size="sm"
-                  variant={edit ? "primary" : "secondary"}
-                  aria-pressed={edit}
-                  onClick={() => setEdit(!edit)}
-                >
-                  Edit plan
-                </Button>
-              )}
-            </span>
-            {totals && (
-              <span className="text-secondary">
-                {formatNumber(totals.planned)} pages planned, {formatNumber(totals.learnt)} learnt
-              </span>
             )}
-          </div>
-          {view === "month" && (
-            <p className="text-secondary">
-              Each day shows pages planned, then pages learnt once the day has come.
-            </p>
+          </span>
+          {totals && (
+            <span className="text-secondary">
+              {formatNumber(totals.planned)} pages planned, {formatNumber(totals.learnt)} learnt
+            </span>
           )}
-          {edit && (
-            <p className="text-secondary">
-              Drag a planned entry to another day, or use its “Move to…” field. A moved entry
-              becomes manual: a new draft keeps it where you put it.
-            </p>
-          )}
-        </MarginRow>
-        {calendar.isPending ? (
-          <MarginRow>
-            <Skeleton label="Loading the calendar" variant="rows" />
-          </MarginRow>
-        ) : calendar.isError ? (
-          <MarginRow>
-            <ProblemMessage error={calendar.error} onRetry={() => void calendar.refetch()} />
-          </MarginRow>
-        ) : view === "month" ? (
-          <MarginRow>
-            <MonthGrid month={month} days={calendar.data.days} today={today} />
-          </MarginRow>
-        ) : (
-          <WeekList month={month} days={calendar.data.days} today={today} edit={edit} />
+        </div>
+        {edit && (
+          <p className="text-secondary">
+            Drag a planned entry to another day, or use its “Move to…” field. A moved entry becomes
+            manual: a new draft keeps it where you put it.
+          </p>
         )}
-      </Panel>
+      </MarginRow>
+      {calendar.isPending ? (
+        <MarginRow>
+          <Skeleton label="Loading the calendar" variant="rows" />
+        </MarginRow>
+      ) : calendar.isError ? (
+        <MarginRow>
+          <ProblemMessage error={calendar.error} onRetry={() => void calendar.refetch()} />
+        </MarginRow>
+      ) : view === "month" ? (
+        <MarginRow>
+          <MonthGrid month={month} days={calendar.data.days} today={today} chosen={chosen} />
+        </MarginRow>
+      ) : (
+        <WeekList month={month} days={calendar.data.days} today={today} edit={edit} />
+      )}
+    </Panel>
+  );
+  const info = calendar.data?.days.find((day) => day.day === chosen);
+  return (
+    <PlanFrame>
+      {view === "weeks" ? (
+        main
+      ) : (
+        <Columns
+          start={main}
+          end={calendar.data && <DayPanel day={chosen} today={today} {...(info ? { info } : {})} />}
+        />
+      )}
     </PlanFrame>
   );
 }

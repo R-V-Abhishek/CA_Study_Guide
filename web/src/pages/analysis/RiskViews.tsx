@@ -1,15 +1,14 @@
+import { Link } from "react-router";
 import type { Schemas } from "../../api/client";
 import { displayTitle, formatNumber } from "../../lib/format";
 import { analysisHref, conceptHref, practiceHref } from "../../lib/links";
-import { EmptyState, MarginRow, Panel, Table, TextLink } from "../../ui";
-import { AnalysisLoaded } from "./AnalysisLoaded";
-import { HISTORY_NOTE, marksText, percentText } from "./analysisLogic";
-import { useRisk } from "./queries";
+import { EmptyState, Table, TextLink } from "../../ui";
+import { percentText } from "./analysisLogic";
 
 type MarksAtRisk = Schemas["MarksAtRisk"];
 
-/** How many chapters the Today card lists. */
-export const CARD_SIZE = 4;
+/** How many chapters Progress lists before the full table. */
+export const NEXT_SIZE = 8;
 
 /** Analysis 11, in full: coverage by paper and every chapter by marks at risk. */
 export function RiskList({ data }: { data: MarksAtRisk }) {
@@ -71,47 +70,45 @@ export function RiskList({ data }: { data: MarksAtRisk }) {
   );
 }
 
-/** The compact "highest value next" card on Today (O6). */
-export function RiskCardBody({ data }: { data: MarksAtRisk }) {
-  const top = data.next.slice(0, CARD_SIZE);
-  if (top.length === 0) {
-    return (
-      <MarginRow>
-        <EmptyState title="Nothing at risk yet.">
-          Chapters appear here once exam history is analysed.
-        </EmptyState>
-      </MarginRow>
-    );
-  }
+/** Marks covered, paper by paper: a bar and "covered of expected". */
+export function Coverage({ data }: { data: MarksAtRisk }) {
   return (
-    <>
-      {top.map((c) => (
-        <MarginRow key={c.chapter.id} note={<b>{formatNumber(c.marks_at_risk, 1)}</b>}>
-          <TextLink to={conceptHref(c.chapter.id)}>{displayTitle(c.chapter.title)}</TextLink>{" "}
-          <span className="text-secondary">
-            Paper {c.chapter.paper}, {marksText(c.expected_marks)} expected marks, covered{" "}
-            {percentText(c.mastery)}
+    <ul className="coverage" aria-label="Marks covered by paper">
+      {data.papers.map((p) => (
+        <li key={p.paper}>
+          <span>Paper {p.paper}</span>
+          <span className="coverage-bar" aria-hidden="true">
+            <span style={{ width: `${Math.min(100, Math.max(0, p.coverage * 100))}%` }} />
           </span>
-        </MarginRow>
+          <span>
+            {formatNumber(p.covered_marks, 0)} of {formatNumber(p.expected_marks, 0)}
+          </span>
+        </li>
       ))}
-      <MarginRow>
-        <p className="text-secondary">
-          Marks at risk are expected marks times what you have not yet covered. {HISTORY_NOTE}{" "}
-          <TextLink to={analysisHref()}>See the full list</TextLink>
-        </p>
-      </MarginRow>
-    </>
+    </ul>
   );
 }
 
-/** Today's card: quiet when the analysis is not built, so Today never shows an error for it. */
-export function RiskCard() {
-  const query = useRisk();
+/** The chapters where studying next is worth the most marks. */
+export function WorthNext({ data }: { data: MarksAtRisk }) {
+  const top = data.next.slice(0, NEXT_SIZE);
+  if (top.length === 0)
+    return (
+      <EmptyState title="Nothing at risk yet.">
+        Chapters appear here once exam history is analysed.
+      </EmptyState>
+    );
   return (
-    <Panel title="Highest value next" aside={<TextLink to={analysisHref()}>Analysis</TextLink>}>
-      <AnalysisLoaded query={query} label="Loading marks at risk">
-        {(data) => <RiskCardBody data={data} />}
-      </AnalysisLoaded>
-    </Panel>
+    <ul className="chapter-list" aria-label="Worth the most marks next">
+      {top.map((c) => (
+        <li key={c.chapter.id}>
+          <Link className="row-link chapter-list-title" to={conceptHref(c.chapter.id)}>
+            {displayTitle(c.chapter.title)}
+          </Link>
+          <span className="chapter-list-paper">Paper {c.chapter.paper}</span>
+          <span className="chapter-list-pages">{formatNumber(c.marks_at_risk, 0)} marks</span>
+        </li>
+      ))}
+    </ul>
   );
 }

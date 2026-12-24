@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { useFlagBlock, useSheet } from "../../api/sheets";
 import type { SheetBlockOut, SheetOut } from "../../api/sheets";
 import { displayTitle, formatDate, formatMonth, formatNumber } from "../../lib/format";
-import { itemHref } from "../../lib/links";
+import { conceptHref, itemHref } from "../../lib/links";
 import {
   Button,
   Dialog,
@@ -184,8 +184,8 @@ function SheetView({ sheet }: { sheet: SheetOut }) {
   return (
     <Page
       title={displayTitle(sheet.title)}
-      context={`Paper ${sheet.concept.paper}, ${sheet.concept.path}`}
-      margin={`v${sheet.format_version}`}
+      context={`Paper ${sheet.concept.paper} summary`}
+      actions={<Link to={conceptHref(sheet.concept.id)}>Read the chapter</Link>}
     >
       <div className="sheet-layout" data-source={open ? "open" : "closed"}>
         <div className="sheet-main">
@@ -311,19 +311,19 @@ export function SheetPage() {
   const sheet = useSheet(id, valid);
   if (!valid)
     return (
-      <Page title="Revise">
+      <Page title="Summaries">
         <EmptyState title="Not a sheet address" />
       </Page>
     );
   if (sheet.isPending)
     return (
-      <Page title="Revise">
+      <Page title="Summaries">
         <Skeleton label="Loading sheet" variant="rows" />
       </Page>
     );
   if (sheet.isError)
     return (
-      <Page title="Revise">
+      <Page title="Summaries">
         <ProblemMessage error={sheet.error} onRetry={() => void sheet.refetch()} />
       </Page>
     );

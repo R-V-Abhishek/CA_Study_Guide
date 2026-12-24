@@ -96,9 +96,9 @@ test("tabs, filters and the sources view work", async ({ page }) => {
 });
 
 const PATHS = [
-  ["Attention", "/attention", "Attention"],
-  ["Leftovers", "/attention?tab=leftover", "Attention"],
-  ["Flags", "/attention?tab=flag", "Attention"],
+  ["Attention", "/attention", "Content problems"],
+  ["Leftovers", "/attention?tab=leftover", "Content problems"],
+  ["Flags", "/attention?tab=flag", "Content problems"],
   ["Sources", "/attention/sources", "Sources"],
 ] as const;
 

@@ -1,7 +1,7 @@
 // Exit 7 (shell and Settings): axe, keyboard use and no horizontal scroll at 375 px.
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { MANIFEST } from "../../src/shell/manifest";
+import { SECTIONS } from "../../src/shell/manifest";
 import { expect, signIn, test } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
@@ -34,24 +34,26 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
-test("the rail works by keyboard alone", async ({ page, browserName }) => {
+test("the header works by keyboard alone", async ({ page, browserName }) => {
   // Safari (and so Playwright's WebKit on macOS) reaches links with Option+Tab, not Tab.
   const next = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
   await page.keyboard.press(next);
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
-  const order = [
-    ...MANIFEST.filter((e) => e.place === "main"),
-    ...MANIFEST.filter((e) => e.place === "footer"),
-  ];
-  for (const entry of order) {
+  for (const entry of SECTIONS) {
     await page.keyboard.press(next);
     await expect(
       page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: entry.label }),
     ).toBeFocused();
   }
-  await page.keyboard.press("Enter"); // focus is on Settings, the last link
+  await page.keyboard.press(next);
+  await expect(page.getByRole("link", { name: "Search" })).toBeFocused();
+  await page.keyboard.press(next);
+  await expect(page.getByRole("button", { name: "Account" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press(next);
+  await page.keyboard.press("Enter"); // Settings is the menu's first link
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 });

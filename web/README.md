@@ -34,7 +34,7 @@ alongside `pnpm dev`. Auth0 callbacks go to `:8000`, so a real sign-in uses the 
 | `src/api/`                                     | integrator    | `generated.ts` (never edit), `client.ts` (wrapper), `keys.ts` (every query key) |
 | `src/ui/`                                      | design system | components; props are frozen in `ui/index.ts`                                   |
 | `src/styles/`                                  | design system | tokens, fonts, base and component CSS                                           |
-| `src/shell/`                                   | shell         | router, rail, session; `routes.ts` is the navigation manifest                   |
+| `src/shell/`                                   | shell         | router, header, session; `manifest.ts` holds the navigation and its sections    |
 | `src/lib/`                                     | shared        | `format.ts`, `theme.ts`, `links.ts`                                             |
 | `src/features/`, `src/styles/features.css`     | F1 lane A     | shared feature components (ConceptTree, ItemView, ...); props frozen in L0      |
 | `src/pages/{library,practice,mocks,attention}` | F1            |                                                                                 |
@@ -57,8 +57,9 @@ alongside `pnpm dev`. Auth0 callbacks go to `:8000`, so a real sign-in uses the 
 - **Tests select by role and accessible name**; `data-testid` only when no role fits.
 - **Cross-owner pieces (F1/F2 L0):** link to another owner's pages only through `lib/links.ts`;
   after a write, `invalidate(STALE_AFTER.<kind>)` (`client.ts`, `keys.ts`); list endpoints use
-  `useCursorList`; new pages call `expectOneMarginColumn` in their browser specs.
-- Routes: add a page by adding a manifest entry in `shell/routes.ts`; owners nest their own
+  `useCursorList`; new pages call `expectOneMarginColumn`, and two-column pages
+  `expectPageGrid`, in their browser specs.
+- Routes: add a page by adding an entry in `shell/manifest.ts` (with its `section`); owners nest their own
   sub-routes under their entry's path (`/library/*`). Source pages link through
   `lib/links.ts` `sourcePageHref`.
 - ICAI text, page images and drafted sheets never go in this directory (the repo is public).

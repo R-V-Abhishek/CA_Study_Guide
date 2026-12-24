@@ -1,51 +1,65 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
-import { api, unwrap, type Schemas } from "../../api/client";
+import { Link, useSearchParams } from "react-router";
+import { api, unwrap } from "../../api/client";
 import { keys } from "../../api/keys";
 import { ConceptTree } from "../../features";
-import { Page, Panel, ProblemMessage, Skeleton } from "../../ui";
-import { paperLine } from "./paperLine";
-import { SearchForm } from "./SearchForm";
+import { reviseHref, topicsHref } from "../../lib/links";
+import { Page, ProblemMessage, Skeleton } from "../../ui";
 
-type PaperSummary = Schemas["Paper"];
-
-/** One paper's tree under a line that counts what the tree lists. */
-function PaperPanel({ paper }: { paper: PaperSummary }) {
-  // The same query as the tree below, so it is fetched once.
-  const tree = useQuery({
-    queryKey: keys.conceptTree(paper.paper),
-    queryFn: () =>
-      unwrap(api.GET("/api/concepts/tree", { params: { query: { paper: paper.paper } } })),
-  });
-  return (
-    <Panel
-      title={`Paper ${paper.paper}: ${paper.title}`}
-      aside={tree.data ? paperLine(tree.data.nodes, paper.items) : undefined}
-    >
-      <ConceptTree paper={paper.paper} label={`Paper ${paper.paper} chapters`} />
-    </Panel>
-  );
-}
-
+/** `/library`: the papers, and the chosen paper's chapters. */
 export function LibraryHome() {
+  const [params] = useSearchParams();
   const papers = useQuery({
     queryKey: keys.papers(),
     queryFn: () => unwrap(api.GET("/api/papers")),
   });
+  const asked = Number(params.get("paper"));
+  const chosen = papers.data?.find((p) => p.paper === asked) ?? papers.data?.[0];
   return (
     <Page
-      title="Library"
-      context="Every paper's chapters and topics, and the questions filed under them."
-      actions={<Link to="/library/documents">All documents</Link>}
+      title="Study"
+      actions={
+        <nav className="view-links" aria-label="Study tools">
+          <Link to={reviseHref()}>Summaries</Link>
+          <Link to="/library/documents">Documents</Link>
+          <Link to={topicsHref()}>Mark topics</Link>
+        </nav>
+      }
     >
-      <SearchForm />
       {papers.isPending && <Skeleton label="Loading papers" variant="rows" />}
       {papers.isError && (
         <ProblemMessage error={papers.error} onRetry={() => void papers.refetch()} />
       )}
-      {papers.data?.map((paper) => (
-        <PaperPanel key={paper.paper} paper={paper} />
-      ))}
+      {papers.data && chosen && (
+        <div className="chapter">
+          <nav aria-label="Papers">
+            <ul className="topic-list">
+              {papers.data.map((p) => (
+                <li key={p.paper}>
+                  <Link
+                    to={`/library?paper=${p.paper}`}
+                    aria-current={p === chosen ? "true" : undefined}
+                  >
+                    <span className="topic-tick">{p.paper}</span>
+                    <span>{p.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="column">
+            <h2 className="sr-only">
+              Paper {chosen.paper}: {chosen.title}
+            </h2>
+            <ConceptTree
+              key={chosen.paper}
+              paper={chosen.paper}
+              openModules
+              label={`Paper ${chosen.paper} chapters`}
+            />
+          </div>
+        </div>
+      )}
     </Page>
   );
 }

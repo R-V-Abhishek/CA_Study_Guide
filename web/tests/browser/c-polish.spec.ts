@@ -10,6 +10,7 @@ import {
   POLISH_SUBJECT,
   expect,
   expectOneMarginColumn,
+  expectPageGrid,
   expectRowActionsOnFirstLine,
   signIn,
   test,
@@ -20,6 +21,7 @@ type Entry = {
   pages: number;
   planned_day: string;
   rolled_over: boolean;
+  pass_no: number;
   concept: { paper: number; path: string };
   chapter: { id: number; title: string; path: string } | null;
 };
@@ -34,117 +36,64 @@ async function today(page: Page): Promise<{ me: SignedIn; day: CalendarDay }> {
   return { me, day: calendar.days[0]! };
 }
 
-const plain = (text: string) => text.replace(/\s+/g, " ").trim();
-
 async function openToday(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 3, name: /^Paper 1/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Next chapter" }).getByRole("link")).toBeVisible();
 }
 
-test("Today groups the plan by paper and chapter, with totals from the calendar", async ({
+test("Today shows one line per chapter and pass, with totals from the calendar", async ({
   page,
 }) => {
   const { day } = await today(page);
   expect(day.planned.length).toBeGreaterThanOrEqual(5);
   await openToday(page);
-
-  // One heading per paper, with the paper's page total in the margin.
-  const papers = [...new Set(day.planned.map((e) => e.concept.paper))].sort();
-  expect(papers).toEqual([1, 4]);
-  for (const paper of papers) {
-    const entries = day.planned.filter((e) => e.concept.paper === paper);
-    const total = entries.reduce((sum, e) => sum + e.pages, 0);
-    expect(total).toBeGreaterThan(0);
-    const heading = page.getByRole("heading", { level: 3, name: new RegExp(`^Paper ${paper}`) });
-    await expect(heading).toBeVisible();
-    const row = heading.locator("xpath=ancestor::*[contains(@class,'today-row')][1]");
-    expect(plain(await row.locator(".margin-cell").innerText())).toBe(`${formatNumber(total)} p`);
-    await expect(row).toContainText(
-      `${entries.length} ${entries.length === 1 ? "topic" : "topics"}`,
-    );
+  const groups = new Map<string, Entry[]>();
+  for (const entry of day.planned) {
+    const key = `${entry.chapter?.id}-${entry.pass_no}`;
+    groups.set(key, [...(groups.get(key) ?? []), entry]);
   }
-  const sum = day.planned.reduce((total, e) => total + e.pages, 0);
-  expect(sum).toBe(day.planned_pages);
+  expect(groups.size).toBeGreaterThan(2);
+  const [first, ...rest] = [...groups.values()];
+  const pages = (entries: Entry[]) => entries.reduce((sum, e) => sum + e.pages, 0);
+  const count = (n: number) => `${formatNumber(n)} ${n === 1 ? "page" : "pages"}`;
 
-  // A chapter subheading for P1/M1/C1 with its three topics.
-  const c1 = day.planned.filter((e) => e.chapter?.path === "P1/M1/C1");
-  expect(c1).toHaveLength(3);
-  const c1Pages = c1.reduce((total, e) => total + e.pages, 0);
-  const sub = page.getByRole("heading", { level: 4, name: displayTitle(c1[0]!.chapter!.title) });
-  await expect(sub).toBeVisible();
-  const subhead = sub.locator("xpath=ancestor::*[contains(@class,'today-subhead')][1]");
-  await expect(subhead).toContainText(`3 topics, ${c1Pages} ${c1Pages === 1 ? "page" : "pages"}`);
-  const rolled = c1.filter((e) => e.rolled_over);
-  expect(rolled).toHaveLength(2);
-  const from = formatDay(rolled[0]!.planned_day, { year: false });
-  await expect(subhead).toContainText(`2 rolled over from ${from}`);
-  // Every chapter has a subheading, one-topic chapters included, unless it is the only
-  // chapter planned for its paper and has one topic (the paper heading names it).
-  const headed = new Set(
-    day.planned
-      .filter((e) => {
-        const paper = day.planned.filter((p) => p.concept.paper === e.concept.paper);
-        const chapters = new Set(paper.map((p) => p.chapter?.id));
-        const same = paper.filter((p) => p.chapter?.id === e.chapter?.id);
-        return e.chapter !== null && (chapters.size > 1 || same.length > 1);
-      })
-      .map((e) => e.chapter!.id),
-  );
-  expect(headed.size).toBeGreaterThan(1);
-  await expect(page.getByRole("heading", { level: 4 })).toHaveCount(headed.size);
-  const c2 = day.planned.find((e) => e.chapter?.path === "P1/M1/C2");
-  expect(c2).toBeDefined();
-  const c2Head = page.getByRole("heading", { level: 4, name: displayTitle(c2!.chapter!.title) });
-  await expect(c2Head).toBeVisible();
+  const next = page.getByRole("region", { name: "Next chapter" });
   await expect(
-    c2Head.locator("xpath=ancestor::*[contains(@class,'today-subhead')][1]"),
-  ).toContainText("1 topic");
-  // Each rolled-over row keeps a short marker, not the repeated date.
-  await expect(page.getByText("rolled over", { exact: true })).toHaveCount(2);
-  await expect(page.getByText(`rolled over from ${from}`, { exact: true })).toHaveCount(0);
+    next.getByRole("heading", { name: displayTitle(first![0]!.chapter!.title) }),
+  ).toBeVisible();
+  await expect(next).toContainText(count(pages(first!)));
+  const rolled = first!.filter((e) => e.rolled_over);
+  if (rolled.length > 0)
+    await expect(next).toContainText(
+      `carried over from ${formatDay(rolled[0]!.planned_day, { year: false })}`,
+    );
 
-  await expectOneMarginColumn(page, 5);
-});
-
-test("a group collapses and opens again", async ({ page }) => {
-  const { day } = await today(page);
-  await openToday(page);
-  const row = page.locator(".today-entry");
-  await expect(row).toHaveCount(day.planned.length);
-  const toggle = page.getByRole("button", { name: /^Collapse Paper 4/ });
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await toggle.click();
-  await expect(page.getByRole("button", { name: /^Expand Paper 4/ })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
-  await expect(row).toHaveCount(day.planned.length - 1);
-  await page.getByRole("button", { name: /^Expand Paper 4/ }).click();
-  await expect(row).toHaveCount(day.planned.length);
+  const later = page.getByRole("list", { name: "Later today" });
+  await expect(later.getByRole("listitem")).toHaveCount(rest.length);
+  for (const [i, entries] of rest.entries()) {
+    const row = later.getByRole("listitem").nth(i);
+    const verb = entries[0]!.pass_no === 1 ? "Read" : "Revise";
+    await expect(row).toContainText(`${verb} ${displayTitle(entries[0]!.chapter!.title)}`);
+    await expect(row).toContainText(`Paper ${entries[0]!.concept.paper}`);
+    await expect(row).toContainText(count(pages(entries)));
+  }
+  expect(pages(day.planned)).toBe(day.planned_pages);
 });
 
 for (const [width, height] of [
-  [1440, 900],
-  [1024, 800],
+  [1440, 820],
+  [1280, 820],
 ] as const) {
-  test(`Today rows keep their actions on the title's first line at ${width} px`, async ({
-    page,
-  }) => {
+  test(`Today fits one screen at ${width} px`, async ({ page }) => {
     await today(page);
     await page.setViewportSize({ width, height });
     await openToday(page);
-    await expectRowActionsOnFirstLine(
-      page,
-      { rows: ".today-entry", title: ".today-entry-title", actions: ".today-entry-actions" },
-      5,
+    await expectPageGrid(page);
+    const scrolls = await page.evaluate(
+      () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
     );
-    // Each margin figure is one line.
-    const lines = await page.evaluate(() =>
-      [...document.querySelectorAll(".today-row .margin-cell")].map(
-        (el) => el.getClientRects()[0]!.height < 24,
-      ),
-    );
-    expect(lines.every(Boolean)).toBe(true);
+    expect(scrolls).toBeLessThanOrEqual(0);
+    expect(await page.locator("a, button, input").count()).toBeLessThan(30);
   });
 }
 
@@ -172,9 +121,12 @@ test("Topics rows keep their actions beside the figures, not the chapter name", 
   expect(gap.actionsLeft).toBeGreaterThanOrEqual(gap.titleRight);
 });
 
-test("the Today progress table has a row per paper and no '0 of 0 pages'", async ({ page }) => {
+test("the per-pass table on Progress has a row per paper and no '0 of 0 pages'", async ({
+  page,
+}) => {
   await signIn(page.request, POLISH_SUBJECT, "Polish");
-  await page.goto("/");
+  await page.goto("/analysis");
+  await page.getByRole("button", { name: "Show details" }).click();
   const table = page.getByRole("table", { name: /Topics studied in each pass/ });
   await expect(table).toBeVisible();
   for (const name of [
@@ -252,7 +204,6 @@ test("the month grid shows planned pages only on future days and dims other mont
   await page.goto("/plan/calendar");
   const cell = (day: string) => page.locator(`a.cal-cell[href$="${day}"]`);
   await expect(cell(me.today)).toBeVisible();
-  await expect(page.getByText("Each day shows pages planned, then pages learnt")).toBeVisible();
   const future = await page.evaluate((current) => {
     return [...document.querySelectorAll("a.cal-cell")]
       .filter((el) => (el.getAttribute("href") ?? "").slice(-10) > current)
@@ -262,7 +213,7 @@ test("the month grid shows planned pages only on future days and dims other mont
   const outside = await page.locator('a.cal-cell[data-outside="true"]').count();
   const month = monthWeeks(monthOf(me.today)).flat();
   expect(outside).toBe(month.filter((d) => monthOf(d) !== monthOf(me.today)).length);
-  await expectOneMarginColumn(page);
+  await expectPageGrid(page);
 });
 
 test("the Draft summary pairs each figure with its label", async ({ page }, testInfo) => {
@@ -303,7 +254,7 @@ test("the Draft summary pairs each figure with its label", async ({ page }, test
 
 for (const theme of ["light", "dark"] as const) {
   for (const [name, path, ready] of [
-    ["Today", "/", "Planned today"],
+    ["Today", "/", "Next chapter"],
     ["Plan calendar", "/plan/calendar", "Month"],
     ["Plan weeks", "/plan/calendar?view=weeks", "Weeks"],
     ["Plan topics", "/plan/topics", "Topics"],
@@ -313,7 +264,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto(path);
       if (path === "/") {
-        await expect(page.getByRole("heading", { level: 3, name: /^Paper 1/ })).toBeVisible();
+        await expect(page.getByRole("region", { name: "Next chapter" })).toBeVisible();
       } else {
         await expect(page.getByRole("heading", { level: 1, name: "Plan" })).toBeVisible();
         await expect(
@@ -351,7 +302,7 @@ test.describe("at 375 px", () => {
       await signIn(page.request, POLISH_SUBJECT, "Polish");
       await page.goto(path);
       if (path === "/") {
-        await expect(page.getByRole("heading", { level: 3, name: /^Paper 1/ })).toBeVisible();
+        await expect(page.getByRole("region", { name: "Next chapter" })).toBeVisible();
       } else {
         await expect(page.getByRole("button", { name: "Weeks", exact: true })).toBeVisible();
         await expect(page.locator("a.cal-cell, [data-day]").first()).toBeVisible();

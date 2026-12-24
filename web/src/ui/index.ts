@@ -27,9 +27,11 @@ export {
 } from "./Field";
 export { Icon, type IconName, type IconProps } from "./Icon";
 export {
+  Columns,
   MarginRow,
   Page,
   Panel,
+  type ColumnsProps,
   type MarginRowProps,
   type PageProps,
   type PanelProps,

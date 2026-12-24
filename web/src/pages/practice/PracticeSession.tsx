@@ -4,20 +4,13 @@ import { Link, useSearchParams } from "react-router";
 import { api, invalidate, unwrap, type Schemas } from "../../api/client";
 import { keys, STALE_AFTER } from "../../api/keys";
 import { ItemView } from "../../features";
-import {
-  itemHref,
-  practiceHref,
-  sourcePageHref,
-  type PracticeMode,
-  type PracticeTarget,
-} from "../../lib/links";
+import { itemHref, practiceHref, type PracticeMode, type PracticeTarget } from "../../lib/links";
 import { ExamLinksPanel, ExaminerCommentsPanel } from "../analysis/ItemPanels";
 import { Button, CheckboxField, EmptyState, Page, ProblemMessage, Skeleton } from "../../ui";
 import {
   choiceLetter,
   elapsedSeconds,
   GRADES,
-  modeMarginLabel,
   parseMode,
   parseTarget,
   type Grade,
@@ -51,12 +44,13 @@ function Round({
       void invalidate(STALE_AFTER.attempt);
     },
   });
+  const [showPage, setShowPage] = useState(false);
   const isMcq = item.kind === "mcq";
   const chosen = done?.mcq_choice ?? null;
   const gradeLabel = GRADES.find((g) => g.value === done?.grade)?.label;
 
   const mcqOptions = (
-    <div role="group" aria-label="Choose an answer" className="grid gap-2">
+    <div role="group" aria-label="Choose an answer" className="options">
       {(item.mcq_options ?? []).map((option, index) => {
         const letter = choiceLetter(index);
         const isChosen = chosen === letter;
@@ -116,18 +110,27 @@ function Round({
 
   return (
     <>
-      <p className="text-secondary" aria-live="polite">
-        {remaining} not yet attempted in this set.
-      </p>
       <ItemView
         item={item}
         showAnswer={isMcq ? done !== null : revealed}
         {...(isMcq ? {} : { onShowAnswer: () => setRevealed(true) })}
         mcqOptions={isMcq ? mcqOptions : undefined}
         actions={actions}
+        sourcePage={showPage}
+        answerBeside
       />
-      <div className="flex flex-wrap gap-x-6">
-        <Link to={sourcePageHref(item.document.id, item.pages.start)}>Open the source page</Link>
+      <div className="session-links">
+        <span className="text-secondary" aria-live="polite">
+          {remaining} not yet attempted in this set.
+        </span>
+        <Button
+          size="sm"
+          variant="quiet"
+          aria-expanded={showPage}
+          onClick={() => setShowPage(!showPage)}
+        >
+          {showPage ? "Hide the source page" : "Show the source page"}
+        </Button>
         <Link to={itemHref(item.id)}>Read this question in the library</Link>
       </div>
       {/* Held back until the answer is shown: the examiner's comments discuss the answer. */}
@@ -167,22 +170,7 @@ function Session({ target, mode }: { target: PracticeTarget; mode: PracticeMode 
   const includeOutdated = outdated ?? settings.data?.show_outdated ?? false;
 
   return (
-    <Page
-      title="Practice"
-      margin={<b>{modeMarginLabel(mode)}</b>}
-      context="Answer, then check yourself against the source page beside each question."
-      actions={<Link to="/practice">Choose something else</Link>}
-    >
-      <CheckboxField
-        label="Include outdated questions"
-        name="include_outdated"
-        checked={includeOutdated}
-        hint="Outdated questions cite law that has since changed."
-        onChange={(checked) => {
-          setOutdated(checked);
-          setRound((r) => r + 1);
-        }}
-      />
+    <Page title="Practice" titleHidden>
       {next.isError && next.variables === round ? (
         <ProblemMessage error={next.error} onRetry={() => load(round)} />
       ) : current === null ? (
@@ -217,6 +205,16 @@ function Session({ target, mode }: { target: PracticeTarget; mode: PracticeMode 
           onNext={() => setRound((r) => r + 1)}
         />
       )}
+      <CheckboxField
+        label="Include outdated questions"
+        name="include_outdated"
+        checked={includeOutdated}
+        hint="Outdated questions cite law that has since changed."
+        onChange={(checked) => {
+          setOutdated(checked);
+          setRound((r) => r + 1);
+        }}
+      />
     </Page>
   );
 }

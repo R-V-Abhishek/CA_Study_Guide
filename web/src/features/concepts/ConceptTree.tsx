@@ -24,6 +24,8 @@ export type ConceptTreeProps = {
   titleHref?: (node: ConceptNode) => string | null;
   /** Which pass the progress fraction counts (1 = first read). */
   pass?: 1 | 2 | 3 | 4;
+  /** Shows a paper's chapters straight away by opening its modules, whose names say little. */
+  openModules?: boolean;
   /** Rows expanded on first render, e.g. a concept's ancestors when opened at it. */
   initiallyExpanded?: readonly number[];
 };
@@ -40,13 +42,18 @@ export function ConceptTree({
   rowMargin,
   titleHref = (node) => conceptHref(node.id),
   pass = 1,
+  openModules = false,
   initiallyExpanded = [],
 }: ConceptTreeProps) {
   const tree = useQuery({
     queryKey: keys.conceptTree(paper),
     queryFn: () => unwrap(api.GET("/api/concepts/tree", { params: { query: { paper } } })),
   });
-  const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set(initiallyExpanded));
+  const [initial] = useState<ReadonlySet<number>>(() => new Set(initiallyExpanded));
+  // Rows the reader has switched away from their first state.
+  const [toggled, setToggled] = useState<ReadonlySet<number>>(new Set());
+  const isOpen = (node: ConceptNode) =>
+    (initial.has(node.id) || (openModules && node.kind === "module")) !== toggled.has(node.id);
   const children = useMemo(() => {
     const map = new Map<number | null, ConceptNode[]>();
     for (const node of tree.data?.nodes ?? []) {
@@ -63,7 +70,7 @@ export function ConceptTree({
     return <ProblemMessage error={tree.error} onRetry={() => void tree.refetch()} />;
 
   const toggle = (id: number) =>
-    setExpanded((current) => {
+    setToggled((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -83,9 +90,7 @@ export function ConceptTree({
         name={displayTitle(node.title)}
         title={href ? <Link to={href}>{displayTitle(node.title)}</Link> : displayTitle(node.title)}
         level={level}
-        {...(kids.length
-          ? { expanded: expanded.has(node.id), onToggle: () => toggle(node.id) }
-          : {})}
+        {...(kids.length ? { expanded: isOpen(node), onToggle: () => toggle(node.id) } : {})}
         margin={rowMargin?.(node)}
         progress={
           progress && <ProgressFraction done={progress.done} total={progress.total} unit="topics" />
@@ -95,19 +100,19 @@ export function ConceptTree({
           <>
             {node.sheet_id != null && (
               <Link className="tree-count" to={sheetHref(node.sheet_id)}>
-                Revision sheet<span className="sr-only"> for {displayTitle(node.title)}</span>
+                Summary<span className="sr-only"> for {displayTitle(node.title)}</span>
               </Link>
             )}
             {node.items > 0 && (
               <span className="tree-count">
-                {node.items} {node.items === 1 ? "item" : "items"}
+                {node.items} {node.items === 1 ? "question" : "questions"}
               </span>
             )}
           </>
         }
         actions={rowActions?.(node)}
       >
-        {kids.length > 0 && expanded.has(node.id) ? kids.map((kid) => row(kid, level + 1)) : null}
+        {kids.length > 0 && isOpen(node) ? kids.map((kid) => row(kid, level + 1)) : null}
       </TreeRow>
     );
   };

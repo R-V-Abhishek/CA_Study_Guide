@@ -44,6 +44,9 @@
 .slot-facts {
   font-size: 13px;
 }
+.slot-links a {
+  color: var(--ledger);
+}
 .slot-links {
   display: flex;
   flex-wrap: wrap;
@@ -78,9 +81,8 @@
   color: var(--hook);
 }
 .examiner-comment {
+  max-width: 80ch;
   margin: 0;
-  padding: 2px 0 2px 12px;
-  border-left: 3px solid var(--hook);
   white-space: pre-line;
 }
 .examiner-comment-meta {
@@ -98,14 +100,4 @@
   display: block;
   font-weight: 600;
   margin-bottom: 4px;
-}
-
-/* ---------- marks at risk ---------- */
-.risk-bar {
-  display: inline-block;
-  height: 8px;
-  min-width: 2px;
-  background: var(--margin);
-  border-radius: 1px;
-  vertical-align: middle;
 }

@@ -16,6 +16,20 @@ export function conceptHref(conceptId: number): string {
   return `/library/concepts/${conceptId}`;
 }
 
+export type ChapterView = "read" | "questions" | "notes";
+
+/** A chapter's page (U1): reading, questions and notes, opened at a topic when given. */
+export function chapterHref(
+  conceptId: number,
+  at: { topic?: number; view?: ChapterView } = {},
+): string {
+  const params = new URLSearchParams();
+  if (at.topic !== undefined && at.topic !== conceptId) params.set("topic", String(at.topic));
+  if (at.view !== undefined && at.view !== "read") params.set("view", at.view);
+  const query = params.toString();
+  return `${conceptHref(conceptId)}${query ? `?${query}` : ""}`;
+}
+
 /** A document's page in the library (F1, lane A). */
 export function documentHref(documentId: number): string {
   return `/library/documents/${documentId}`;

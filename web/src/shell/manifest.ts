@@ -1,10 +1,8 @@
 /**
- * The navigation manifest as plain data (F0 contract 4), importable by Playwright tests.
- * `routes.ts` pairs each entry with its lazy page; the rail and the router are built from it.
- * Settings is F0's first real page. Sign out is a rail action, not a route.
+ * The navigation manifest as plain data (F0 contract 4, U1 contract C3), importable by Playwright
+ * tests. `MANIFEST` lists every route; `routes.ts` pairs each with its lazy page. The header
+ * shows the four `SECTIONS`, and each route lights up the section it belongs to.
  */
-import type { IconName } from "../ui/Icon";
-
 export type RouteOwner = "F0" | "F1" | "F2" | "R1" | "A1";
 export type RouteId =
   | "today"
@@ -17,62 +15,62 @@ export type RouteId =
   | "attention"
   | "settings";
 
+export type SectionId = "today" | "study" | "practice" | "progress" | "account";
+
 export type ManifestEntry = {
   id: RouteId;
   path: string;
   label: string;
-  icon: IconName;
   owner: RouteOwner;
-  /** main: the rail's list; footer: the rail's lower list, above Sign out. */
-  place: "main" | "footer";
+  /** The header entry this page belongs to; `account` pages are in the account menu. */
+  section: SectionId;
 };
 
 export const MANIFEST: readonly ManifestEntry[] = [
-  { id: "today", path: "/", label: "Today", icon: "today", owner: "F2", place: "main" },
-  { id: "plan", path: "/plan", label: "Plan", icon: "plan", owner: "F2", place: "main" },
-  {
-    id: "library",
-    path: "/library",
-    label: "Library",
-    icon: "library",
-    owner: "F1",
-    place: "main",
-  },
-  {
-    id: "practice",
-    path: "/practice",
-    label: "Practice",
-    icon: "practice",
-    owner: "F1",
-    place: "main",
-  },
-  { id: "mocks", path: "/mocks", label: "Mocks", icon: "mocks", owner: "F1", place: "main" },
-  {
-    id: "analysis",
-    path: "/analysis",
-    label: "Analysis",
-    icon: "analysis",
-    owner: "A1",
-    place: "main",
-  },
-  { id: "revise", path: "/revise", label: "Revise", icon: "revise", owner: "R1", place: "main" },
+  { id: "today", path: "/", label: "Today", owner: "F2", section: "today" },
+  { id: "library", path: "/library", label: "Study", owner: "F1", section: "study" },
+  { id: "revise", path: "/revise", label: "Summaries", owner: "R1", section: "study" },
+  { id: "practice", path: "/practice", label: "Practice", owner: "F1", section: "practice" },
+  { id: "mocks", path: "/mocks", label: "Timed papers", owner: "F1", section: "practice" },
+  { id: "analysis", path: "/analysis", label: "Progress", owner: "A1", section: "progress" },
+  { id: "plan", path: "/plan", label: "Plan", owner: "F2", section: "progress" },
+  { id: "settings", path: "/settings", label: "Settings", owner: "F0", section: "account" },
   {
     id: "attention",
     path: "/attention",
-    label: "Attention",
-    icon: "attention",
+    label: "Content problems",
     owner: "F1",
-    place: "main",
-  },
-  {
-    id: "settings",
-    path: "/settings",
-    label: "Settings",
-    icon: "settings",
-    owner: "F0",
-    place: "footer",
+    section: "account",
   },
 ];
+
+/** The header, in order. Each links to its section's first page. */
+export const SECTIONS: readonly { id: SectionId; path: string; label: string }[] = [
+  { id: "today", path: "/", label: "Today" },
+  { id: "study", path: "/library", label: "Study" },
+  { id: "practice", path: "/practice", label: "Practice" },
+  { id: "progress", path: "/analysis", label: "Progress" },
+];
+
+/** The manifest entry for a path: `/` only matches exactly, others also match below them. */
+export function entryFor(pathname: string): ManifestEntry | undefined {
+  return MANIFEST.find((entry) =>
+    entry.path === "/"
+      ? pathname === "/"
+      : pathname === entry.path || pathname.startsWith(`${entry.path}/`),
+  );
+}
+
+/** The header section a path lights up. The marking tree lives under the plan but is Study. */
+export function sectionFor(pathname: string): SectionId | undefined {
+  if (pathname === "/plan/topics") return "study";
+  return entryFor(pathname)?.section;
+}
+
+/** Pages that answer one question at a time hide the navigation. */
+export function isFocusPath(pathname: string): boolean {
+  return pathname === "/practice/session" || /^\/mocks\/\d+$/.test(pathname);
+}
 
 export const SIGN_IN_PATH = "/sign-in";
 export const DESIGN_PATH = "/design";

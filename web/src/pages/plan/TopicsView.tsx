@@ -97,7 +97,7 @@ function Controls({
   today: string;
 }) {
   return (
-    <MarginRow note={<b>Log a pass</b>}>
+    <MarginRow>
       <div className="flex flex-wrap items-end gap-4 py-2">
         <SelectField
           label="Pass"
@@ -347,7 +347,7 @@ function Trees({ today }: { today: string }) {
   const failed = papers.error ?? settings.error ?? (conceptId !== null ? concept.error : null);
   return (
     <>
-      <Panel title="Topics" margin={formatDay(today)}>
+      <Panel title="Topics">
         <Controls pass={pass} setPass={setPass} day={day} setDay={setDayChoice} today={today} />
         {day !== today && (
           <MarginRow>

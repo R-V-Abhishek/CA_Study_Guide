@@ -3,11 +3,21 @@ import { Link, Navigate, Route, Routes, useParams, useSearchParams } from "react
 import type { Schemas } from "../../api/client";
 import { displayTitle } from "../../lib/format";
 import { analysisHref, type AnalysisView } from "../../lib/links";
-import { EmptyState, Page, SelectField, Tabs, type TabItem } from "../../ui";
+import {
+  Button,
+  Columns,
+  EmptyState,
+  Page,
+  Panel,
+  SelectField,
+  Tabs,
+  type TabItem,
+} from "../../ui";
 import { AnalysisLoaded } from "./AnalysisLoaded";
 import { HISTORY_NOTE } from "./analysisLogic";
 import { Abc, Declared, Heatmap, SkipRisk, TypeMix } from "./ChapterViews";
 import { CommentBody, commentWhere } from "./Comments";
+import { PassPanel } from "./PassPanel";
 import { Overlap, Provisions } from "./ProvisionViews";
 import {
   useChapterComments,
@@ -17,7 +27,7 @@ import {
   useRisk,
   useSlots,
 } from "./queries";
-import { RiskList } from "./RiskViews";
+import { Coverage, RiskList, WorthNext } from "./RiskViews";
 import { SlotGrid } from "./SlotGrid";
 
 type ChapterAnalysis = Schemas["ChapterAnalysis"];
@@ -41,11 +51,11 @@ function PaperLinks({ current }: { current?: number }) {
   return (
     <nav aria-label="Papers">
       <ul className="analysis-papers">
-        <li>
-          <Link to={analysisHref()} aria-current={current === undefined ? "page" : undefined}>
-            Marks at risk
-          </Link>
-        </li>
+        {current !== undefined && (
+          <li>
+            <Link to={analysisHref()}>All papers</Link>
+          </li>
+        )}
         {PAPERS.map((paper) => (
           <li key={paper}>
             <Link to={analysisHref(paper)} aria-current={current === paper ? "page" : undefined}>
@@ -192,11 +202,7 @@ function PaperAnalysis() {
     panel: v.id === view ? panelFor(v.id, paper) : null,
   }));
   return (
-    <Page
-      title="Analysis"
-      margin={<b>Paper {paper}</b>}
-      context={`${PAPER_SENTENCE} ${HISTORY_NOTE}`}
-    >
+    <Page title={`Paper ${paper} past papers`} context={`${PAPER_SENTENCE} ${HISTORY_NOTE}`}>
       <PaperLinks current={paper} />
       <div className="analysis-tabs-wrap">
         <Tabs
@@ -210,27 +216,49 @@ function PaperAnalysis() {
   );
 }
 
-function RiskHome() {
+function ProgressHome() {
   const query = useRisk();
+  const [full, setFull] = useState(false);
+  const built = query.data && query.data.generated_at !== null ? query.data : null;
   return (
-    <Page
-      title="Analysis"
-      margin={<b>Marks at risk</b>}
-      context={`${PAPER_SENTENCE} ${HISTORY_NOTE}`}
-    >
-      <PaperLinks />
-      <AnalysisLoaded query={query} label="Loading marks at risk">
-        {(data) => <RiskList data={data} />}
+    <Page title="Progress" actions={<Link to="/plan/calendar">Open calendar</Link>}>
+      <AnalysisLoaded query={query} label="Loading progress" basisLast>
+        {(data) => (
+          <Columns
+            start={
+              <>
+                <Panel title="Marks covered">
+                  <Coverage data={data} />
+                </Panel>
+                <Panel title="Past papers">
+                  <PaperLinks />
+                </Panel>
+              </>
+            }
+            end={
+              <Panel title="Worth the most marks next">
+                <WorthNext data={data} />
+              </Panel>
+            }
+          />
+        )}
       </AnalysisLoaded>
+      <p>
+        <Button size="sm" variant="quiet" aria-expanded={full} onClick={() => setFull(!full)}>
+          {full ? "Hide details" : "Show details"}
+        </Button>
+      </p>
+      {full && <PassPanel />}
+      {full && built && <RiskList data={built} />}
     </Page>
   );
 }
 
-/** `/analysis` (marks at risk) and `/analysis/:paper?view=` (that paper's analyses). */
+/** `/analysis` (marks covered, and what to study next) and `/analysis/:paper?view=` (that paper's analyses). */
 export default function AnalysisPage() {
   return (
     <Routes>
-      <Route index element={<RiskHome />} />
+      <Route index element={<ProgressHome />} />
       <Route path=":paper" element={<PaperAnalysis />} />
       <Route path="*" element={<Navigate to="/analysis" replace />} />
     </Routes>

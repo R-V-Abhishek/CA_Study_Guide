@@ -3,8 +3,8 @@ import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Suspense, useEffect, useRef, useState } from "react";
 import {
   createBrowserRouter,
+  Link,
   Navigate,
-  NavLink,
   Outlet,
   RouterProvider,
   useLocation,
@@ -26,23 +26,16 @@ import {
   DESIGN_PATH,
   DesignGallery,
   NotFoundPage,
-  RAIL,
-  RAIL_FOOTER,
   ROUTES,
   SIGN_IN_PATH,
   SignInPage,
 } from "./routes";
+import { entryFor, isFocusPath, MANIFEST, SECTIONS, sectionFor } from "./manifest";
 
 const SITE = "CA Final study";
 
-/** The manifest entry for a path: `/` only matches exactly, others also match below them. */
 export function titleFor(pathname: string): string {
-  const entry = ROUTES.find((route) =>
-    route.path === "/"
-      ? pathname === "/"
-      : pathname === route.path || pathname.startsWith(`${route.path}/`),
-  );
-  return `${entry?.label ?? "Page not found"} — ${SITE}`;
+  return `${entryFor(pathname)?.label ?? "Page not found"} — ${SITE}`;
 }
 
 /** On every navigation inside the shell: set the document title and move focus to the page. */
@@ -55,7 +48,9 @@ function useNavigationEffects(): void {
       first.current = false;
       return;
     }
-    document.getElementById("main")?.focus();
+    const main = document.getElementById("main");
+    // A page that focused its own field (Search) keeps it.
+    if (!main?.contains(document.activeElement)) main?.focus();
   }, [pathname]);
 }
 
@@ -73,23 +68,20 @@ function SignOutButton() {
     await navigate(SIGN_IN_PATH, { replace: true });
   };
   return (
-    <button type="button" className="rail-action" onClick={() => void signOut()}>
+    <button type="button" onClick={() => void signOut()}>
       Sign out
     </button>
   );
 }
 
-/**
- * The rail. Below 900 px it collapses to a bar with the site name and a Menu button that
- * shows the same links as a disclosure (F12 polish P4); it closes on navigation and on Escape.
- */
-function Rail() {
+/** Settings, the content checks and Sign out: a disclosure that closes on navigation and Escape. */
+function AccountMenu() {
   const location = useLocation();
   // Open only on the page where it was opened: any navigation closes it, with no effect.
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === location.pathname;
   const toggle = useRef<HTMLButtonElement>(null);
-  // Escape closes it wherever focus is (WebKit doesn't focus a clicked button).
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -97,39 +89,78 @@ function Rail() {
       setOpenAt(null);
       toggle.current?.focus();
     };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpenAt(null);
+    };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, [open]);
+  const current = entryFor(location.pathname);
   return (
-    <nav className="rail" aria-label="Main" data-open={open}>
-      <div className="rail-bar">
-        <span className="rail-brand">{SITE}</span>
-        <button
-          ref={toggle}
-          type="button"
-          className="rail-menu"
-          aria-expanded={open}
-          aria-controls="rail-links"
-          onClick={() => setOpenAt(open ? null : location.pathname)}
-        >
-          {open ? "Close menu" : "Menu"}
-        </button>
-      </div>
-      <div className="rail-links" id="rail-links">
-        {RAIL.map((entry) => (
-          <NavLink key={entry.path} to={entry.path} end={entry.path === "/"}>
-            <Icon name={entry.icon} /> {entry.label}
-          </NavLink>
-        ))}
-        <span className="rail-spacer"></span>
-        {RAIL_FOOTER.map((entry) => (
-          <NavLink key={entry.path} to={entry.path}>
-            <Icon name={entry.icon} /> {entry.label}
-          </NavLink>
+    <div className="account" ref={box}>
+      <button
+        ref={toggle}
+        type="button"
+        className="account-toggle"
+        aria-label="Account"
+        aria-expanded={open}
+        aria-controls="account-menu"
+        onClick={() => setOpenAt(open ? null : location.pathname)}
+      >
+        <Icon name="account" />
+      </button>
+      <nav id="account-menu" className="account-menu" aria-label="Account" hidden={!open}>
+        {MANIFEST.filter((entry) => entry.section === "account").map((entry) => (
+          <Link
+            key={entry.path}
+            to={entry.path}
+            aria-current={current === entry ? "page" : undefined}
+          >
+            {entry.label}
+          </Link>
         ))}
         <SignOutButton />
+      </nav>
+    </div>
+  );
+}
+
+/** The header: four sections, search and the account menu. A question page shows only a way back. */
+function TopBar() {
+  const { pathname } = useLocation();
+  if (isFocusPath(pathname)) {
+    const back = entryFor(pathname)!;
+    return (
+      <header className="topbar">
+        <Link to={back.path}>Back to {back.label}</Link>
+      </header>
+    );
+  }
+  const section = sectionFor(pathname);
+  return (
+    <header className="topbar">
+      <nav className="topbar-nav" aria-label="Main">
+        {SECTIONS.map((entry) => (
+          <Link
+            key={entry.id}
+            to={entry.path}
+            aria-current={entry.id === section ? "page" : undefined}
+          >
+            {entry.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="topbar-tools">
+        <Link to="/library/search" aria-label="Search">
+          <Icon name="search" />
+        </Link>
+        <AccountMenu />
       </div>
-    </nav>
+    </header>
   );
 }
 
@@ -148,7 +179,7 @@ function Shell() {
         Skip to content
       </a>
       <div className="app">
-        <Rail />
+        <TopBar />
         <main className="main" id="main" tabIndex={-1}>
           <ErrorBoundary resetKey={location.pathname}>
             <Suspense fallback={<Skeleton label="Loading page" />}>
