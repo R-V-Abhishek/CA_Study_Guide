@@ -109,6 +109,20 @@ def test_draft_with_exam_before_start_places_nothing() -> None:
     assert result.unplaced_by_pass == {1: 4, 2: 4, 3: 4, 4: 4}
 
 
+def test_a_held_or_logged_revision_is_not_planned_again_after_its_first_read() -> None:
+    held_on, logged_on = date(2026, 12, 20), date(2026, 12, 6)
+    held = [Held(4, 2, held_on, 1)]  # its first read is still to be placed
+    done = {2: {5: logged_on}}  # a revision logged before the first read
+    result = draft(_units(), done, held, START, EXAM, 6, ALL_DAYS, INTERVALS)
+    keys = [(e.concept_id, e.pass_no) for e in result.entries]
+    assert len(keys) == len(set(keys))
+    assert (4, 1) in keys and (4, 2) not in keys
+    assert (5, 1) in keys and (5, 2) not in keys
+    days = {(e.concept_id, e.pass_no): e.day for e in result.entries}
+    assert days[(4, 3)] > held_on  # the next revision follows the held day
+    assert days[(5, 3)] > days[(5, 1)]
+
+
 def test_unplaced_by_pass_excludes_done_and_held_passes() -> None:
     done: Done = {1: {4: date(2026, 12, 1)}}
     held = [Held(5, 1, date(2026, 12, 7), 3)]

@@ -155,6 +155,23 @@ def test_draft_preview_apply_and_redraft_keeps_manual(client: TestClient, seed: 
     assert len(after) == len(planned)
 
 
+def test_redraft_keeps_a_moved_revision(client: TestClient, seed: Seed) -> None:
+    _set_exam(client, papers=[1], daily_pages=4)
+    applied = client.post("/api/plan/draft", json={"apply": True}).json()["entries"]
+    revision = next(e for e in applied if e["pass_no"] == 2)
+    moved_day = (TODAY + timedelta(days=20)).isoformat()
+    client.patch(f"/api/plan/entries/{revision['id']}", json={"day": moved_day})
+    again = client.post("/api/plan/draft", json={"apply": True})
+    assert again.status_code == 200
+    after = client.get("/api/plan", params={"from": "2026-12-01", "to": EXAM}).json()["entries"]
+    same = [
+        e for e in after if (e["concept"]["id"], e["pass_no"]) == (revision["concept"]["id"], 2)
+    ]
+    assert [(e["id"], e["day"], e["origin"]) for e in same] == [
+        (revision["id"], moved_day, "manual")
+    ]
+
+
 def test_draft_reports_unplaced_when_it_cannot_fit(client: TestClient, seed: Seed) -> None:
     body = client.get("/api/settings").json()
     body.update(exam_date=(TODAY + timedelta(days=3)).isoformat(), daily_pages=2, papers=[1])

@@ -182,12 +182,16 @@ def draft(
     def place(concept_id: int, pass_no: int, day: date, weight: int) -> None:
         used[day] += weight
         result.entries.append(DraftEntry(concept_id, pass_no, day, weight))
-        if pass_no < 4:
-            due, _ = due_date(day, pass_no + 1, intervals, exam_date)
-            heapq.heappush(
-                pending,
-                (max(due, day + timedelta(days=1)), pass_no + 1, orders[concept_id], concept_id),
-            )
+        base = day
+        for later in range(pass_no + 1, PASSES[-1] + 1):
+            fixed = done.get(later, {}).get(concept_id) or held_day.get((concept_id, later))
+            if fixed is not None:  # logged or held: never planned again; the next pass follows it
+                base = max(base, fixed)
+                continue
+            due, _ = due_date(base, later, intervals, exam_date)
+            due = max(due, base + timedelta(days=1))
+            heapq.heappush(pending, (due, later, orders[concept_id], concept_id))
+            break
 
     for day in days:
         deferred = []
