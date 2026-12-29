@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>com.castudy.pull-backup</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>__HOME__/Library/Application Support/castudy2/pull_backup.sh</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>CASTUDY2_PULL_DEST</key><string>__DEST__</string>
+    </dict>
+    <!-- Daily, because the Mac or Tailscale may be off on any one day. A missed time runs on wake. -->
+    <key>StartCalendarInterval</key>
+    <dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>30</integer></dict>
+    <key>ProcessType</key><string>Background</string>
+    <key>StandardOutPath</key><string>__HOME__/Library/Logs/castudy2-pull-backup.log</string>
+    <key>StandardErrorPath</key><string>__HOME__/Library/Logs/castudy2-pull-backup.log</string>
+</dict>
+</plist>
