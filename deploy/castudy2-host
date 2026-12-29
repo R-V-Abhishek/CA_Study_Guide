@@ -320,11 +320,12 @@ scratch_steps() { # snapshot name
     run docker run -d --name "$SCRATCH_CTR" --network "$SCRATCH_NET" -e POSTGRES_USER=castudy \
         -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=castudy --tmpfs /var/lib/postgresql/data postgres:16.16-bookworm || return 1
     if [[ $DRY != 1 ]]; then
+        # Over TCP: the entrypoint's first-run server listens only on the socket, then restarts.
         for ((i = 0; i < 60; i++)); do
-            docker exec "$SCRATCH_CTR" pg_isready -U castudy -d castudy >/dev/null 2>&1 && break
+            docker exec "$SCRATCH_CTR" pg_isready -h 127.0.0.1 -U castudy -d castudy >/dev/null 2>&1 && break
             sleep "${CASTUDY2_READY_SLEEP:-1}"
         done
-        docker exec "$SCRATCH_CTR" pg_isready -U castudy -d castudy >/dev/null || { log "the scratch Postgres did not start"; return 1; }
+        docker exec "$SCRATCH_CTR" pg_isready -h 127.0.0.1 -U castudy -d castudy >/dev/null || { log "the scratch Postgres did not start"; return 1; }
     fi
     run docker run --rm --network "$SCRATCH_NET" --read-only --tmpfs /tmp --cap-drop ALL \
         --user "$(id -u):$(id -g)" --security-opt no-new-privileges:true -v "$BACKUPS:$CONT_BACKUPS:ro" \

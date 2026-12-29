@@ -574,6 +574,14 @@ def test_verify_recovery_records_a_pass_and_cleans_up(host: Host) -> None:
     assert recovery["passed"] is True and recovery["at"] > "2026-12-12T01:00:00Z"  # type: ignore[index]
 
 
+def test_scratch_readiness_is_checked_over_tcp() -> None:
+    # The Postgres entrypoint first runs a socket-only server and then restarts it, so a socket
+    # check can pass just before the database goes away again.
+    checks = [line for line in SCRIPT.read_text().splitlines() if "pg_isready" in line]
+    assert checks
+    assert all("pg_isready -h 127.0.0.1" in line for line in checks)
+
+
 def test_verify_recovery_needs_a_restore_first(host: Host) -> None:
     host.write_receipt({"version": "0.4.0"})
     result = host.run("verify-recovery")
