@@ -63,12 +63,17 @@ test("entries move by drag and by keyboard, stay manual, and survive a redraft",
   const me = await startAccount(page, "edit", testInfo.project.name);
   await applyDraft(page);
 
-  const entries = (await plan(page, me)).filter((e) => e.id !== null && e.pass_no === 1);
+  const entries = (await plan(page, me)).filter((e) => e.id !== null);
   expect(entries.length).toBeGreaterThan(2);
-  // Two first-read entries in the same future month, with free days around them.
-  const first = entries.find((e) => e.day > me.today)!;
-  const month = monthOf(first.day);
-  const [a, b] = entries.filter((e) => e.day > me.today && monthOf(e.day) === month);
+  // Two entries in the same month, with free days around them: first reads, except when the current
+  // month is about to end. Then the first month with a week left after its first entry has revisions.
+  const future = entries.filter((e) => e.day > me.today);
+  const inMonth = (month: string) => future.filter((e) => monthOf(e.day) === month);
+  const month = [...new Set(future.map((e) => monthOf(e.day)))].find(
+    (m) => inMonth(m).length > 1 && monthOf(addDays(inMonth(m)[0]!.day, 7)) === m,
+  )!;
+  expect(month).toBeTruthy();
+  const [a, b] = inMonth(month);
   expect(a).toBeTruthy();
   expect(b).toBeTruthy();
   const pickDay = (from: string, skip: string[]) => {
