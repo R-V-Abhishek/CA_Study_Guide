@@ -1,6 +1,6 @@
 # Upgrade runbook (owner)
 
-This replaces the running v2 release on caf-home with a newer one. It keeps every row of your study data. The first install was the [D1 runbook](d1-runbook.md); this runbook covers every release after it.
+This replaces the running v2 release with a newer one. The live server has been `caf-cloud` since 2026-12-29 ([Google Cloud runbook](gcp-runbook.md)); where a step says caf-home, use caf-cloud. It keeps every row of your study data. The first install was the [D1 runbook](d1-runbook.md); this runbook covers every release after it.
 
 Labels:
 - **[agent, laptop]**, **[agent, cafdeploy]**: an agent may run the step for you, or you can.
@@ -80,3 +80,5 @@ Rows written by the newer release's own tables go away with its migrations. Manu
 | 0.2.0 | 2026-12-14 | A1 exam analysis (API 1.5.0) and the A1 follow-ups. Upgraded 03:13 UTC, backup `castudy2-snapshot-20261214T031259Z-88034e4`; pack: 131 manual tags applied; analyse run 47 | 0006_exam_analysis |
 | 0.3.0 | 2026-12-22 | R1 revision sheets (API 1.6.0). Upgraded 02:44 UTC, backup `castudy2-snapshot-20261222T024331Z-444daeb`. The pack's `content-import --check` failed (49 ambiguous examiner-comment keys) and changed nothing, so 0.3.1 followed | 0007_revision_sheets |
 | 0.3.1 | 2026-12-22 | Content packs key examiner comments by paper too. Upgraded 03:06 UTC, backup `castudy2-snapshot-20261222T030548Z-df4f8c8`; pack: 45 FR sheets applied, manual tags 46 applied, 112 unchanged, 19 kept; analyse run | 0007_revision_sheets |
+| 0.4.0 | 2026-12-29 | U1 minimal UI (API 1.7.0). Fresh install on caf-cloud, without study history ([Google Cloud runbook](gcp-runbook.md)) | 0007_revision_sheets |
+| 0.4.1 | 2026-12-29 | Page rendering uses less memory; redrafting a plan no longer fails after a revision was moved by hand. Upgraded 16:35 UTC, backup `castudy2-snapshot-20261229T163336Z-942e26e`; row counts of all 29 tables unchanged. No content pack or analyse run needed | 0007_revision_sheets |

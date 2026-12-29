@@ -1,6 +1,6 @@
 # Google Cloud runbook (owner)
 
-Puts CA Study Guide 2.0 on a new Google Cloud server, `caf-cloud`, replacing caf-home. Release: **0.4.0** (`linux/amd64`, includes the U1 UI). Status: **in progress; steps 1–26 done 2026-12-29; the 1 GB test (step 27) is next.**
+Puts CA Study Guide 2.0 on a new Google Cloud server, `caf-cloud`, replacing caf-home. Installed with release **0.4.0** (`linux/amd64`, includes the U1 UI); later releases follow the [upgrade runbook](upgrade-runbook.md). Status: **live; steps 1–27 done 2026-12-29; the move to `e2-micro` (step 28) is next, after about a week on 0.4.1.**
 
 - **[you, browser]**, **[you, server]** and **[you, Mac]** are yours. They cover accounts, secrets and everything that needs `sudo`.
 - **[agent]** steps run as `cafdeploy`, without `sudo`. Agents never read `/etc/castudy2/compose.env`.
@@ -202,6 +202,6 @@ Log: `~/Library/Logs/castudy2-pull-backup.log`. To remove it, run the `launchctl
 
 ## H. Keep it cheap
 
-27. **[agent]** Test the app within 1 GB of memory, including a restore and page rendering.
+27. **[agent]** Test the app within 1 GB of memory, including a restore and page rendering. Result (2026-12-29, app limited to 260 MB plus swap, database to 180 MB): with 0.4.0, restore, backup and verify passed, but the app crashed after about 240 newly rendered pages. The code released as 0.4.1 rendered 240 pages without a crash. Use 0.4.1 or later on `e2-micro`.
 28. **[you]** If it passes, stop the server, change its machine type to `e2-micro` and start it again. Do this before the saved-up credits run out.
 29. **[you]** Check **Billing → Reports** after the first week and then monthly. The monthly credit stops when the Google AI plan ends; decide on the next server before then.
