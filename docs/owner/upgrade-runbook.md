@@ -45,7 +45,7 @@ Every `castudy2-host` command accepts `--dry-run`. `HOST` means `cafdeploy@caf-h
    ```
 
 ## C. Content
-7. **[agent, cafdeploy]** Import the content pack: check it first, then apply it. The pack carries manual tags and published sheets. A tag you have picked yourself on caf-home is kept, never overwritten. A sheet already there with the same source signature and blocks is left as it is; a different one is replaced by the pack's, and the block flags on it are dropped (the report counts them). Your attempts, logs, plans, notes and item flags are never touched. An unresolved key (a missing concept, document, item or examiner comment) fails the import, lists every such key and changes nothing. The report shows tags and sheets: applied, unchanged, replaced, unresolved.
+7. **[agent, cafdeploy]** Import the content pack: check it first, then apply it. The pack carries manual tags and published sheets. A tag you have picked yourself on the server is kept, never overwritten; one set by a script or an earlier pack is replaced by the pack's (since 0.4.2). A sheet already there with the same source signature and blocks is left as it is; a different one is replaced by the pack's, and the block flags on it are dropped (the report counts them). Your attempts, logs, plans, notes and item flags are never touched. An unresolved key (a missing concept, document, item or examiner comment) fails the import, lists every such key and changes nothing. The report shows tags and sheets: applied, unchanged, replaced, kept, unresolved.
    ```sh
    mkdir -p /srv/castudy2/backups/packs && mv ~/incoming/content-<v>.json /srv/castudy2/backups/packs/
    /opt/castudy2/current/castudy2-host content-import --check /srv/castudy2/backups/packs/content-<v>.json

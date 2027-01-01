@@ -120,7 +120,8 @@ class Pack(_Strict):
 class ImportReport:
     applied: int = 0
     unchanged: int = 0
-    # the target holds its own manual primary on another concept: kept, never overwritten
+    replaced: int = 0  # a scripted or imported manual tag moved to the pack's concept
+    # the owner picked another concept on the target: kept, never overwritten
     kept_target: list[str] = field(default_factory=list)
     unresolved: list[str] = field(default_factory=list)
     sheets_applied: int = 0
@@ -138,6 +139,7 @@ class ImportReport:
             "manual_tags": {
                 "applied": self.applied,
                 "unchanged": self.unchanged,
+                "replaced": self.replaced,
                 "kept_target": self.kept_target,
                 "unresolved": self.unresolved,
             },
@@ -315,6 +317,12 @@ def export_pack(db: Session) -> Pack:
     )
 
 
+def _owner_pick(evidence: dict[str, Any] | None) -> bool:
+    """A pick made in Attention on this database: scripted tags name a `source`, and tags from an
+    earlier pack are marked `imported`."""
+    return not evidence or ("source" not in evidence and "imported" not in evidence)
+
+
 def import_pack(db: Session, pack: Pack) -> ImportReport:
     """Apply the pack; the caller commits or rolls back (one transaction).
 
@@ -329,9 +337,9 @@ def import_pack(db: Session, pack: Pack) -> ImportReport:
         )
     }
     manual_primary = {
-        item_id: concept_id
-        for item_id, concept_id in db.execute(
-            select(ItemConcept.item_id, ItemConcept.concept_id).where(
+        item_id: (concept_id, evidence)
+        for item_id, concept_id, evidence in db.execute(
+            select(ItemConcept.item_id, ItemConcept.concept_id, ItemConcept.evidence).where(
                 ItemConcept.method == "manual", ItemConcept.is_primary
             )
         )
@@ -345,14 +353,18 @@ def import_pack(db: Session, pack: Pack) -> ImportReport:
             missing = "item" if item_id is None else f"concept {tag.concept.path}"
             report.unresolved.append(f"{label}: no {missing}")
             continue
-        current = manual_primary.get(item_id)
+        current, evidence = manual_primary.get(item_id, (None, None))
         if current == concept_id:
             report.unchanged += 1
-        elif current is not None:
+            continue
+        if current is not None and _owner_pick(evidence):
             report.kept_target.append(label)
-        else:
-            set_manual_primary(db, item_id, concept_id, {**tag.evidence, "imported": True})
+            continue
+        set_manual_primary(db, item_id, concept_id, {**tag.evidence, "imported": True})
+        if current is None:
             report.applied += 1
+        else:
+            report.replaced += 1
     _import_sheets(db, pack, by_key, concepts, report)
     return report
 

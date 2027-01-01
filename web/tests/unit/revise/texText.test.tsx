@@ -13,6 +13,10 @@ describe("texText", () => {
     ["\\sum P^+, \\sum L^-", "ΣP<sup>+</sup>, ΣL<sup>-</sup>"],
     ["\\text{PV}(\\text{LP})", "PV(LP)"],
     ["10\\%", "10%"],
+    ["\\Delta S", "ΔS"],
+    ["\\sigma_1, \\beta_{j}, \\rho", "σ<sub>1</sub>, β<sub>j</sub>, ρ"],
+    ["\\bar{d}", "d\u0304"],
+    ["\\unknown x", "\\unknown x"],
     ["Hours", "Hours"],
   ])("draws %s", (tex, expected) => expect(html(tex)).toBe(expected));
 });

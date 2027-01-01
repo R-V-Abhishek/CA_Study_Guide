@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+const GREEK: Record<string, string> = { Delta: "Δ", beta: "β", rho: "ρ", sigma: "σ" };
+
 /**
  * A formula's symbol list is short TeX (`\text{NCI}`, `PV_{\text{loan}}`, `\sum B_g`). This
  * draws the few commands the sheets use as text with real subscripts; anything else is shown as
@@ -11,6 +13,8 @@ export function texText(tex: string): ReactNode[] {
   // `\text{a}` and `\mathrm{a}` only set the font, so their content stands on its own. Inside a
   // script the braces must stay: `_{\text{a}}` becomes `_{a}`.
   rest = rest.replace(/\\(?:text|mathrm)\{([^{}]*)\}/g, "$1");
+  rest = rest.replace(/\\bar\{(\w)\}/g, "$1\u0304");
+  rest = rest.replace(/\\([A-Za-z]+)\s*/g, (command, name: string) => GREEK[name] ?? command);
   const script = /([_^])(?:\{([^{}]*)\}|([^\s{}]))/;
   for (let match = script.exec(rest); match; match = script.exec(rest)) {
     if (match.index > 0) parts.push(rest.slice(0, match.index));

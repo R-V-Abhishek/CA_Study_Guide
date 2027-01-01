@@ -102,6 +102,19 @@ def test_import_keeps_the_targets_own_pick(db: tuple[Session, Seed]) -> None:
     assert primary(session, seed.items["mtp_q2b"]) == (own, "manual")
 
 
+@pytest.mark.parametrize("earlier", [{"source": "a1-lane-d", "account_id": 1}, {"imported": True}])
+def test_import_replaces_a_scripted_or_imported_tag(
+    db: tuple[Session, Seed], earlier: dict[str, object]
+) -> None:
+    session, seed = db
+    item = seed.items["mtp_q2b"]
+    set_manual_primary(session, item, seed.concepts["P1/M1/C2"], {"manual": True, **earlier})
+    session.commit()
+    report = import_pack(session, pack_of(part_b_to("P1/M1/C1")))
+    assert (report.applied, report.replaced, report.kept_target) == (0, 1, [])
+    assert primary(session, item) == (seed.concepts["P1/M1/C1"], "manual")
+
+
 def test_import_reports_unresolved_keys(db: tuple[Session, Seed]) -> None:
     session, _ = db
     missing_item = part_b_to("P1/M1/C1").model_copy(

@@ -711,6 +711,7 @@ def content_import(
         tags, sheets = out["manual_tags"], out["sheets"]
         typer.echo(
             f"manual tags: {tags['applied']} applied, {tags['unchanged']} unchanged,"
+            f" {tags['replaced']} replaced,"
             f" {len(tags['kept_target'])} kept (target has its own pick),"
             f" {len(tags['unresolved'])} unresolved"
         )

@@ -161,6 +161,9 @@
 .sheet-next {
   margin: 32px 0 0;
 }
+.sheet-next .btn {
+  white-space: normal;
+}
 .sheet-comment {
   scroll-margin-top: 16px;
 }
