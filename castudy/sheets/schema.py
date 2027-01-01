@@ -2,8 +2,8 @@
 
 Drafts are JSON files in `data/sheets/P<paper>/<slug>.json` (git-ignored). The models validate
 structure only (check K1); K2-K7 are in `castudy.sheets.checks`. Text fields are plain text with
-`**bold**` only, so the format carries no raw HTML. This module and the JSON Schema exported from
-it hold no ICAI text.
+`**bold**` and `*italic*` only, so the format carries no raw HTML. This module and the JSON Schema
+exported from it hold no ICAI text.
 """
 
 import re
@@ -22,7 +22,7 @@ Text = Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
 
 def _plain(value: str) -> str:
     if _HTML.search(value):
-        raise ValueError("raw HTML is not allowed; use plain text with **bold**")
+        raise ValueError("raw HTML is not allowed; use plain text with **bold** or *italic*")
     return value
 
 
