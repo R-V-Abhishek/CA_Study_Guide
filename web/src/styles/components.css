@@ -987,6 +987,10 @@ tr > :last-child {
   }
 }
 @media (max-width: 640px) {
+  /* A long term wraps, so its definition keeps more than half the width. */
+  .terms {
+    grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  }
   .topbar {
     padding-block: 4px;
     justify-content: flex-end;
