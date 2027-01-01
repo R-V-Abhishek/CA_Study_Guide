@@ -6,9 +6,11 @@ carries papers 1-3 and Group 2 papers 4-6. Each comment is linked to its exam it
 number matches an item of that paper and attempt, else it stays at paper level (item null).
 """
 
+from collections import defaultdict
 from dataclasses import dataclass
+from itertools import chain
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from castudy.analysis.common import CommentSummary, ExamPaper, exam_papers
@@ -17,6 +19,9 @@ from castudy.extract.families.examiner import ParsedComment, ParsedFile, parse_c
 from castudy.extract.models import text_sha
 
 GROUP_PAPERS = {1: (1, 2, 3), 2: (4, 5, 6)}
+
+# rows from the last run, by (document, paper, number); a number can repeat, so lists in id order
+type Held = dict[tuple[int, int, str | None], list[ExaminerComment]]
 
 
 @dataclass(frozen=True)
@@ -103,8 +108,17 @@ def parse_file(session: Session, file: CommentFile) -> ParsedFile:
 
 
 def rebuild_comments(session: Session, papers: frozenset[int]) -> dict[int, CommentSummary]:
-    """Replace `examiner_comment` rows for `papers`; never commits."""
-    session.execute(delete(ExaminerComment).where(ExaminerComment.paper.in_(papers)))
+    """Rebuild `examiner_comment` rows for `papers`; never commits.
+
+    A comment still in its file keeps its row id: revision sheets point at comments by id.
+    """
+    held: Held = defaultdict(list)
+    for row in session.scalars(
+        select(ExaminerComment)
+        .where(ExaminerComment.paper.in_(papers))
+        .order_by(ExaminerComment.id)
+    ):
+        held[(row.document_id, row.paper, row.number)].append(row)
     exams = {(p.paper, p.attempt): p for p in exam_papers(session, papers)}
     index = ExamIndex(session, exams)
     summaries = {paper: CommentSummary() for paper in papers}
@@ -114,9 +128,11 @@ def rebuild_comments(session: Session, papers: frozenset[int]) -> dict[int, Comm
         for paper in sorted(papers.intersection(GROUP_PAPERS[file.group])):
             summary = summaries[paper]
             summary.files += 1
-            _link_paper(session, file, paper, parsed.comments, index, summary, notes[paper])
+            _link_paper(session, file, paper, parsed.comments, index, summary, notes[paper], held)
             if paper not in parsed.papers_found:
                 notes[paper].append(f"{file.attempt}: no paper header found in the comment file")
+    for gone in chain.from_iterable(held.values()):
+        session.delete(gone)
     for paper, found in notes.items():
         summaries[paper].fallbacks = found or None
     session.flush()
@@ -131,6 +147,7 @@ def _link_paper(
     index: ExamIndex,
     summary: CommentSummary,
     notes: list[str],
+    held: Held,
 ) -> None:
     unmatched: list[str] = []
     partial: list[str] = []
@@ -139,19 +156,18 @@ def _link_paper(
         notes.append(f"{file.attempt}: no exam items held, every comment is at paper level")
     for comment in mine:
         item_id, whole = index.match(paper, file.attempt, comment)
-        session.add(
-            ExaminerComment(
-                document_id=file.document_id,
-                paper=paper,
-                attempt=file.attempt,
-                number=comment.number,
-                item_id=item_id,
-                text=comment.text,
-                page_start=comment.page_start,
-                page_end=comment.page_end,
-                topic_phrase=comment.topic_phrase,
-            )
-        )
+        same = held[(file.document_id, paper, comment.number)]
+        row = same.pop(0) if same else ExaminerComment()
+        row.document_id = file.document_id
+        row.paper = paper
+        row.attempt = file.attempt
+        row.number = comment.number
+        row.item_id = item_id
+        row.text = comment.text
+        row.page_start = comment.page_start
+        row.page_end = comment.page_end
+        row.topic_phrase = comment.topic_phrase
+        session.add(row)
         summary.comments += 1
         if item_id is None:
             summary.paper_level += 1

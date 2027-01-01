@@ -223,6 +223,32 @@ def test_rebuild_is_idempotent_and_scoped(engine: Engine) -> None:
         assert dict(by_paper).keys() == {1, 2, 4, 5, 6}
 
 
+def test_rebuild_keeps_row_ids_and_drops_comments_no_longer_in_the_file(engine: Engine) -> None:
+    with Session(engine) as session:
+        seed_comments(session)
+        papers = frozenset(range(1, 7))
+        rebuild_comments(session, papers)
+        rows = select(ExaminerComment.id, ExaminerComment.paper, ExaminerComment.number)
+        before = set(session.execute(rows).tuples())
+        kept = comments_by_number(session, 1)["Q1"]
+        wanted, kept.text = kept.text, "stale"
+        gone = ExaminerComment(
+            document_id=kept.document_id,
+            paper=1,
+            attempt=kept.attempt,
+            number="Q9",
+            text="no longer in the file",
+            page_start=1,
+            page_end=1,
+        )
+        session.add(gone)
+        session.flush()
+        rebuild_comments(session, papers)
+        session.expire_all()
+        assert set(session.execute(rows).tuples()) == before
+        assert comments_by_number(session, 1)["Q1"].text == wanted
+
+
 def test_analyse_runs_comments_in_its_transaction(engine: Engine) -> None:
     with Session(engine) as session:
         seed_comments(session)
